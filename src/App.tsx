@@ -236,17 +236,17 @@ export const App: React.FC = () => {
   // Loading state while checking authentication session
   if (authLoading) {
     return (
-      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-thorn-dark thorn-pattern p-4">
+      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-fq-page thorn-pattern p-4">
         <div className="relative flex flex-col items-center space-y-4">
-          <div className="w-20 h-20 rounded-2xl bg-[#06141B] overflow-hidden border-2 border-[#4A5C6A] flex items-center justify-center shadow-[0_0_35px_rgba(204,208,207,0.35)] rank-pulse-fx relative p-1.5">
+          <div className="w-20 h-20 rounded-2xl bg-fq-surface overflow-hidden border-2 border-fq-line-2 flex items-center justify-center shadow-[0_0_35px_rgba(204,208,207,0.28)] rank-pulse-fx relative p-1.5">
             <img
               src="/assets/logo.png"
               alt="FaeQuest Logo"
               className="w-full h-full object-contain [image-rendering:pixelated]"
             />
           </div>
-          <div className="flex items-center gap-2 text-sm font-bold text-parchment tracking-wide">
-            <div className="w-4 h-4 border-2 border-fae border-t-transparent rounded-full animate-spin" />
+          <div className="flex items-center gap-2 text-sm font-bold text-fq-ink tracking-wide">
+            <div className="w-4 h-4 border-2 border-fq-gold border-t-transparent rounded-full animate-spin" />
             <span>Đang mở Cổng Thợ Săn FaeQuest...</span>
           </div>
         </div>
@@ -254,7 +254,7 @@ export const App: React.FC = () => {
     );
   }
 
-  // If user is not authenticated, show the Dark Fantasy Auth Screen
+  // If user is not authenticated, show the Auth Screen
   if (!currentUser) {
     return (
       <>
@@ -279,18 +279,18 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="thorn-pattern antialiased min-h-screen md:h-screen md:overflow-hidden selection:bg-fae selection:text-thorn-dark flex flex-col md:flex-row bg-[#06141B] overflow-x-clip max-w-[100vw]">
+    <div className="thorn-pattern antialiased min-h-screen md:h-screen md:overflow-hidden selection:bg-fae selection:text-thorn-dark flex flex-col md:flex-row bg-fq-page text-fq-ink overflow-x-clip max-w-[100vw]">
       {/* 1. Collapsible Left Sidebar on Desktop / Bottom Navigation on Mobile */}
       <LeftSidebar />
 
       {/* 2. Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col h-auto md:h-screen overflow-visible md:overflow-hidden bg-[#06141B] overflow-x-clip max-w-[100vw]">
+      <div className="flex-1 min-w-0 flex flex-col h-auto md:h-screen overflow-visible md:overflow-hidden bg-fq-page overflow-x-clip max-w-[100vw]">
         {/* Phân vùng 1: Top Sticky Section (Hồ Sơ & Header - Giữ cố định trên Desktop) */}
         <motion.header
           initial={{ y: -16, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.35, delay: 0.05, ease: EASING_SPRING }}
-          className="relative md:flex-shrink-0 md:z-20 bg-[#06141B] px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-3 md:pb-4 border-b border-[#253745]/40 md:shadow-[0_8px_30px_rgba(6,20,27,0.85)]"
+          className="relative md:flex-shrink-0 md:z-20 bg-fq-page px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-3 md:pb-4 border-b border-fq-line md:shadow-[0_8px_28px_var(--fq-shadow)]"
         >
           <div className="max-w-7xl w-full mx-auto space-y-3">
             {/* Top Bento Header with Greeting, Search, and Quick Actions */}
@@ -312,7 +312,7 @@ export const App: React.FC = () => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.35, delay: 0.1, ease: EASING_SPRING }}
-          className="flex-1 overflow-visible md:overflow-y-auto px-3 sm:px-6 lg:px-8 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-8 scroll-smooth [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-[#06141B] [&::-webkit-scrollbar-thumb]:bg-[#253745] hover:[&::-webkit-scrollbar-thumb]:bg-[#4A5C6A] [&::-webkit-scrollbar-thumb]:rounded-full"
+          className="flex-1 overflow-visible md:overflow-y-auto px-3 sm:px-6 lg:px-8 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-8 scroll-smooth [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-fq-page [&::-webkit-scrollbar-thumb]:bg-fq-surface-3 hover:[&::-webkit-scrollbar-thumb]:bg-fq-ink-3 [&::-webkit-scrollbar-thumb]:rounded-full"
         >
           <div className="max-w-7xl w-full mx-auto space-y-5">
             <AnimatePresence mode="wait">

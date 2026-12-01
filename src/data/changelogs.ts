@@ -1,0 +1,80 @@
+export type ChangelogType = 'new' | 'improved' | 'fixed';
+
+export type ChangelogPreviewTheme = 'gold' | 'emerald' | 'indigo';
+
+export interface ChangelogEntry {
+  id: string;
+  version: string;
+  date: string;
+  type: ChangelogType;
+  title: string;
+  description: string;
+  highlights?: string[];
+  previewTheme?: ChangelogPreviewTheme;
+}
+
+/**
+ * Lịch sử cập nhật hệ thống FaeQuest (sắp xếp từ mới nhất -> cũ nhất).
+ * Để phát hành phiên bản mới: chỉ cần thêm 1 phần tử mới lên đầu mảng này.
+ */
+export const CHANGELOGS: ChangelogEntry[] = [
+  {
+    id: 'changelog-v2-5',
+    version: 'v2.5',
+    date: '01/12/2026',
+    type: 'new',
+    title: 'Chế độ Sáng (Ivory Sanctuary) & Nhật Ký Cập Nhật',
+    description:
+      'Bổ sung giao diện Ngà Cổ Điển dịu mắt kèm công tắc Ngày/Đêm và mục theo dõi lịch sử phát triển ngay trong Cài Đặt.',
+    highlights: [
+      'Chuyển đổi mượt mà Tối (Obsidian) ⇄ Sáng (Ivory Sanctuary) với công tắc Ngày/Đêm chuẩn #447',
+      'Thu gọn Bộ Lọc Thông Minh theo Nhóm & Độ khó ngay trên thanh Bảng Lệnh Rèn Luyện',
+      'Bổ sung mục Tin Tức & Lịch Sử Cập Nhật trực quan ngay trong trang Cài Đặt',
+    ],
+    previewTheme: 'gold',
+  },
+  {
+    id: 'changelog-v2-4',
+    version: 'v2.4',
+    date: '27/11/2026',
+    type: 'fixed',
+    title: 'Cô lập dữ liệu đa tài khoản & tối ưu nhập liệu',
+    description:
+      'Khắc phục lưu sót kho đồ khi đổi tài khoản trên cùng thiết bị, giới hạn độ dài ký tự an toàn gõ tiếng Việt và sửa lỗi kéo bôi đen đóng hộp thoại.',
+  },
+  {
+    id: 'changelog-v2-3',
+    version: 'v2.3',
+    date: '25/11/2026',
+    type: 'improved',
+    title: 'Hắc Thẻ Thợ Săn 3D, Ngọn Lửa Chuỗi & Phong Độ 7 Ngày',
+    description:
+      'Nâng cấp thẻ thành tích 3D hai mặt tương thích iOS Safari, ngọn lửa SVG chúc mừng qua 00:00 và chuẩn hóa biểu đồ 7 ngày theo giờ địa phương.',
+    highlights: [
+      'Khắc phục xuyên thấu mặt thẻ 3D trên iOS Safari & hoàn thiện xuất ảnh PNG sắc nét',
+      'Ngọn lửa chuỗi kỷ luật SVG hoạt hình tự đồng bộ ngay thời khắc 00:00',
+      'Thống nhất nguồn nhật ký bất biến cho biểu đồ Phong Độ 7 Ngày & EXP theo danh mục',
+    ],
+    previewTheme: 'indigo',
+  },
+  {
+    id: 'changelog-v2-2',
+    version: 'v2.2',
+    date: '22/11/2026',
+    type: 'new',
+    title: 'Bảng Nhiệm Vụ Kanban, Hộp Thư Popover & Hiệu Ứng Túi Đồ',
+    description:
+      'Kéo-thả nhiệm vụ 3 cột liên kết thẳng Focus Timer, hộp thư bung nhanh và hiệu ứng vật phẩm bay vòng cung vào túi đồ.',
+  },
+  {
+    id: 'changelog-v2-1',
+    version: 'v2.1',
+    date: '18/11/2026',
+    type: 'improved',
+    title: 'Xác thực bảo mật & Cài đặt App đa nền tảng',
+    description:
+      'Thanh đo độ mạnh mật khẩu khi đăng ký, nút đăng nhập biến hình và hướng dẫn cài đặt ứng dụng tối ưu cho iOS, Android và Máy tính.',
+  },
+];
+
+export const CURRENT_APP_VERSION: string = CHANGELOGS[0]?.version ?? 'v2.5';

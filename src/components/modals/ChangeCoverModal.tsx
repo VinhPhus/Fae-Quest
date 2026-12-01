@@ -7,6 +7,8 @@ import { uploadImageToCloudinary } from '../../utils/cloudinaryUpload';
 import { deleteCloudinaryImages } from '../../utils/cloudinaryDelete';
 import { compressCoverImageToDataUrl } from '../../utils/imageCompressor';
 import { MODAL_BACKDROP_VARIANTS, MODAL_PANEL_VARIANTS } from '../../constants/motion';
+import { INPUT_LIMITS } from '../../constants/inputLimits';
+import { useBackdropClose } from '../../hooks/useBackdropClose';
 import {
   X,
   Camera,
@@ -69,6 +71,8 @@ export const ChangeCoverModal: React.FC = () => {
   const [customUrl, setCustomUrl] = useState('');
   const [isUploading, setIsUploading] = useState(false);
 
+  const backdropProps = useBackdropClose(() => setChangeCoverOpen(false));
+
   const currentCover = coverUrl || DEFAULT_COVER_URL;
 
   const handleSelectPreset = async (url: string, title: string) => {
@@ -83,7 +87,14 @@ export const ChangeCoverModal: React.FC = () => {
   const handleApplyCustomUrl = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = customUrl.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      addToast('Vui lòng nhập đường dẫn hình ảnh!', 'error');
+      return;
+    }
+    if (trimmed.length > INPUT_LIMITS.PROFILE_URL) {
+      addToast(`Đường dẫn tối đa ${INPUT_LIMITS.PROFILE_URL} ký tự!`, 'error');
+      return;
+    }
 
     if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
       addToast('Vui lòng nhập đường dẫn hình ảnh hợp lệ (bắt đầu bằng http/https)!', 'error');
@@ -178,15 +189,15 @@ export const ChangeCoverModal: React.FC = () => {
           onTouchMove={(e) => {
             if (e.target === e.currentTarget) e.preventDefault();
           }}
-          className="fixed inset-0 w-screen h-[100dvh] z-[100] bg-[#06141B]/80 backdrop-blur-md touch-none overscroll-none flex items-center justify-center p-3 sm:p-4"
-          onClick={() => setChangeCoverOpen(false)}
+          className="fixed inset-0 w-screen h-[100dvh] z-[100] bg-black/55 dark:bg-[#06141B]/80 backdrop-blur-md touch-none overscroll-none flex items-center justify-center p-3 sm:p-4"
+          {...backdropProps}
         >
           <motion.div
             variants={MODAL_PANEL_VARIANTS}
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="w-full max-w-2xl rounded-[28px] bg-gradient-to-b from-[#11212D] via-[#11212D] to-[#06141B] shadow-[0_25px_60px_rgba(0,0,0,0.85)] border border-[#253745] overflow-hidden flex flex-col max-h-[90dvh] overscroll-contain touch-pan-y"
+            className="w-full max-w-2xl rounded-[28px] bg-fq-surface shadow-[0_25px_60px_var(--fq-shadow)] border border-fq-line-2 overflow-hidden flex flex-col max-h-[90dvh] overscroll-contain touch-pan-y"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Hidden file input */}
@@ -199,16 +210,16 @@ export const ChangeCoverModal: React.FC = () => {
         />
 
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-[#253745] flex items-center justify-between bg-[#06141B]/70 shrink-0">
+        <div className="p-4 sm:p-5 border-b border-fq-line flex items-center justify-between bg-fq-surface-2/70 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#253745] border border-[#4A5C6A] flex items-center justify-center text-[#CCD0CF] shadow-md">
-              <Camera className="w-5 h-5 text-amber-300" />
+            <div className="w-10 h-10 rounded-2xl bg-fq-surface border border-fq-line-2 flex items-center justify-center text-fq-ink shadow-sm">
+              <Camera className="w-5 h-5 text-amber-600 dark:text-amber-300" />
             </div>
             <div>
-              <h3 className="font-rpg font-extrabold text-base sm:text-lg text-[#CCD0CF] tracking-wide">
+              <h3 className="font-rpg font-extrabold text-base sm:text-lg text-fq-ink tracking-wide">
                 Tùy Chỉnh Ảnh Bìa Thợ Săn
               </h3>
-              <p className="text-xs text-[#9BA8AB]">
+              <p className="text-xs text-fq-ink-2">
                 Chọn cảnh quan Dark Fantasy hoặc tải ảnh lên để tạo dấu ấn riêng
               </p>
             </div>
@@ -216,7 +227,7 @@ export const ChangeCoverModal: React.FC = () => {
           <button
             type="button"
             onClick={() => setChangeCoverOpen(false)}
-            className="w-8 h-8 rounded-full bg-[#06141B] border border-[#253745] hover:border-[#4A5C6A] text-[#9BA8AB] hover:text-[#CCD0CF] flex items-center justify-center transition cursor-pointer"
+            className="w-8 h-8 rounded-full bg-fq-surface border border-fq-line hover:border-fq-line-2 text-fq-ink-2 hover:text-fq-ink flex items-center justify-center transition cursor-pointer"
             title="Đóng"
           >
             <X className="w-4 h-4" />
@@ -228,15 +239,15 @@ export const ChangeCoverModal: React.FC = () => {
           {/* Live Preview Box */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-wider text-[#CCD0CF] flex items-center gap-1.5">
-                <ImageIcon className="w-3.5 h-3.5 text-amber-300" />
+              <label className="text-xs font-bold uppercase tracking-wider text-fq-ink flex items-center gap-1.5">
+                <ImageIcon className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
                 <span>Xem Trước Ảnh Bìa Hiện Tại</span>
               </label>
               {coverUrl && coverUrl !== DEFAULT_COVER_URL && (
                 <button
                   type="button"
                   onClick={handleResetDefault}
-                  className="text-[11px] text-[#9BA8AB] hover:text-amber-300 transition flex items-center gap-1 cursor-pointer font-bold"
+                  className="text-[11px] text-fq-ink-2 hover:text-amber-700 dark:hover:text-amber-300 transition flex items-center gap-1 cursor-pointer font-bold"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>Đặt lại mặc định</span>
@@ -244,15 +255,15 @@ export const ChangeCoverModal: React.FC = () => {
               )}
             </div>
 
-            <div className="relative h-32 sm:h-36 rounded-2xl overflow-hidden border border-[#253745] shadow-inner bg-[#06141B]">
+            <div className="relative h-32 sm:h-36 rounded-2xl overflow-hidden border border-fq-line shadow-inner bg-[#06141B]">
               <img
                 src={currentCover}
                 alt="Cover Preview"
                 className="w-full h-full object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-b from-[#06141B]/30 via-[#11212D]/60 to-[#11212D]" />
+              <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/45 to-fq-surface" />
               <div className="absolute bottom-3 left-4 flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#06141B]/90 border border-[#4A5C6A] text-[10px] font-bold text-[#CCD0CF] shadow">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#06141B]/90 border border-white/20 text-[10px] font-bold text-[#F4F0E8] shadow">
                   Đang kích hoạt
                 </span>
               </div>
@@ -262,13 +273,13 @@ export const ChangeCoverModal: React.FC = () => {
           {/* Upload & Link Input Actions */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Action 1: Upload from Device */}
-            <div className="p-3.5 rounded-2xl bg-[#06141B] border border-[#253745] flex flex-col justify-between gap-3">
+            <div className="p-3.5 rounded-2xl bg-fq-surface-2 border border-fq-line flex flex-col justify-between gap-3">
               <div>
-                <h4 className="text-xs font-bold text-[#CCD0CF] flex items-center gap-1.5">
-                  <Upload className="w-3.5 h-3.5 text-cyan-400" />
+                <h4 className="text-xs font-bold text-fq-ink flex items-center gap-1.5">
+                  <Upload className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                   <span>Tải Ảnh Từ Thiết Bị</span>
                 </h4>
-                <p className="text-[11px] text-[#9BA8AB] mt-0.5">
+                <p className="text-[11px] text-fq-ink-2 mt-0.5">
                   Hỗ trợ PNG, JPG, WebP tối đa 8MB
                 </p>
               </div>
@@ -277,16 +288,16 @@ export const ChangeCoverModal: React.FC = () => {
                 type="button"
                 disabled={isUploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full py-2 px-3 rounded-xl bg-[#253745] hover:bg-[#4A5C6A] text-[#CCD0CF] hover:text-white transition font-bold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-sm disabled:opacity-50"
+                className="w-full py-2 px-3 rounded-xl bg-fq-surface hover:bg-fq-surface-3 border border-fq-line-2 text-fq-ink transition font-bold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-sm disabled:opacity-50"
               >
                 {isUploading ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-[#CCD0CF]" />
+                    <Loader2 className="w-4 h-4 animate-spin text-fq-ink" />
                     <span>Đang tải lên...</span>
                   </>
                 ) : (
                   <>
-                    <Camera className="w-4 h-4 text-[#CCD0CF]" />
+                    <Camera className="w-4 h-4 text-fq-ink" />
                     <span>Chọn File Hình Ảnh</span>
                   </>
                 )}
@@ -296,14 +307,14 @@ export const ChangeCoverModal: React.FC = () => {
             {/* Action 2: Paste Direct Link URL */}
             <form
               onSubmit={handleApplyCustomUrl}
-              className="p-3.5 rounded-2xl bg-[#06141B] border border-[#253745] flex flex-col justify-between gap-3"
+              className="p-3.5 rounded-2xl bg-fq-surface-2 border border-fq-line flex flex-col justify-between gap-3"
             >
               <div>
-                <h4 className="text-xs font-bold text-[#CCD0CF] flex items-center gap-1.5">
-                  <LinkIcon className="w-3.5 h-3.5 text-amber-300" />
+                <h4 className="text-xs font-bold text-fq-ink flex items-center gap-1.5">
+                  <LinkIcon className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
                   <span>Dán Liên Kết Ảnh Trực Tiếp</span>
                 </h4>
-                <p className="text-[11px] text-[#9BA8AB] mt-0.5">
+                <p className="text-[11px] text-fq-ink-2 mt-0.5">
                   Nhập URL ảnh online từ trình duyệt
                 </p>
               </div>
@@ -311,15 +322,16 @@ export const ChangeCoverModal: React.FC = () => {
               <div className="flex gap-2">
                 <input
                   type="url"
+                  maxLength={INPUT_LIMITS.PROFILE_URL}
                   value={customUrl}
-                  onChange={(e) => setCustomUrl(e.target.value)}
+                  onChange={(e) => setCustomUrl(e.target.value.slice(0, INPUT_LIMITS.PROFILE_URL))}
                   placeholder="https://..."
-                  className="flex-1 px-3 py-1.5 rounded-xl bg-[#11212D] border border-[#253745] text-xs text-[#CCD0CF] placeholder-[#9BA8AB]/50 focus:outline-none focus:border-[#9BA8AB]"
+                  className="flex-1 px-3 py-1.5 rounded-xl bg-fq-surface border border-fq-line text-xs text-fq-ink placeholder:text-fq-ink-3 focus:outline-none focus:border-fq-gold"
                 />
                 <button
                   type="submit"
                   disabled={!customUrl.trim()}
-                  className="px-3 py-1.5 rounded-xl bg-[#CCD0CF] hover:bg-white text-[#06141B] font-extrabold text-xs transition cursor-pointer disabled:opacity-40"
+                  className="px-3 py-1.5 rounded-xl bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B] font-extrabold text-xs transition cursor-pointer disabled:opacity-40"
                 >
                   Lưu
                 </button>
@@ -330,8 +342,8 @@ export const ChangeCoverModal: React.FC = () => {
           {/* Curated Dark Fantasy Presets Grid */}
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-300" />
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#CCD0CF]">
+              <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-300" />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-fq-ink">
                 Bộ Sưu Tập Cảnh Quan Dark Fantasy FaeQuest
               </h4>
             </div>
@@ -346,8 +358,8 @@ export const ChangeCoverModal: React.FC = () => {
                     onClick={() => handleSelectPreset(preset.url, preset.title)}
                     className={`relative rounded-2xl overflow-hidden border cursor-pointer transition-all duration-200 group text-left ${
                       isSelected
-                        ? 'border-[#CCD0CF] shadow-[0_0_15px_rgba(204,208,207,0.35)] scale-[1.02]'
-                        : 'border-[#253745] hover:border-[#4A5C6A] hover:scale-[1.01]'
+                        ? 'border-fq-gold shadow-[0_0_15px_rgba(var(--fq-gold-rgb),0.28)] scale-[1.02]'
+                        : 'border-fq-line hover:border-fq-line-2 hover:scale-[1.01]'
                     }`}
                   >
                     {/* Image */}
@@ -357,21 +369,21 @@ export const ChangeCoverModal: React.FC = () => {
                         alt={preset.title}
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#11212D] via-transparent to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-fq-surface-2 via-transparent to-transparent" />
 
                       {isSelected && (
-                        <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#CCD0CF] text-[#06141B] flex items-center justify-center shadow-lg">
+                        <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#0F1F29] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:text-[#06141B] flex items-center justify-center shadow-lg">
                           <Check className="w-3.5 h-3.5 stroke-[3]" />
                         </div>
                       )}
                     </div>
 
                     {/* Metadata */}
-                    <div className="p-2.5 bg-[#11212D]">
-                      <h5 className="text-xs font-bold text-[#CCD0CF] truncate group-hover:text-white transition">
+                    <div className="p-2.5 bg-fq-surface-2">
+                      <h5 className="text-xs font-bold text-fq-ink truncate transition">
                         {preset.title}
                       </h5>
-                      <p className="text-[10px] text-[#9BA8AB] truncate mt-0.5">
+                      <p className="text-[10px] text-fq-ink-2 truncate mt-0.5">
                         {preset.subtitle}
                       </p>
                     </div>
@@ -383,12 +395,12 @@ export const ChangeCoverModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="p-4 sm:p-5 border-t border-[#253745] flex items-center justify-end gap-3 bg-[#06141B]/70 shrink-0">
+        <div className="p-4 sm:p-5 border-t border-fq-line flex items-center justify-end gap-3 bg-fq-surface-2/70 shrink-0">
           <motion.button
             whileTap={{ scale: 0.95 }}
             type="button"
             onClick={() => setChangeCoverOpen(false)}
-            className="px-5 py-2 rounded-full bg-[#CCD0CF] hover:bg-white text-[#06141B] font-extrabold text-xs shadow-md transition cursor-pointer"
+            className="px-5 py-2 rounded-full bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B] font-extrabold text-xs shadow-md transition cursor-pointer"
           >
             Hoàn Tất
           </motion.button>

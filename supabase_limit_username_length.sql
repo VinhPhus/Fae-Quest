@@ -1,8 +1,8 @@
 -- =========================================================================
--- FAEQUEST RPG TODO - GIỚI HẠN SỐ KÝ TỰ TÊN NGƯỜI DÙNG (2 - 20 KÝ TỰ)
+-- FAEQUEST RPG TODO - GIỚI HẠN SỐ KÝ TỰ TÊN NGƯỜI DÙNG (2 - 24 KÝ TỰ)
 -- =========================================================================
 -- Đặt lại về tên mặc định 'Thợ Săn Fae' cho toàn bộ tài khoản có tên
--- vượt quá 20 ký tự hoặc dưới 2 ký tự (sau khi rút gọn khoảng trắng).
+-- vượt quá 24 ký tự hoặc dưới 2 ký tự (sau khi rút gọn khoảng trắng).
 -- =========================================================================
 
 BEGIN;
@@ -15,7 +15,7 @@ SET
 WHERE
   username IS NULL
   OR char_length(btrim(regexp_replace(username, '\s+', ' ', 'g'))) < 2
-  OR char_length(btrim(regexp_replace(username, '\s+', ' ', 'g'))) > 20;
+  OR char_length(btrim(regexp_replace(username, '\s+', ' ', 'g'))) > 24;
 
 -- 2. Đồng bộ tên mặc định vào snapshot JSONB state_json->'playerName' trong public.user_states
 UPDATE public.user_states
@@ -28,7 +28,7 @@ WHERE
     NOT (state_json ? 'playerName')
     OR state_json->>'playerName' IS NULL
     OR char_length(btrim(regexp_replace(state_json->>'playerName', '\s+', ' ', 'g'))) < 2
-    OR char_length(btrim(regexp_replace(state_json->>'playerName', '\s+', ' ', 'g'))) > 20
+    OR char_length(btrim(regexp_replace(state_json->>'playerName', '\s+', ' ', 'g'))) > 24
   );
 
 -- 3. Đồng bộ hiển thị trong public.activity_logs cho các bản ghi vượt giới hạn
@@ -37,13 +37,13 @@ SET username = 'Thợ Săn Fae'
 WHERE
   username IS NULL
   OR char_length(btrim(regexp_replace(username, '\s+', ' ', 'g'))) < 2
-  OR char_length(btrim(regexp_replace(username, '\s+', ' ', 'g'))) > 20;
+  OR char_length(btrim(regexp_replace(username, '\s+', ' ', 'g'))) > 24;
 
 -- 4. Gắn ràng buộc kiểm tra độ dài tên trực tiếp trên public.profiles
 ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS chk_profiles_username_length;
 ALTER TABLE public.profiles
   ADD CONSTRAINT chk_profiles_username_length
-  CHECK (char_length(btrim(regexp_replace(username, '\s+', ' ', 'g'))) BETWEEN 2 AND 20);
+  CHECK (char_length(btrim(regexp_replace(username, '\s+', ' ', 'g'))) BETWEEN 2 AND 24);
 
 NOTIFY pgrst, 'reload schema';
 COMMIT;

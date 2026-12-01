@@ -354,10 +354,10 @@ export const InstallAppCard393: React.FC<InstallAppCard393Props> = ({
       {/* Mũi tên nhún chỉ hướng ở góc trên phải (PC / Android) hoặc nút Đóng modal */}
       <div className="flex items-start justify-between gap-2 mb-3.5">
         <div className="min-w-0">
-          <span className="inline-block text-[10.5px] font-black uppercase tracking-[0.14em] text-[#F5B942]">
+          <span className="inline-block text-[10.5px] font-black uppercase tracking-[0.14em] text-fq-gold">
             ỨNG DỤNG FAEQUEST
           </span>
-          <h3 className="font-rpg font-extrabold text-lg sm:text-xl text-white tracking-wide mt-0.5">
+          <h3 className="font-rpg font-extrabold text-lg sm:text-xl text-fq-ink tracking-wide mt-0.5">
             Mang Đấu Trường đi mọi nơi
           </h3>
         </div>
@@ -375,7 +375,7 @@ export const InstallAppCard393: React.FC<InstallAppCard393Props> = ({
               type="button"
               onClick={onClose}
               aria-label="Đóng bảng cài đặt ứng dụng"
-              className="w-10 h-10 rounded-full bg-[#06141B] hover:bg-[#162633] border border-white/15 text-[#CCD0CF] hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
+              className="w-10 h-10 rounded-full bg-fq-surface-2 hover:bg-fq-surface-3 border border-fq-line text-fq-ink-2 hover:text-fq-ink flex items-center justify-center transition cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -463,7 +463,7 @@ export const InstallAppCard393: React.FC<InstallAppCard393Props> = ({
       </button>
 
       {/* Dòng thông số trượt dọc Slot-Swap */}
-      <div className="u393-mt mt-2.5 mb-4 text-center text-[11.5px] font-semibold text-[#9BA8AB]">
+      <div className="u393-mt mt-2.5 mb-4 text-center text-[11.5px] font-semibold text-fq-ink-2">
         {prevMetaText && (
           <span key={`prev-meta-${swapTick}`} className="u393-slot-prev">
             {prevMetaText}
@@ -476,23 +476,23 @@ export const InstallAppCard393: React.FC<InstallAppCard393Props> = ({
 
       {/* Ghi chú trình duyệt nhúng nếu mở từ Facebook/Zalo/TikTok */}
       {inAppHint && (
-        <div className="mb-3 px-3 py-2 rounded-xl bg-amber-500/12 border border-amber-400/35 text-[11px] font-semibold text-amber-200 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-amber-300 shrink-0" />
+        <div className="mb-3 px-3 py-2 rounded-xl bg-amber-500/12 border border-amber-500/35 text-[11px] font-semibold text-amber-800 dark:text-amber-200 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />
           <span>Nên mở bằng Safari / Chrome để cài mượt nhất</span>
         </div>
       )}
 
       {/* Trạng thái đã cài độc lập OR 3 bước hướng dẫn sáng lệch nhịp */}
       {isStandaloneNow ? (
-        <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/35 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
+        <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/35 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-fq-mint shrink-0">
             <Check className="w-4 h-4 stroke-[2.8]" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-extrabold text-emerald-300">
+            <p className="text-xs font-extrabold text-fq-mint">
               Đã kích hoạt chế độ Ứng Dụng Độc Lập
             </p>
-            <p className="text-[11px] text-[#9BA8AB] mt-0.5">
+            <p className="text-[11px] text-fq-ink-2 mt-0.5">
               Bạn đang trải nghiệm FaeQuest mượt mà trực tiếp từ màn hình chính.
             </p>
           </div>
@@ -503,8 +503,8 @@ export const InstallAppCard393: React.FC<InstallAppCard393Props> = ({
             <div key={`${activePlatform}-${idx}`} className={`u393-st ${litSteps[idx] ? 'is-on' : ''}`}>
               <span className="u393-sp">{idx + 1}</span>
               <div className="min-w-0">
-                <h4 className="text-xs font-extrabold text-[#F4F0E8] leading-snug">{st.title}</h4>
-                <p className="text-[11px] text-[#9BA8AB] leading-relaxed mt-0.5">{st.desc}</p>
+                <h4 className="text-xs font-extrabold text-fq-ink leading-snug">{st.title}</h4>
+                <p className="text-[11px] text-fq-ink-2 leading-relaxed mt-0.5">{st.desc}</p>
               </div>
             </div>
           ))}

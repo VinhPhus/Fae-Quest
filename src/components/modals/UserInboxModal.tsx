@@ -19,6 +19,7 @@ import {
 import { useFaeQuestStore } from '../../store/useFaeQuestStore';
 import { UserMessage } from '../../types';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useBackdropClose } from '../../hooks/useBackdropClose';
 import { getVisibleInboxAnchor, isInboxTriggerElement } from '../layout/InboxBellButton';
 import './InboxPopover.css';
 
@@ -186,7 +187,7 @@ export const UserInboxModal: React.FC = () => {
       }
     };
 
-    const handlePointerOutside = (e: MouseEvent) => {
+    const handlePointerOutside = (e: PointerEvent) => {
       const target = e.target as Node | null;
       if (
         panelRef.current &&
@@ -198,10 +199,10 @@ export const UserInboxModal: React.FC = () => {
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('mousedown', handlePointerOutside);
+    document.addEventListener('pointerdown', handlePointerOutside, true);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('mousedown', handlePointerOutside);
+      document.removeEventListener('pointerdown', handlePointerOutside, true);
     };
   }, [isUserInboxOpen, setUserInboxOpen]);
 
@@ -232,9 +233,9 @@ export const UserInboxModal: React.FC = () => {
         !m.is_claimed &&
         Boolean(
           (m.reward_exp && m.reward_exp > 0) ||
-            (m.reward_coins && m.reward_coins > 0) ||
-            (m.reward_stars && m.reward_stars > 0) ||
-            (m.reward_items && m.reward_items.length > 0)
+          (m.reward_coins && m.reward_coins > 0) ||
+          (m.reward_stars && m.reward_stars > 0) ||
+          (m.reward_items && m.reward_items.length > 0)
         );
       if (isUnread) {
         counts.all += 1;
@@ -252,6 +253,8 @@ export const UserInboxModal: React.FC = () => {
     shouldReturnFocusRef.current = true;
     setUserInboxOpen(false);
   };
+
+  const mobileInboxBackdropProps = useBackdropClose(handleCloseWithFocus);
 
   // Hiệu ứng Đọc tất cả kiểu domino lệch nhịp 100ms (#074)
   const handleDominoMarkAllRead = async () => {
@@ -379,8 +382,8 @@ export const UserInboxModal: React.FC = () => {
       {/* Lớp nền mờ chỉ dùng trên Mobile (< 640px) để dễ chạm đóng mà không che mờ Desktop */}
       {!isDesktopViewport && (
         <div
-          onClick={handleCloseWithFocus}
-          className={`fixed inset-0 z-[104] bg-[#06141B]/78 backdrop-blur-md transition-opacity duration-200 ${
+          {...mobileInboxBackdropProps}
+          className={`fixed inset-0 z-[104] bg-black/55 dark:bg-[#06141B]/78 backdrop-blur-md transition-opacity duration-200 ${
             isClosing ? 'opacity-0' : 'opacity-100'
           }`}
         />
@@ -396,27 +399,27 @@ export const UserInboxModal: React.FC = () => {
         style={
           isDesktopViewport
             ? ({
-                top: `${popoverCoords.top}px`,
-                right: `${popoverCoords.right}px`,
-                '--u074-arrow-right': `${popoverCoords.arrowRight}px`,
-              } as React.CSSProperties)
+              top: `${popoverCoords.top}px`,
+              right: `${popoverCoords.right}px`,
+              '--u074-arrow-right': `${popoverCoords.arrowRight}px`,
+            } as React.CSSProperties)
             : undefined
         }
       >
         {/* Đầu khung Hộp Thư */}
-        <div className="px-4 sm:px-5 pt-4 pb-3 border-b border-white/10 flex items-start justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-5 pt-4 pb-3 border-b border-fq-line flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-extrabold text-[#F4F0E8] font-rpg tracking-wide truncate">
+              <h2 className="text-base font-extrabold text-fq-ink font-rpg tracking-wide truncate">
                 Hộp Thư Thợ Săn
               </h2>
               {unreadMessagesCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-[#FF5A6E]/20 border border-[#FF5A6E]/45 text-[10px] font-extrabold text-[#FF99A6] tabular-nums shrink-0">
+                <span className="px-2 py-0.5 rounded-full bg-[#FF5A6E]/15 border border-[#FF5A6E]/45 text-[10px] font-extrabold text-rose-700 dark:text-[#FF99A6] tabular-nums shrink-0">
                   {unreadMessagesCount} mới
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-[#9BA8AB] mt-0.5 truncate">
+            <p className="text-[11px] text-fq-ink-2 mt-0.5 truncate">
               Thông điệp, quà tặng và chỉ thị từ Ban Quản Trị
             </p>
           </div>
@@ -425,14 +428,14 @@ export const UserInboxModal: React.FC = () => {
             type="button"
             onClick={handleCloseWithFocus}
             aria-label="Đóng Hộp Thư"
-            className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-[#9BA8AB] hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-full bg-fq-surface-2/80 hover:bg-fq-surface-3 border border-fq-line text-fq-ink-2 hover:text-fq-ink flex items-center justify-center transition cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Thanh 4 Tab Lọc & Thanh Tác Vụ Nhanh */}
-        <div className="px-4 sm:px-5 py-2.5 border-b border-white/10 space-y-2 shrink-0">
+        <div className="px-4 sm:px-5 py-2.5 border-b border-fq-line space-y-2 shrink-0">
           <div
             role="tablist"
             aria-label="Phân loại thư"
@@ -455,8 +458,8 @@ export const UserInboxModal: React.FC = () => {
                     <span
                       className={`px-1.5 py-0.2 rounded-full text-[9.5px] font-black tabular-nums ${
                         isSelected
-                          ? 'bg-[#06141B]/20 text-[#06141B]'
-                          : 'bg-[#FF5A6E]/25 text-[#FF99A6]'
+                          ? 'bg-white/25 text-white dark:bg-[#06141B]/20 dark:text-[#06141B]'
+                          : 'bg-[#FF5A6E]/20 text-rose-700 dark:text-[#FF99A6]'
                       }`}
                     >
                       {badgeCount}
@@ -475,7 +478,7 @@ export const UserInboxModal: React.FC = () => {
               className="u074-all"
               title="Đánh dấu tất cả thư là đã đọc"
             >
-              <CheckCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <CheckCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Đọc tất cả</span>
             </button>
 
@@ -483,7 +486,7 @@ export const UserInboxModal: React.FC = () => {
               type="button"
               disabled={isClearing}
               onClick={handleClearClaimed}
-              className="u074-all hover:!bg-rose-500/15 hover:!border-rose-500/40 hover:!text-rose-300"
+              className="u074-all hover:!bg-rose-500/15 hover:!border-rose-500/40 hover:!text-rose-600 dark:hover:!text-rose-300"
               title="Xóa sạch các thư đã đọc hoặc đã nhận quà"
             >
               {isClearing ? (
@@ -500,11 +503,11 @@ export const UserInboxModal: React.FC = () => {
         <div className="u074-scroll flex-1 p-3 sm:p-4 space-y-2.5 min-h-[160px]">
           {filteredMessages.length === 0 ? (
             <div className="py-10 px-4 flex flex-col items-center justify-center text-center space-y-2.5">
-              <div className="w-12 h-12 rounded-2xl bg-[#06141B]/80 border border-white/10 flex items-center justify-center text-[#9BA8AB] shadow-inner">
+              <div className="w-12 h-12 rounded-2xl bg-fq-surface-2 border border-fq-line flex items-center justify-center text-fq-ink-2 shadow-inner">
                 <Inbox className="w-6 h-6" />
               </div>
-              <p className="text-sm font-bold text-[#CCD0CF]">Hộp thư hiện đang trống</p>
-              <span className="text-[11px] text-[#9BA8AB]/70 max-w-[260px]">
+              <p className="text-sm font-bold text-fq-ink">Hộp thư hiện đang trống</p>
+              <span className="text-[11px] text-fq-ink-2 max-w-[260px]">
                 Mọi thông điệp, quà tặng và chỉ thị mới sẽ xuất hiện tại đây
               </span>
             </div>
@@ -517,9 +520,9 @@ export const UserInboxModal: React.FC = () => {
 
               const hasRewards = Boolean(
                 (msg.reward_exp && msg.reward_exp > 0) ||
-                  (msg.reward_coins && msg.reward_coins > 0) ||
-                  (msg.reward_stars && msg.reward_stars > 0) ||
-                  (msg.reward_items && msg.reward_items.length > 0)
+                (msg.reward_coins && msg.reward_coins > 0) ||
+                (msg.reward_stars && msg.reward_stars > 0) ||
+                (msg.reward_items && msg.reward_items.length > 0)
               );
               const canDelete = msg.is_claimed || !hasRewards;
 
@@ -527,22 +530,21 @@ export const UserInboxModal: React.FC = () => {
                 msg.message_type === 'warning'
                   ? 'is-warning'
                   : msg.message_type === 'gift'
-                  ? 'is-gift'
-                  : 'is-notice';
+                    ? 'is-gift'
+                    : 'is-notice';
 
               return (
                 <div
                   key={msg.id}
-                  className={`u074-row-shell ${isEntering ? 'is-entering' : ''} ${
-                    isLeaving ? 'is-leaving' : ''
-                  }`}
+                  className={`u074-row-shell ${isEntering ? 'is-entering' : ''} ${isLeaving ? 'is-leaving' : ''
+                    }`}
                 >
                   <div className="u074-row-inner">
                     <div
                       className={`rounded-2xl border transition-colors duration-200 overflow-hidden ${
                         !effectivelyRead
-                          ? 'bg-[#06141B]/90 border-white/15 shadow-md'
-                          : 'bg-[#06141B]/45 border-white/[0.07]'
+                          ? 'bg-fq-surface border-fq-line-2 shadow-md'
+                          : 'bg-fq-surface-2/65 border-fq-line'
                       }`}
                     >
                       {/* Hàng tiêu đề thư bấm để mở rộng Accordion & đánh dấu đã đọc */}
@@ -565,7 +567,7 @@ export const UserInboxModal: React.FC = () => {
                             setExpandedMessageId(isExpanded ? null : msg.id);
                           }
                         }}
-                        className="p-3 sm:p-3.5 flex items-start gap-3 cursor-pointer hover:bg-white/[0.04] transition-colors outline-none"
+                        className="p-3 sm:p-3.5 flex items-start gap-3 cursor-pointer hover:bg-fq-surface-3/40 transition-colors outline-none"
                       >
                         {/* Avatar tròn phân loại góc */}
                         {renderMessageAvatar(msg.message_type)}
@@ -574,10 +576,10 @@ export const UserInboxModal: React.FC = () => {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
                             <h4
-                              className={`text-[13px] leading-snug line-clamp-2 transition-colors duration-300 ${
+                              className={`text-[13px] leading-snug line-clamp-2 break-words [overflow-wrap:anywhere] transition-colors duration-300 ${
                                 !effectivelyRead
-                                  ? 'font-extrabold text-white'
-                                  : 'font-semibold text-[#9BA8AB]'
+                                  ? 'font-extrabold text-fq-ink'
+                                  : 'font-semibold text-fq-ink-2'
                               }`}
                             >
                               {msg.subject}
@@ -586,25 +588,24 @@ export const UserInboxModal: React.FC = () => {
                             <div className="flex items-center gap-2 shrink-0 pt-1">
                               {/* Chấm chưa đọc phát sáng thu mượt về scale(0) */}
                               <span
-                                className={`u074-dot ${dotToneClass} ${
-                                  effectivelyRead ? 'is-read' : ''
-                                }`}
+                                className={`u074-dot ${dotToneClass} ${effectivelyRead ? 'is-read' : ''
+                                  }`}
                               />
                               <ChevronDown
-                                className={`w-3.5 h-3.5 text-[#9BA8AB] transition-transform duration-300 ${
-                                  isExpanded ? 'rotate-180 text-white' : ''
+                                className={`w-3.5 h-3.5 text-fq-ink-2 transition-transform duration-300 ${
+                                  isExpanded ? 'rotate-180 text-fq-ink' : ''
                                 }`}
                               />
                             </div>
                           </div>
 
                           {!isExpanded && (
-                            <p className="text-[11.5px] text-[#9BA8AB]/85 line-clamp-1 mt-0.5">
+                            <p className="text-[11.5px] text-fq-ink-2 line-clamp-1 break-words [overflow-wrap:anywhere] mt-0.5">
                               {msg.content}
                             </p>
                           )}
 
-                          <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[10.5px] text-[#9BA8AB]/75">
+                          <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[10.5px] text-fq-ink-3">
                             <span className="inline-flex items-center gap-1">
                               <Clock className="w-3 h-3" />
                               <span>{formatTimestamp(msg.created_at)}</span>
@@ -614,8 +615,8 @@ export const UserInboxModal: React.FC = () => {
                               <span
                                 className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[9.5px] font-bold border ${
                                   msg.is_claimed
-                                    ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300/80'
-                                    : 'bg-amber-500/15 border-amber-400/40 text-amber-300'
+                                    ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300/80'
+                                    : 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
                                 }`}
                               >
                                 <Gift className="w-2.5 h-2.5" />
@@ -629,21 +630,21 @@ export const UserInboxModal: React.FC = () => {
                       {/* Vùng Accordion chi tiết nội dung & nhận quà */}
                       <div className={`u074-acc ${isExpanded ? 'is-open' : ''}`}>
                         <div className="u074-acc-inner">
-                          <div className="px-3.5 pb-3.5 pt-2.5 border-t border-white/[0.08] bg-[#11212D]/45 space-y-3">
-                            <p className="text-xs text-[#CCD0CF] leading-relaxed whitespace-pre-wrap">
+                          <div className="px-3.5 pb-3.5 pt-2.5 border-t border-fq-line bg-fq-surface-2/50 space-y-3">
+                            <p className="text-xs text-fq-ink leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                               {msg.content}
                             </p>
 
                             {/* Hộp Phần Thưởng Đính Kèm */}
                             {hasRewards && (
-                              <div className="p-3 rounded-xl bg-[#06141B]/90 border border-white/10 space-y-2.5">
+                              <div className="p-3 rounded-xl bg-fq-surface border border-fq-line space-y-2.5">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-[11px] font-extrabold text-amber-300 inline-flex items-center gap-1.5">
+                                  <span className="text-[11px] font-extrabold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1.5">
                                     <Gift className="w-3.5 h-3.5" />
                                     <span>Phần Thưởng Đính Kèm</span>
                                   </span>
                                   {msg.is_claimed && (
-                                    <span className="text-[10.5px] font-bold text-emerald-400 inline-flex items-center gap-1">
+                                    <span className="text-[10.5px] font-bold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1">
                                       <CheckCheck className="w-3.5 h-3.5" />
                                       <span>Đã nhận</span>
                                     </span>
@@ -652,22 +653,22 @@ export const UserInboxModal: React.FC = () => {
 
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   {Boolean(msg.reward_exp && msg.reward_exp > 0) && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cyan-950/50 border border-cyan-500/30 text-[11px] font-bold text-cyan-300">
-                                      <Sparkles className="w-3 h-3 text-cyan-400" />
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cyan-500/12 border border-cyan-500/30 text-[11px] font-bold text-cyan-700 dark:text-cyan-300">
+                                      <Sparkles className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
                                       <span>+{msg.reward_exp} EXP</span>
                                     </span>
                                   )}
 
                                   {Boolean(msg.reward_coins && msg.reward_coins > 0) && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-950/50 border border-amber-500/30 text-[11px] font-bold text-amber-300">
-                                      <Coins className="w-3 h-3 text-amber-400" />
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/12 border border-amber-500/30 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                                      <Coins className="w-3 h-3 text-amber-600 dark:text-amber-400" />
                                       <span>+{msg.reward_coins} Xu</span>
                                     </span>
                                   )}
 
                                   {Boolean(msg.reward_stars && msg.reward_stars > 0) && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-yellow-950/50 border border-yellow-500/30 text-[11px] font-bold text-yellow-300">
-                                      <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-yellow-500/12 border border-yellow-500/30 text-[11px] font-bold text-amber-700 dark:text-yellow-300">
+                                      <Star className="w-3 h-3 text-amber-500 dark:text-yellow-400 fill-amber-500 dark:fill-yellow-400" />
                                       <span>+{msg.reward_stars} Sao</span>
                                     </span>
                                   )}
@@ -675,11 +676,11 @@ export const UserInboxModal: React.FC = () => {
                                   {msg.reward_items?.map((item) => (
                                     <span
                                       key={item.id}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#11212D] border border-white/15 text-[11px] font-semibold text-[#CCD0CF]"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-fq-surface-2 border border-fq-line text-[11px] font-semibold text-fq-ink"
                                     >
                                       <span>{item.icon}</span>
                                       <span>{item.name}</span>
-                                      <span className="text-amber-300 font-bold">x{item.count}</span>
+                                      <span className="text-amber-700 dark:text-amber-300 font-bold">x{item.count}</span>
                                     </span>
                                   ))}
                                 </div>
@@ -703,7 +704,7 @@ export const UserInboxModal: React.FC = () => {
                             )}
 
                             {/* Footer dòng thư: Đánh dấu đã đọc / Xóa thư lẻ */}
-                            <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-[#9BA8AB]">
+                            <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-fq-ink-2">
                               {!msg.is_read ? (
                                 <button
                                   type="button"
@@ -711,20 +712,20 @@ export const UserInboxModal: React.FC = () => {
                                     e.stopPropagation();
                                     markMessageAsRead(msg.id);
                                   }}
-                                  className="text-cyan-400 hover:text-cyan-300 inline-flex items-center gap-1 cursor-pointer"
+                                  className="text-cyan-700 dark:text-cyan-400 hover:text-cyan-600 dark:hover:text-cyan-300 inline-flex items-center gap-1 cursor-pointer"
                                 >
                                   <CheckCircle2 className="w-3.5 h-3.5" />
                                   <span>Đánh dấu đã đọc</span>
                                 </button>
                               ) : (
-                                <span className="text-[10.5px] text-[#9BA8AB]/60">Đã xem</span>
+                                <span className="text-[10.5px] text-fq-ink-3">Đã xem</span>
                               )}
 
                               {canDelete && (
                                 <button
                                   type="button"
                                   onClick={(e) => handleDeleteRow(e, msg.id)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/40 text-[#9BA8AB] hover:text-rose-300 transition cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-fq-surface hover:bg-rose-500/15 border border-fq-line hover:border-rose-500/40 text-fq-ink-2 hover:text-rose-600 dark:hover:text-rose-300 transition cursor-pointer"
                                   title="Xóa thư này"
                                 >
                                   <Trash2 className="w-3 h-3" />

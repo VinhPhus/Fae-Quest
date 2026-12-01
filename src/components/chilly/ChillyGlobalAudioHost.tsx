@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useCallback, useState } from 'react';
 import { useChillyAudioStore } from '../../store/useChillyAudioStore';
 import { useFaeQuestStore } from '../../store/useFaeQuestStore';
 import { chillySynth } from '../../utils/chillySynth';
+import { setActiveChillyUserId } from '../../utils/chillyStorage';
 
 declare global {
   interface Window {
@@ -55,17 +56,44 @@ export const ChillyGlobalAudioHost: React.FC = () => {
   isMutedRef.current = isMuted;
   isPlayingRef.current = isPlaying;
 
+  const lastUserIdRef = useRef<string | null>(null);
+
   // 1. Tải danh sách bài hát từ Storage khi ứng dụng khởi chạy
   useEffect(() => {
-    initAudioStore();
+    initAudioStore(useFaeQuestStore.getState().currentUser?.id || null);
   }, [initAudioStore]);
 
-  // 1b. Đồng bộ hai chiều với tài khoản đám mây (khi đăng nhập / đổi thiết bị / có cập nhật realtime)
+  // 1b. Đồng bộ hai chiều với tài khoản đám mây & cô lập 100% khi đổi tài khoản / đăng xuất
   useEffect(() => {
     if (authLoading) return;
-    if (currentUser?.id) {
-      syncFromCloudTracks(cloudChillyTracks);
+    const nextUid = currentUser?.id || null;
+
+    if (lastUserIdRef.current !== nextUid) {
+      lastUserIdRef.current = nextUid;
+      loadedSourceKeyRef.current = null;
+      chillySynth.stop();
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.removeAttribute('src');
+        audioRef.current.load();
+      }
+      if (ytPlayerRef.current && ytPlayerReadyRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
+        try {
+          ytPlayerRef.current.pauseVideo();
+        } catch {}
+      }
+      if (!nextUid) {
+        setActiveChillyUserId(null);
+        resetToBuiltInTracks();
+        return;
+      }
+    }
+
+    if (nextUid) {
+      setActiveChillyUserId(nextUid);
+      syncFromCloudTracks(cloudChillyTracks, nextUid);
     } else {
+      setActiveChillyUserId(null);
       resetToBuiltInTracks();
     }
   }, [currentUser?.id, authLoading, cloudChillyTracks, syncFromCloudTracks, resetToBuiltInTracks]);

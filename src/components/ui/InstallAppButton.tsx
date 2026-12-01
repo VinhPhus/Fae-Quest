@@ -5,6 +5,7 @@ import { Download, Smartphone, Check } from 'lucide-react';
 import { playSound } from '../../utils/soundEngine';
 import { useFaeQuestStore } from '../../store/useFaeQuestStore';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useBackdropClose } from '../../hooks/useBackdropClose';
 import { InstallAppCard393 } from './InstallAppCard393';
 
 export interface InstallAppButtonProps {
@@ -51,6 +52,7 @@ export const InstallAppButton: React.FC<InstallAppButtonProps> = ({
   }, [isModalOpen]);
 
   useBodyScrollLock(isModalOpen);
+  const backdropProps = useBackdropClose(() => setIsModalOpen(false));
 
   const effectiveStandalone = isStandaloneLocal || isAppStandalone;
 
@@ -76,13 +78,13 @@ export const InstallAppButton: React.FC<InstallAppButtonProps> = ({
           type="button"
           onClick={handleOpenModal}
           title={isCollapsed ? 'Cài Đặt Ứng Dụng FaeQuest' : undefined}
-          className={`w-full flex items-center px-3.5 py-2.5 rounded-xl text-amber-300 hover:text-white bg-gradient-to-r from-amber-500/15 via-[#11212D] to-transparent hover:from-amber-500/25 border border-amber-400/30 hover:border-amber-300/60 transition shadow-[0_0_15px_rgba(245,185,66,0.08)] group cursor-pointer ${className}`}
+          className={`w-full flex items-center px-3.5 py-2.5 rounded-xl text-amber-800 dark:text-amber-300 hover:text-fq-ink bg-gradient-to-r from-amber-500/15 via-fq-surface-2 to-transparent hover:from-amber-500/25 border border-amber-500/35 hover:border-amber-500/60 transition shadow-[0_0_15px_rgba(245,185,66,0.08)] group cursor-pointer ${className}`}
         >
           <div className="w-6 h-6 shrink-0 flex items-center justify-center">
             {effectiveStandalone ? (
-              <Check className="w-4 h-4 text-emerald-400" />
+              <Check className="w-4 h-4 text-fq-mint" />
             ) : (
-              <Download className="w-4 h-4 text-amber-300 group-hover:scale-110 group-hover:-translate-y-0.5 transition-transform" />
+              <Download className="w-4 h-4 text-amber-700 dark:text-amber-300 group-hover:scale-110 group-hover:-translate-y-0.5 transition-transform" />
             )}
           </div>
           <div
@@ -93,7 +95,7 @@ export const InstallAppButton: React.FC<InstallAppButtonProps> = ({
             }`}
           >
             <span>Cài Đặt App</span>
-            <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded-md bg-amber-400/20 text-amber-300 border border-amber-400/40 tracking-wider">
+            <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded-md bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/40 tracking-wider">
               App
             </span>
           </div>
@@ -104,11 +106,11 @@ export const InstallAppButton: React.FC<InstallAppButtonProps> = ({
         <button
           type="button"
           onClick={handleOpenModal}
-          className={`inline-flex items-center gap-2 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#0D1821]/95 border border-amber-400/35 hover:border-amber-300/75 text-xs font-bold text-[#F4F0E8] hover:text-white shadow-[0_6px_18px_rgba(0,0,0,0.5)] hover:shadow-[0_0_20px_rgba(245,185,66,0.22)] transition-all cursor-pointer group ${className}`}
+          className={`inline-flex items-center gap-2 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-fq-surface/95 border border-fq-gold/40 hover:border-fq-gold text-xs font-bold text-fq-ink shadow-[0_6px_18px_var(--fq-shadow)] hover:shadow-[0_0_20px_rgba(245,185,66,0.22)] transition-all cursor-pointer group ${className}`}
         >
-          <Smartphone className="w-3.5 h-3.5 text-amber-300 group-hover:scale-110 transition-transform" />
+          <Smartphone className="w-3.5 h-3.5 text-fq-gold group-hover:scale-110 transition-transform" />
           <span>Tải App FaeQuest</span>
-          <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-400/20 text-amber-300 uppercase font-black tracking-wider">
+          <span className="text-[9px] px-1.5 py-0.2 rounded bg-fq-gold/20 text-fq-gold uppercase font-black tracking-wider">
             App
           </span>
         </button>
@@ -118,7 +120,7 @@ export const InstallAppButton: React.FC<InstallAppButtonProps> = ({
         <button
           type="button"
           onClick={handleOpenModal}
-          className={`px-2.5 py-1 rounded-lg bg-[#0D1821] border border-amber-400/35 hover:border-amber-300 text-amber-300 flex items-center gap-1.5 text-xs font-bold shadow-sm transition active:scale-95 cursor-pointer ${className}`}
+          className={`px-2.5 py-1 rounded-lg bg-fq-surface border border-fq-gold/40 hover:border-fq-gold text-fq-gold flex items-center gap-1.5 text-xs font-bold shadow-sm transition active:scale-95 cursor-pointer ${className}`}
           title="Cài đặt App FaeQuest lên điện thoại"
         >
           <Download className="w-3.5 h-3.5 shrink-0" />
@@ -130,9 +132,9 @@ export const InstallAppButton: React.FC<InstallAppButtonProps> = ({
         <button
           type="button"
           onClick={handleOpenModal}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0D1821] border border-white/15 hover:border-amber-300/60 text-xs font-bold text-[#CCD0CF] hover:text-white transition cursor-pointer ${className}`}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-fq-surface border border-fq-line hover:border-fq-gold/60 text-xs font-bold text-fq-ink transition cursor-pointer ${className}`}
         >
-          <Download className="w-3.5 h-3.5 text-amber-300" />
+          <Download className="w-3.5 h-3.5 text-fq-gold" />
           <span>Cài App</span>
         </button>
       )}
@@ -143,8 +145,8 @@ export const InstallAppButton: React.FC<InstallAppButtonProps> = ({
           <AnimatePresence>
             {isModalOpen && (
               <div
-                onClick={() => setIsModalOpen(false)}
-                className="fixed inset-0 z-[125] bg-[#06141B]/82 backdrop-blur-md flex items-end sm:items-center justify-center p-2.5 sm:p-5 overflow-y-auto"
+                {...backdropProps}
+                className="fixed inset-0 z-[125] bg-black/50 dark:bg-[#06141B]/82 backdrop-blur-md flex items-end sm:items-center justify-center p-2.5 sm:p-5 overflow-y-auto"
                 role="dialog"
                 aria-modal="true"
                 aria-label="Cài đặt ứng dụng FaeQuest"

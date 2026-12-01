@@ -9,12 +9,17 @@ import { X, Pencil, Timer, Check, Sparkles } from 'lucide-react';
 import { MODAL_BACKDROP_VARIANTS, MODAL_PANEL_VARIANTS } from '../../constants/motion';
 import { getTodayString, getTomorrowString } from '../../utils/dateUtils';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useBackdropClose } from '../../hooks/useBackdropClose';
+import { useImeLimit, blockInvalidIntegerKey } from '../../hooks/useImeLimit';
+import { INPUT_LIMITS } from '../../constants/inputLimits';
+import { CharCounter } from '../ui/CharCounter';
+import { toast } from '../../store/useToastStore';
 
 const DIFFICULTY_OPTIONS: { key: TaskDifficulty; label: string; color: string }[] = [
-  { key: 'easy', label: 'Dễ', color: 'text-emerald-400' },
-  { key: 'medium', label: 'Vừa', color: 'text-cyan-400' },
-  { key: 'hard', label: 'Khó', color: 'text-amber-400' },
-  { key: 'boss', label: 'Trùm', color: 'text-rose-400' },
+  { key: 'easy', label: 'Dễ', color: 'text-emerald-700 dark:text-emerald-400' },
+  { key: 'medium', label: 'Vừa', color: 'text-cyan-700 dark:text-cyan-400' },
+  { key: 'hard', label: 'Khó', color: 'text-amber-700 dark:text-amber-400' },
+  { key: 'boss', label: 'Trùm', color: 'text-rose-700 dark:text-rose-400' },
 ];
 
 export const EditQuestModal: React.FC = () => {
@@ -42,25 +47,49 @@ export const EditQuestModal: React.FC = () => {
     }
   }, [editingTask]);
 
+  const titleIme = useImeLimit({
+    maxLength: INPUT_LIMITS.QUEST_TITLE,
+    onChangeValue: (val) => setTitle(val),
+  });
+  const descIme = useImeLimit({
+    maxLength: INPUT_LIMITS.QUEST_DESCRIPTION,
+    onChangeValue: (val) => setDescription(val),
+  });
+
+  const handleClose = () => {
+    setEditingTask(null);
+  };
+  const backdropProps = useBackdropClose(handleClose);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingTask || !title.trim()) return;
+    if (!editingTask) return;
+    const cleanTitle = title.trim();
+    const cleanDesc = description.trim();
+    if (!cleanTitle) {
+      toast.err('Thiếu tên nhiệm vụ', 'Vui lòng nhập tên nhiệm vụ trước khi lưu');
+      return;
+    }
+    if (cleanTitle.length > INPUT_LIMITS.QUEST_TITLE) {
+      toast.err('Tên nhiệm vụ quá dài', `Tối đa ${INPUT_LIMITS.QUEST_TITLE} ký tự`);
+      return;
+    }
+    if (cleanDesc.length > INPUT_LIMITS.QUEST_DESCRIPTION) {
+      toast.err('Mô tả quá dài', `Tối đa ${INPUT_LIMITS.QUEST_DESCRIPTION} ký tự`);
+      return;
+    }
 
     const assignedDate = targetDateType === 'today' ? getTodayString() : getTomorrowString();
 
     updateTask(editingTask.id, {
-      title,
-      description,
+      title: cleanTitle,
+      description: cleanDesc,
       category,
       difficulty,
       isDailyRecurring: false,
       focusDuration,
       target_date: assignedDate,
     });
-    setEditingTask(null);
-  };
-
-  const handleClose = () => {
     setEditingTask(null);
   };
 
@@ -121,31 +150,31 @@ export const EditQuestModal: React.FC = () => {
           onTouchMove={(e) => {
             if (e.target === e.currentTarget) e.preventDefault();
           }}
-          className="fixed inset-0 w-screen h-[100dvh] z-[100] bg-[#06141B]/80 backdrop-blur-md touch-none overscroll-none flex items-center justify-center p-3 sm:p-4"
-          onClick={handleClose}
+          className="fixed inset-0 w-screen h-[100dvh] z-[100] bg-black/55 dark:bg-[#06141B]/80 backdrop-blur-md touch-none overscroll-none flex items-center justify-center p-3 sm:p-4"
+          {...backdropProps}
         >
           <motion.div
             variants={MODAL_PANEL_VARIANTS}
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="w-[94vw] max-w-md rounded-3xl bg-[#06141B] shadow-[0_25px_60px_rgba(0,0,0,0.9)] border border-white/10 overflow-hidden flex flex-col max-h-[90dvh]"
+            className="w-[94vw] max-w-md rounded-3xl bg-fq-surface shadow-[0_25px_60px_var(--fq-shadow)] border border-fq-line-2 overflow-hidden flex flex-col max-h-[90dvh]"
             onClick={(e) => {
               e.stopPropagation();
               handleDismissKeyboard(e);
             }}
           >
             {/* Header */}
-            <div className="px-5 py-3.5 border-b border-[#253745] flex items-center justify-between shrink-0 bg-[#06141B]">
+            <div className="px-5 py-3.5 border-b border-fq-line flex items-center justify-between shrink-0 bg-fq-surface">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#11212D] border border-[#253745] flex items-center justify-center text-[#CCD0CF] shadow">
+                <div className="w-8 h-8 rounded-xl bg-fq-surface-2 border border-fq-line flex items-center justify-center text-fq-ink shadow-sm">
                   <Pencil className="w-4 h-4 stroke-[2.5]" />
                 </div>
                 <div>
-                  <h3 className="font-rpg font-extrabold text-base text-[#CCD0CF] tracking-wide">
+                  <h3 className="font-rpg font-extrabold text-base text-fq-ink tracking-wide">
                     Chỉnh Sửa Nhiệm Vụ
                   </h3>
-                  <p className="text-[11px] text-[#9BA8AB]">
+                  <p className="text-[11px] text-fq-ink-2">
                     Cập nhật lại mục tiêu rèn luyện
                   </p>
                 </div>
@@ -153,7 +182,7 @@ export const EditQuestModal: React.FC = () => {
               <button
                 type="button"
                 onClick={handleClose}
-                className="w-7 h-7 rounded-full bg-[#11212D] border border-[#253745] hover:border-[#4A5C6A] text-[#9BA8AB] hover:text-[#CCD0CF] flex items-center justify-center transition cursor-pointer"
+                className="w-7 h-7 rounded-full bg-fq-surface-2 border border-fq-line hover:border-fq-line-2 text-fq-ink-2 hover:text-fq-ink flex items-center justify-center transition cursor-pointer"
                 title="Đóng"
               >
                 <X className="w-3.5 h-3.5" />
@@ -169,38 +198,41 @@ export const EditQuestModal: React.FC = () => {
             >
               {/* Tên nhiệm vụ */}
               <div className="space-y-1">
-                <label className="block text-[11px] font-black uppercase tracking-wider text-[#9BA8AB]">
-                  Nhiệm vụ cần chinh phục *
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-fq-ink-2">
+                    Nhiệm vụ cần chinh phục *
+                  </label>
+                  <CharCounter current={title.length} max={INPUT_LIMITS.QUEST_TITLE} />
+                </div>
                 <input
                   ref={titleInputRef}
                   type="text"
                   required
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  {...titleIme.bind}
                   placeholder="VD: Đọc sách, Học từ vựng, Chạy bộ..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#11212D] border border-[#253745] text-base text-[#CCD0CF] placeholder-[#9BA8AB]/50 focus:outline-none focus:border-[#4A5C6A] focus:ring-1 focus:ring-[#4A5C6A] transition shadow-inner"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-fq-surface-2 border border-fq-line text-base text-fq-ink placeholder:text-fq-ink-3 focus:outline-none focus:border-fq-gold focus:ring-1 focus:ring-fq-gold/40 transition shadow-inner"
                 />
               </div>
 
               {/* Thời điểm thực hiện: Hôm nay vs Ngày mai */}
               <div className="space-y-1">
-                <label className="block text-[11px] font-black uppercase tracking-wider text-[#9BA8AB]">
+                <label className="block text-[11px] font-black uppercase tracking-wider text-fq-ink-2">
                   Thời điểm thực hiện
                 </label>
-                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#11212D] border border-[#253745]">
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-fq-surface-2 border border-fq-line">
                   <button
                     type="button"
                     onClick={() => setTargetDateType('today')}
                     className={`relative py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center cursor-pointer ${targetDateType === 'today'
-                        ? 'text-[#CCD0CF]'
-                        : 'text-[#9BA8AB] hover:text-[#CCD0CF]'
+                        ? 'text-fq-ink'
+                        : 'text-fq-ink-2 hover:text-fq-ink'
                       }`}
                   >
                     {targetDateType === 'today' && (
                       <motion.div
                         layoutId="editQuestDateSegment"
-                        className="absolute inset-0 rounded-lg bg-[#253745] border border-[#4A5C6A] shadow-sm z-0"
+                        className="absolute inset-0 rounded-lg bg-fq-surface border border-fq-line-2 shadow-sm z-0"
                         transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                       />
                     )}
@@ -211,14 +243,14 @@ export const EditQuestModal: React.FC = () => {
                     type="button"
                     onClick={() => setTargetDateType('tomorrow')}
                     className={`relative py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center cursor-pointer ${targetDateType === 'tomorrow'
-                        ? 'text-[#CCD0CF]'
-                        : 'text-[#9BA8AB] hover:text-[#CCD0CF]'
+                        ? 'text-fq-ink'
+                        : 'text-fq-ink-2 hover:text-fq-ink'
                       }`}
                   >
                     {targetDateType === 'tomorrow' && (
                       <motion.div
                         layoutId="editQuestDateSegment"
-                        className="absolute inset-0 rounded-lg bg-[#253745] border border-[#4A5C6A] shadow-sm z-0"
+                        className="absolute inset-0 rounded-lg bg-fq-surface border border-fq-line-2 shadow-sm z-0"
                         transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                       />
                     )}
@@ -230,26 +262,23 @@ export const EditQuestModal: React.FC = () => {
               {/* Mô tả nhiệm vụ (Tùy chọn) */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-[#9BA8AB]">
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-fq-ink-2">
                     Mô tả nhiệm vụ (Tùy chọn)
                   </label>
-                  <span className="text-[10px] text-[#9BA8AB]">
-                    {description.length}/220
-                  </span>
+                  <CharCounter current={description.length} max={INPUT_LIMITS.QUEST_DESCRIPTION} />
                 </div>
                 <textarea
                   rows={2}
-                  maxLength={220}
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  {...descIme.bind}
                   placeholder="Thêm mô tả hoặc ghi chú cụ thể cho nhiệm vụ..."
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#11212D] border border-[#253745] text-xs text-[#CCD0CF] placeholder-[#9BA8AB]/50 focus:outline-none focus:border-[#4A5C6A] transition shadow-inner resize-none leading-relaxed"
+                  className="w-full px-3.5 py-2 rounded-xl bg-fq-surface-2 border border-fq-line text-xs text-fq-ink placeholder:text-fq-ink-3 focus:outline-none focus:border-fq-gold transition shadow-inner resize-none leading-relaxed"
                 />
               </div>
 
               {/* Phân loại: 5 cột gọn gàng 1 hàng ngang */}
               <div className="space-y-1">
-                <label className="block text-[11px] font-black uppercase tracking-wider text-[#9BA8AB]">
+                <label className="block text-[11px] font-black uppercase tracking-wider text-fq-ink-2">
                   Phân loại
                 </label>
                 <div className="grid grid-cols-5 gap-1.5">
@@ -263,8 +292,8 @@ export const EditQuestModal: React.FC = () => {
                         key={catKey}
                         onClick={() => setCategory(catKey)}
                         className={`py-1.5 px-0.5 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer text-center truncate ${isSelected
-                            ? 'bg-[#253745] text-[#CCD0CF] border border-[#4A5C6A] shadow-sm font-black'
-                            : 'bg-[#11212D] border border-[#253745] text-[#9BA8AB] hover:text-[#CCD0CF] hover:border-[#4A5C6A]'
+                            ? 'bg-fq-surface-3 text-fq-ink border border-fq-line-2 shadow-sm font-black'
+                            : 'bg-fq-surface-2 border border-fq-line text-fq-ink-2 hover:text-fq-ink hover:border-fq-line-2'
                           }`}
                         title={cat.label}
                       >
@@ -277,7 +306,7 @@ export const EditQuestModal: React.FC = () => {
 
               {/* Độ khó: 4 nút gọn gàng, bỏ chữ EXP trùng lặp */}
               <div className="space-y-1">
-                <label className="block text-[11px] font-black uppercase tracking-wider text-[#9BA8AB]">
+                <label className="block text-[11px] font-black uppercase tracking-wider text-fq-ink-2">
                   Độ khó & Thử thách
                 </label>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -289,11 +318,11 @@ export const EditQuestModal: React.FC = () => {
                         key={item.key}
                         onClick={() => setDifficulty(item.key)}
                         className={`py-2 px-1 rounded-xl text-xs font-bold transition text-center cursor-pointer border ${isSelected
-                            ? 'bg-[#253745] border-[#CCD0CF] shadow-sm font-black'
-                            : 'bg-[#11212D] border-[#253745] hover:border-[#4A5C6A]'
+                            ? 'bg-fq-surface-3 border-fq-gold shadow-sm font-black'
+                            : 'bg-fq-surface-2 border-fq-line hover:border-fq-line-2'
                           }`}
                       >
-                        <span className={isSelected ? 'text-[#CCD0CF]' : item.color}>
+                        <span className={isSelected ? 'text-fq-ink' : item.color}>
                           {item.label}
                         </span>
                       </button>
@@ -305,20 +334,20 @@ export const EditQuestModal: React.FC = () => {
               {/* Đồng hồ Focus: Ô nhập số phút */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-black uppercase tracking-wider text-[#9BA8AB] flex items-center gap-1.5">
-                    <Timer className="w-3.5 h-3.5 text-amber-300" />
+                  <label className="text-[11px] font-black uppercase tracking-wider text-fq-ink-2 flex items-center gap-1.5">
+                    <Timer className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
                     <span>Thời gian Focus (phút)</span>
                   </label>
                   {focusDuration ? (
                     <button
                       type="button"
                       onClick={() => setFocusDuration(null)}
-                      className="text-[10px] font-bold text-rose-400 hover:text-rose-300 transition cursor-pointer"
+                      className="text-[10px] font-bold text-rose-600 dark:text-rose-400 hover:text-rose-500 transition cursor-pointer"
                     >
                       Tắt Focus
                     </button>
                   ) : (
-                    <span className="text-[10px] text-[#9BA8AB]/50">Tùy chọn</span>
+                    <span className="text-[10px] text-fq-ink-3">Tùy chọn</span>
                   )}
                 </div>
                 <div className="relative flex items-center">
@@ -326,6 +355,7 @@ export const EditQuestModal: React.FC = () => {
                     type="number"
                     min="1"
                     max="360"
+                    onKeyDown={blockInvalidIntegerKey}
                     value={focusDuration ?? ''}
                     onChange={(e) => {
                       const val = e.target.value.trim();
@@ -336,24 +366,24 @@ export const EditQuestModal: React.FC = () => {
                       }
                     }}
                     placeholder="Điền số phút (VD: 25, 45...)"
-                    className="w-full pl-3.5 pr-14 py-2 rounded-xl bg-[#11212D] border border-[#253745] focus:border-[#4A5C6A] text-base text-[#CCD0CF] placeholder:text-[#9BA8AB]/40 outline-none transition font-medium"
+                    className="w-full pl-3.5 pr-14 py-2 rounded-xl bg-fq-surface-2 border border-fq-line focus:border-fq-gold text-base text-fq-ink placeholder:text-fq-ink-3 outline-none transition font-medium"
                   />
-                  <span className="absolute right-3.5 text-xs font-bold text-[#9BA8AB] pointer-events-none select-none">
+                  <span className="absolute right-3.5 text-xs font-bold text-fq-ink-2 pointer-events-none select-none">
                     phút
                   </span>
                 </div>
               </div>
 
               {/* Phần Thưởng Dự Kiến Preview */}
-              <div className="p-2.5 rounded-xl bg-[#11212D]/80 border border-[#253745] flex items-center justify-between text-xs">
-                <span className="text-[#9BA8AB] text-[11px] flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-amber-300" />
+              <div className="p-2.5 rounded-xl bg-fq-surface-2 border border-fq-line flex items-center justify-between text-xs">
+                <span className="text-fq-ink-2 text-[11px] flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-300" />
                   <span>Phần thưởng nghiệm thu:</span>
                 </span>
                 <div className="flex items-center gap-1.5 font-bold">
-                  <span className="text-cyan-300">+{selectedDiff.exp} EXP</span>
-                  <span className="text-[#9BA8AB]">•</span>
-                  <span className="text-amber-300 flex items-center gap-0.5">
+                  <span className="text-cyan-700 dark:text-cyan-300">+{selectedDiff.exp} EXP</span>
+                  <span className="text-fq-ink-3">•</span>
+                  <span className="text-amber-700 dark:text-amber-300 flex items-center gap-0.5">
                     +{selectedDiff.coins}
                     <CoinIcon size="xs" />
                   </span>
@@ -365,7 +395,7 @@ export const EditQuestModal: React.FC = () => {
                 <motion.button
                   whileTap={{ scale: 0.98 }}
                   type="submit"
-                  className="w-full h-11 rounded-xl bg-[#CCD0CF] hover:bg-white font-extrabold text-sm text-[#06141B] flex items-center justify-center gap-2 shadow-[0_4px_20px_rgba(204,208,207,0.25)] transition cursor-pointer"
+                  className="w-full h-11 rounded-xl bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white font-extrabold text-sm dark:text-[#06141B] flex items-center justify-center gap-2 shadow-lg transition cursor-pointer"
                 >
                   <Check className="w-4 h-4 stroke-[3]" />
                   <span>Lưu Thay Đổi Nhiệm Vụ</span>

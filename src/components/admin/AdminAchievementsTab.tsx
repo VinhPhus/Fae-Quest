@@ -5,6 +5,9 @@ import { uploadImageToCloudinary } from '../../utils/cloudinaryUpload';
 import { localizeError } from '../../utils/errorLocalization';
 import { playSound } from '../../utils/soundEngine';
 import { CoinIcon } from '../ui/CoinIcon';
+import { CharCounter } from '../ui/CharCounter';
+import { INPUT_LIMITS } from '../../constants/inputLimits';
+import { useImeLimit, blockInvalidIntegerKey, sanitizeIntegerRangeInput } from '../../hooks/useImeLimit';
 import {
   Trophy,
   Plus,
@@ -70,6 +73,23 @@ export const AdminAchievementsTab: React.FC = () => {
   const [rewardCoins, setRewardCoins] = useState<number | ''>(50);
   const [grantedTitleName, setGrantedTitleName] = useState<string>('');
   const [isUploading, setIsUploading] = useState<boolean>(false);
+
+  const titleIme = useImeLimit({
+    maxLength: INPUT_LIMITS.ADMIN_ACHIEVEMENT_NAME,
+    onChangeValue: (val) => setTitle(val),
+  });
+  const categoryIme = useImeLimit({
+    maxLength: INPUT_LIMITS.PROFILE_CUSTOM_TITLE,
+    onChangeValue: (val) => setCategory(val),
+  });
+  const descIme = useImeLimit({
+    maxLength: INPUT_LIMITS.QUEST_DESCRIPTION,
+    onChangeValue: (val) => setDescription(val),
+  });
+  const grantedTitleIme = useImeLimit({
+    maxLength: INPUT_LIMITS.PROFILE_CUSTOM_TITLE,
+    onChangeValue: (val) => setGrantedTitleName(val),
+  });
 
   // Preset RPG 2D Title Icons
   const presetTitleIcons = [
@@ -209,8 +229,24 @@ export const AdminAchievementsTab: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) {
+    const cleanTitle = title.trim();
+    const cleanDesc = description.trim();
+    const cleanCategory = category.trim();
+    const cleanGrantedTitle = grantedTitleName.trim();
+    if (!cleanTitle) {
       addToast('Vui lòng nhập tên thành tựu', 'error');
+      return;
+    }
+    if (cleanTitle.length > INPUT_LIMITS.ADMIN_ACHIEVEMENT_NAME) {
+      addToast(`Tên thành tựu tối đa ${INPUT_LIMITS.ADMIN_ACHIEVEMENT_NAME} ký tự`, 'error');
+      return;
+    }
+    if (cleanDesc.length > INPUT_LIMITS.QUEST_DESCRIPTION) {
+      addToast(`Mô tả thử thách tối đa ${INPUT_LIMITS.QUEST_DESCRIPTION} ký tự`, 'error');
+      return;
+    }
+    if (cleanGrantedTitle.length > INPUT_LIMITS.PROFILE_CUSTOM_TITLE) {
+      addToast(`Tên danh hiệu tối đa ${INPUT_LIMITS.PROFILE_CUSTOM_TITLE} ký tự`, 'error');
       return;
     }
     if (typeof targetValue !== 'number' || targetValue <= 0) {
@@ -218,40 +254,43 @@ export const AdminAchievementsTab: React.FC = () => {
       return;
     }
 
-    const finalTarget = typeof targetValue === 'number' && targetValue >= 1 ? targetValue : 1;
-    const finalExp = typeof rewardExp === 'number' && rewardExp >= 0 ? rewardExp : 0;
-    const finalCoins = typeof rewardCoins === 'number' && rewardCoins >= 0 ? rewardCoins : 0;
+    const finalTarget = Math.min(999999, Math.max(1, Math.floor(targetValue)));
+    const finalExp = typeof rewardExp === 'number' ? Math.min(999999, Math.max(0, Math.floor(rewardExp))) : 0;
+    const finalCoins =
+      typeof rewardCoins === 'number'
+        ? Math.min(INPUT_LIMITS.SHOP_ITEM_COIN_MAX, Math.max(0, Math.floor(rewardCoins)))
+        : 0;
 
     if (editingAchievement) {
       const success = await updateSystemAchievement(editingAchievement.id, {
-        title: title.trim(),
-        description: description.trim(),
+        title: cleanTitle,
+        description: cleanDesc,
         icon_url: iconUrl,
-        category: category.trim() || 'Chung',
+        category: cleanCategory || 'Chung',
         rarity,
         achievement_type: achievementType,
         target_value: finalTarget,
         reward_exp: finalExp,
         reward_coins: finalCoins,
-        granted_title_name: grantedTitleName.trim() || title.trim(),
+        granted_title_name: cleanGrantedTitle || cleanTitle,
       });
 
       if (success) {
-        addToast(`Đã cập nhật thành tựu "${title}"!`, 'success');
+        addToast(`Đã cập nhật thành tựu "${cleanTitle}"!`, 'success');
         resetForm();
       }
     } else {
       const success = await addSystemAchievement({
-        title: title.trim(),
-        description: description.trim(),
+        title: cleanTitle,
+        description: cleanDesc,
         icon_url: iconUrl,
-        category: category.trim() || 'Chung',
+        category: cleanCategory || 'Chung',
         rarity,
         achievement_type: achievementType,
         target_value: finalTarget,
         reward_exp: finalExp,
         reward_coins: finalCoins,
-        granted_title_name: grantedTitleName.trim() || title.trim(),
+        granted_title_name: cleanGrantedTitle || cleanTitle,
       });
 
       if (success) {
@@ -264,28 +303,28 @@ export const AdminAchievementsTab: React.FC = () => {
   const getRarityBadge = (r: string) => {
     switch (r) {
       case 'LEGENDARY':
-        return 'bg-gradient-to-r from-amber-500/20 to-rose-500/20 text-amber-300 border-amber-500/40';
+        return 'bg-gradient-to-r from-amber-500/20 to-rose-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40';
       case 'EPIC':
-        return 'bg-purple-500/20 text-purple-300 border-purple-500/40';
+        return 'bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-500/40';
       case 'RARE':
-        return 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40';
+        return 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-500/40';
       default:
-        return 'bg-[#253745] text-[#CCD0CF] border-[#4A5C6A]';
+        return 'bg-fq-surface-2 text-fq-ink border-fq-line-2';
     }
   };
 
   const getTypeIcon = (type: string) => {
     switch (type) {
       case 'streak_counter':
-        return <Flame className="w-3.5 h-3.5 text-amber-400" />;
+        return <Flame className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />;
       case 'milestone_tasks':
-        return <CheckSquare className="w-3.5 h-3.5 text-cyan-400" />;
+        return <CheckSquare className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />;
       case 'milestone_exp':
-        return <Zap className="w-3.5 h-3.5 text-yellow-400" />;
+        return <Zap className="w-3.5 h-3.5 text-amber-600 dark:text-yellow-400" />;
       case 'milestone_focus':
-        return <Clock className="w-3.5 h-3.5 text-indigo-400" />;
+        return <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />;
       default:
-        return <Trophy className="w-3.5 h-3.5 text-amber-400" />;
+        return <Trophy className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />;
     }
   };
 
@@ -307,16 +346,16 @@ export const AdminAchievementsTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-[#11212D] border border-[#253745] rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-fq-surface border border-fq-line rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#06141B] border border-[#4A5C6A] text-xs font-bold text-[#CCD0CF]">
-            <Trophy className="w-3.5 h-3.5 text-amber-300" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fq-surface-2 border border-fq-line-2 text-xs font-bold text-fq-ink">
+            <Trophy className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
             <span>Đại Sảnh Khắc Danh</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-white font-rpg tracking-wide">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-fq-ink font-rpg tracking-wide">
             Quản Lý Thành Tựu & Danh Hiệu (Achievement Creator)
           </h2>
-          <p className="text-xs sm:text-sm text-[#9BA8AB] max-w-2xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-fq-ink-2 max-w-2xl leading-relaxed">
             Thiết kế các thử thách chuỗi kỷ luật hoặc cột mốc tự động, gắn kèm danh hiệu mở khóa để truyền cảm hứng mạnh mẽ cho cộng đồng Thợ Săn.
           </p>
         </div>
@@ -331,7 +370,7 @@ export const AdminAchievementsTab: React.FC = () => {
               setIsAdding(true);
             }
           }}
-          className="px-4 py-2.5 rounded-full bg-[#CCD0CF] hover:bg-white text-[#06141B] font-extrabold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition cursor-pointer shrink-0"
+          className="px-4 py-2.5 rounded-full bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B] font-extrabold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition cursor-pointer shrink-0"
         >
           {isAdding ? <X className="w-4 h-4 stroke-[3]" /> : <Plus className="w-4 h-4 stroke-[3]" />}
           <span>{isAdding ? (editingAchievement ? 'Hủy Chỉnh Sửa' : 'Đóng Biểu Mẫu') : 'Tạo Thành Tựu Mới'}</span>
@@ -344,23 +383,23 @@ export const AdminAchievementsTab: React.FC = () => {
           ref={formRef}
           onSubmit={handleSubmit}
           onPaste={handleFormPaste}
-          className={`bg-[#11212D] border-2 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 animate-in fade-in duration-200 ${
+          className={`bg-fq-surface border-2 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 animate-in fade-in duration-200 ${
             editingAchievement
-              ? 'border-cyan-400/70 shadow-[0_0_30px_rgba(6,182,212,0.15)]'
-              : 'border-cyan-500/40'
+              ? 'border-cyan-500/70 shadow-[0_0_30px_rgba(6,182,212,0.15)]'
+              : 'border-cyan-500/45'
           }`}
         >
-          <div className="flex items-center justify-between border-b border-[#253745] pb-3">
+          <div className="flex items-center justify-between border-b border-fq-line pb-3">
             <div className="flex items-center gap-2">
               {editingAchievement ? (
-                <Edit2 className="w-4 h-4 text-cyan-400" />
+                <Edit2 className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
               ) : (
-                <Award className="w-4 h-4 text-cyan-400" />
+                <Award className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
               )}
-              <h3 className="text-base font-bold text-white font-rpg tracking-wide flex items-center gap-2">
+              <h3 className="text-base font-bold text-fq-ink font-rpg tracking-wide flex items-center gap-2">
                 <span>{editingAchievement ? 'Chỉnh Sửa Thành Tựu Hệ Thống' : 'Khắc Ghi Thành Tựu & Danh Hiệu Mới'}</span>
                 {editingAchievement && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-mono">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/18 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40 font-mono">
                     Đang chỉnh sửa
                   </span>
                 )}
@@ -369,7 +408,7 @@ export const AdminAchievementsTab: React.FC = () => {
             <button
               type="button"
               onClick={resetForm}
-              className="text-[#9BA8AB] hover:text-white"
+              className="text-fq-ink-2 hover:text-fq-ink cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -380,50 +419,59 @@ export const AdminAchievementsTab: React.FC = () => {
             <div className="lg:col-span-7 space-y-3.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#9BA8AB] block">
-                    Tên Thành Tựu *
-                  </label>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-fq-ink-2 block">
+                      Tên Thành Tựu *
+                    </label>
+                    <CharCounter current={title.length} max={INPUT_LIMITS.ADMIN_ACHIEVEMENT_NAME} />
+                  </div>
                   <input
                     type="text"
                     value={title}
-                    onChange={(e) => setTitle(e.target.value)}
+                    {...titleIme.bind}
                     placeholder="Ví dụ: Chiến Binh Thép 30 Ngày..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#06141B] border border-[#253745] text-xs sm:text-sm text-[#CCD0CF] focus:outline-none focus:border-[#4A5C6A]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-fq-surface-2 border border-fq-line text-xs sm:text-sm text-fq-ink focus:outline-none focus:border-fq-line-2"
                     required
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#9BA8AB] block">
-                    Phân Loại
-                  </label>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-fq-ink-2 block">
+                      Phân Loại
+                    </label>
+                    <CharCounter current={category.length} max={INPUT_LIMITS.PROFILE_CUSTOM_TITLE} />
+                  </div>
                   <input
                     type="text"
                     value={category}
-                    onChange={(e) => setCategory(e.target.value)}
+                    {...categoryIme.bind}
                     placeholder="Kỷ Luật / Thực Thi / Tập Trung..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#06141B] border border-[#253745] text-xs sm:text-sm text-[#CCD0CF] focus:outline-none focus:border-[#4A5C6A]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-fq-surface-2 border border-fq-line text-xs sm:text-sm text-fq-ink focus:outline-none focus:border-fq-line-2"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-[#9BA8AB] block">
-                  Mô Tả Thử Thách
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-fq-ink-2 block">
+                    Mô Tả Thử Thách
+                  </label>
+                  <CharCounter current={description.length} max={INPUT_LIMITS.QUEST_DESCRIPTION} />
+                </div>
                 <textarea
                   rows={2}
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  {...descIme.bind}
                   placeholder="Mô tả ý nghĩa và tinh thần của thử thách..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#06141B] border border-[#253745] text-xs sm:text-sm text-[#CCD0CF] focus:outline-none focus:border-[#4A5C6A] resize-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-fq-surface-2 border border-fq-line text-xs sm:text-sm text-fq-ink focus:outline-none focus:border-fq-line-2 resize-none"
                 />
               </div>
 
               {/* Rarity & Achievement Type */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#9BA8AB] block">
+                  <label className="text-xs font-bold text-fq-ink-2 block">
                     Độ Hiếm (Rarity)
                   </label>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -435,7 +483,7 @@ export const AdminAchievementsTab: React.FC = () => {
                         className={`py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer border ${
                           rarity === r
                             ? `${getRarityBadge(r)} shadow-sm`
-                            : 'bg-[#06141B] text-[#9BA8AB] border-[#253745]'
+                            : 'bg-fq-surface-2 text-fq-ink-2 border-fq-line'
                         }`}
                       >
                         {r}
@@ -445,13 +493,13 @@ export const AdminAchievementsTab: React.FC = () => {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#9BA8AB] block">
+                  <label className="text-xs font-bold text-fq-ink-2 block">
                     Cơ Chế Tính Tiến Độ
                   </label>
                   <select
                     value={achievementType}
                     onChange={(e) => setAchievementType(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#06141B] border border-[#253745] text-xs text-[#CCD0CF] focus:outline-none focus:border-[#4A5C6A] cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-fq-surface-2 border border-fq-line text-xs text-fq-ink focus:outline-none focus:border-fq-line-2 cursor-pointer"
                   >
                     <option value="streak_counter">1. Bộ đếm chuỗi ngày (Streak)</option>
                     <option value="milestone_tasks">2. Cột mốc Tổng Nhiệm Vụ</option>
@@ -464,106 +512,107 @@ export const AdminAchievementsTab: React.FC = () => {
               {/* Target & Rewards */}
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#9BA8AB] block">
+                  <label className="text-xs font-bold text-fq-ink-2 block">
                     Mục Tiêu Đạt *
                   </label>
                   <input
                     type="number"
                     min={1}
+                    max={999999}
+                    onKeyDown={blockInvalidIntegerKey}
                     value={targetValue}
                     onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === '') setTargetValue('');
-                      else {
-                        const parsed = parseInt(val, 10);
-                        setTargetValue(isNaN(parsed) ? '' : parsed);
-                      }
+                      const cleaned = sanitizeIntegerRangeInput(e.target.value, 1, 999999);
+                      setTargetValue(cleaned === '' ? '' : Number(cleaned));
                     }}
                     onBlur={() => {
                       if (targetValue === '' || targetValue < 1) setTargetValue(1);
                     }}
-                    className="w-full px-3 py-2 rounded-xl bg-[#06141B] border border-[#253745] text-xs text-white font-bold"
+                    className="w-full px-3 py-2 rounded-xl bg-fq-surface-2 border border-fq-line text-xs text-fq-ink font-bold"
                     required
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#9BA8AB] block">
+                  <label className="text-xs font-bold text-fq-ink-2 block">
                     Thưởng EXP
                   </label>
                   <input
                     type="number"
                     min={0}
+                    max={999999}
+                    onKeyDown={blockInvalidIntegerKey}
                     value={rewardExp}
                     onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === '') setRewardExp('');
-                      else {
-                        const parsed = parseInt(val, 10);
-                        setRewardExp(isNaN(parsed) ? '' : parsed);
-                      }
+                      const cleaned = sanitizeIntegerRangeInput(e.target.value, 0, 999999);
+                      setRewardExp(cleaned === '' ? '' : Number(cleaned));
                     }}
                     onBlur={() => {
                       if (rewardExp === '' || rewardExp < 0) setRewardExp(0);
                     }}
-                    className="w-full px-3 py-2 rounded-xl bg-[#06141B] border border-[#253745] text-xs text-cyan-400 font-bold"
+                    className="w-full px-3 py-2 rounded-xl bg-fq-surface-2 border border-fq-line text-xs text-cyan-700 dark:text-cyan-400 font-bold"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#9BA8AB] block">
+                  <label className="text-xs font-bold text-fq-ink-2 block">
                     Thưởng Xu Vàng
                   </label>
                   <input
                     type="number"
                     min={0}
+                    max={INPUT_LIMITS.SHOP_ITEM_COIN_MAX}
+                    onKeyDown={blockInvalidIntegerKey}
                     value={rewardCoins}
                     onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === '') setRewardCoins('');
-                      else {
-                        const parsed = parseInt(val, 10);
-                        setRewardCoins(isNaN(parsed) ? '' : parsed);
-                      }
+                      const cleaned = sanitizeIntegerRangeInput(
+                        e.target.value,
+                        0,
+                        INPUT_LIMITS.SHOP_ITEM_COIN_MAX
+                      );
+                      setRewardCoins(cleaned === '' ? '' : Number(cleaned));
                     }}
                     onBlur={() => {
                       if (rewardCoins === '' || rewardCoins < 0) setRewardCoins(0);
                     }}
-                    className="w-full px-3 py-2 rounded-xl bg-[#06141B] border border-[#253745] text-xs text-amber-300 font-bold"
+                    className="w-full px-3 py-2 rounded-xl bg-fq-surface-2 border border-fq-line text-xs text-amber-700 dark:text-amber-300 font-bold"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-[#9BA8AB] block">
-                  Tên Danh Hiệu Kèm Theo (Để trống sẽ tự động lấy theo Tên Thành Tựu)
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-fq-ink-2 block">
+                    Tên Danh Hiệu Kèm Theo (Để trống sẽ tự động lấy theo Tên Thành Tựu)
+                  </label>
+                  <CharCounter current={grantedTitleName.length} max={INPUT_LIMITS.PROFILE_CUSTOM_TITLE} />
+                </div>
                 <input
                   type="text"
                   value={grantedTitleName}
-                  onChange={(e) => setGrantedTitleName(e.target.value)}
+                  {...grantedTitleIme.bind}
                   placeholder="Ví dụ: Kỷ Luật Chi Thần (người dùng mở khóa để trang bị)..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#06141B] border border-[#253745] text-xs text-[#CCD0CF] focus:outline-none focus:border-[#4A5C6A]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-fq-surface-2 border border-fq-line text-xs text-fq-ink focus:outline-none focus:border-fq-line-2"
                 />
               </div>
             </div>
 
             {/* Right 5 Cols: Icon selection & Cloudinary */}
-            <div className="lg:col-span-5 space-y-3.5 bg-[#06141B] p-4 rounded-2xl border border-[#253745]">
+            <div className="lg:col-span-5 space-y-3.5 bg-fq-surface-2 p-4 rounded-2xl border border-fq-line">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-[#9BA8AB] block">
+                <label className="text-xs font-bold text-fq-ink-2 block">
                   Ảnh / Icon Biểu Tượng
                 </label>
 
                 {/* Live Preview */}
-                <div className="w-14 h-14 rounded-2xl bg-[#11212D] border border-[#4A5C6A] p-1.5 flex items-center justify-center shadow-inner overflow-hidden">
+                <div className="w-14 h-14 rounded-2xl bg-fq-surface border border-fq-line-2 p-1.5 flex items-center justify-center shadow-inner overflow-hidden">
                   <img src={iconUrl} alt="preview" className="w-full h-full object-contain [image-rendering:pixelated] drop-shadow" />
                 </div>
               </div>
 
               {/* Upload to Cloudinary & Paste */}
               <div className="grid grid-cols-2 gap-2">
-                <label className="py-2 px-2.5 rounded-xl bg-[#253745] hover:bg-[#4A5C6A] border border-[#4A5C6A] text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer transition">
+                <label className="py-2 px-2.5 rounded-xl bg-fq-surface hover:bg-fq-surface-3 border border-fq-line-2 text-xs font-semibold text-fq-ink flex items-center justify-center gap-1.5 cursor-pointer transition">
                   <Upload className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">{isUploading ? 'Đang tải...' : 'Tải Từ Máy'}</span>
                   <input
@@ -579,7 +628,7 @@ export const AdminAchievementsTab: React.FC = () => {
                   type="button"
                   onClick={handlePasteFromClipboard}
                   disabled={isUploading}
-                  className="py-2 px-2.5 rounded-xl bg-gradient-to-r from-cyan-950/60 to-blue-950/60 hover:from-cyan-900/60 hover:to-blue-900/60 border border-cyan-500/40 text-xs font-semibold text-cyan-300 flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm"
+                  className="py-2 px-2.5 rounded-xl bg-cyan-500/12 hover:bg-cyan-500/20 border border-cyan-500/40 text-xs font-semibold text-cyan-700 dark:text-cyan-300 flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm"
                   title="Dán ảnh trực tiếp từ bộ nhớ tạm Clipboard (Ctrl + V)"
                 >
                   <ClipboardPaste className="w-3.5 h-3.5 shrink-0" />
@@ -590,12 +639,12 @@ export const AdminAchievementsTab: React.FC = () => {
               {/* Direct URL input */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-[#9BA8AB]">Hoặc dán URL ảnh trực tiếp:</span>
+                  <span className="text-[11px] text-fq-ink-2">Hoặc dán URL ảnh trực tiếp:</span>
                   {iconUrl && (
                     <button
                       type="button"
                       onClick={handleSaveToVault}
-                      className="text-[10px] text-cyan-300 hover:text-cyan-200 bg-cyan-950/50 hover:bg-cyan-900/60 border border-cyan-500/30 px-2 py-0.5 rounded-lg flex items-center gap-1 transition cursor-pointer"
+                      className="text-[10px] text-cyan-700 dark:text-cyan-300 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 px-2 py-0.5 rounded-lg flex items-center gap-1 transition cursor-pointer"
                       title="Lưu link ảnh này vào Kho Tài Nguyên"
                     >
                       <span>📌 Lưu vào Kho</span>
@@ -604,16 +653,17 @@ export const AdminAchievementsTab: React.FC = () => {
                 </div>
                 <input
                   type="text"
+                  maxLength={INPUT_LIMITS.ADMIN_URL}
                   value={iconUrl}
-                  onChange={(e) => setIconUrl(e.target.value)}
+                  onChange={(e) => setIconUrl(e.target.value.slice(0, INPUT_LIMITS.ADMIN_URL))}
                   placeholder="https://... hoặc /assets/..."
-                  className="w-full px-3 py-1.5 rounded-lg bg-[#11212D] border border-[#253745] text-xs text-[#CCD0CF] focus:outline-none focus:border-cyan-500/50"
+                  className="w-full px-3 py-1.5 rounded-lg bg-fq-surface border border-fq-line text-xs text-fq-ink focus:outline-none focus:border-cyan-500/50"
                 />
               </div>
 
               {/* Preset 2D RPG Titles */}
               <div className="space-y-1 pt-1">
-                <span className="text-[11px] text-[#9BA8AB]">Chọn Từ Bộ Icon RPG 2D:</span>
+                <span className="text-[11px] text-fq-ink-2">Chọn Từ Bộ Icon RPG 2D:</span>
                 <div className="grid grid-cols-4 gap-1.5">
                   {presetTitleIcons.map((t) => (
                     <button
@@ -625,29 +675,29 @@ export const AdminAchievementsTab: React.FC = () => {
                       }}
                       className={`p-1 rounded-xl flex flex-col items-center justify-center gap-1 border transition cursor-pointer ${
                         iconUrl === t.url
-                          ? 'bg-[#253745] border-cyan-400 scale-105 shadow-sm ring-1 ring-cyan-400/40'
-                          : 'bg-[#11212D] border-[#253745] hover:bg-[#253745]'
+                          ? 'bg-cyan-500/15 border-cyan-500 scale-105 shadow-sm ring-1 ring-cyan-500/40'
+                          : 'bg-fq-surface border-fq-line hover:bg-fq-surface-3'
                       }`}
                       title={t.label}
                     >
                       <img src={t.url} alt={t.label} className="w-7 h-7 object-contain [image-rendering:pixelated]" />
-                      <span className="text-[9px] text-[#9BA8AB] truncate max-w-full">{t.label}</span>
+                      <span className="text-[9px] text-fq-ink-2 truncate max-w-full">{t.label}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
               {/* Saved Asset Vault Selector */}
-              <div className="space-y-1.5 pt-2 border-t border-[#253745]">
+              <div className="space-y-1.5 pt-2 border-t border-fq-line">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-[#9BA8AB] flex items-center gap-1 font-semibold">
+                  <span className="text-[11px] text-fq-ink-2 flex items-center gap-1 font-semibold">
                     <span>🖼️ Kho Tài Nguyên Đã Lưu:</span>
-                    <span className="text-[10px] text-cyan-400 font-mono">({achievementAssets.length})</span>
+                    <span className="text-[10px] text-cyan-700 dark:text-cyan-400 font-mono">({achievementAssets.length})</span>
                   </span>
                 </div>
 
                 {achievementAssets.length === 0 ? (
-                  <div className="p-3 rounded-xl bg-[#11212D] border border-[#253745] text-center text-[10px] text-[#9BA8AB]">
+                  <div className="p-3 rounded-xl bg-fq-surface border border-fq-line text-center text-[10px] text-fq-ink-2">
                     Chưa có ảnh nào trong kho. Dán link và bấm "📌 Lưu vào Kho"!
                   </div>
                 ) : (
@@ -664,8 +714,8 @@ export const AdminAchievementsTab: React.FC = () => {
                           }}
                           className={`p-1.5 rounded-xl flex flex-col items-center justify-center gap-1 border transition cursor-pointer ${
                             isSelected
-                              ? 'border-[#CCD0CF] bg-[#253745]/60 scale-105 shadow-md ring-1 ring-[#CCD0CF]/60'
-                              : 'bg-[#11212D] border-[#253745] hover:bg-[#253745] hover:border-[#4A5C6A]'
+                              ? 'border-fq-gold bg-fq-gold/15 scale-105 shadow-md ring-1 ring-fq-gold/60'
+                              : 'bg-fq-surface border-fq-line hover:bg-fq-surface-3 hover:border-fq-line-2'
                           }`}
                           title={asset.name}
                         >
@@ -679,7 +729,7 @@ export const AdminAchievementsTab: React.FC = () => {
                               }}
                             />
                           </div>
-                          <span className="text-[11px] text-[#9BA8AB] truncate w-full text-center font-medium">
+                          <span className="text-[11px] text-fq-ink-2 truncate w-full text-center font-medium">
                             {asset.name}
                           </span>
                         </button>
@@ -691,17 +741,17 @@ export const AdminAchievementsTab: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#253745]">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-fq-line">
             <button
               type="button"
               onClick={resetForm}
-              className="px-4 py-2 rounded-xl bg-[#06141B] hover:bg-[#253745] text-xs font-semibold text-[#9BA8AB] transition cursor-pointer border border-[#253745]"
+              className="px-4 py-2 rounded-xl bg-fq-surface-2 hover:bg-fq-surface-3 text-xs font-semibold text-fq-ink-2 hover:text-fq-ink transition cursor-pointer border border-fq-line"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="px-6 py-2 rounded-xl bg-[#CCD0CF] hover:bg-white text-[#06141B] text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 shadow-md active:scale-95"
+              className="px-6 py-2 rounded-xl bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B] text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 shadow-md active:scale-95"
             >
               <Check className="w-3.5 h-3.5 stroke-[3]" />
               <span>{editingAchievement ? 'Cập Nhật Thành Tựu' : 'Lưu Thành Tựu Vào Hệ Thống'}</span>
@@ -713,16 +763,16 @@ export const AdminAchievementsTab: React.FC = () => {
       {/* Existing Achievements Grid */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-[#CCD0CF] font-rpg tracking-wide">
+          <h3 className="text-base font-bold text-fq-ink font-rpg tracking-wide">
             Danh Sách Thành Tựu Hệ Thống ({systemAchievements.length})
           </h3>
-          <span className="text-xs text-[#9BA8AB]">
+          <span className="text-xs text-fq-ink-2">
             Đồng bộ thời gian thực tới Đại Sảnh Vinh Dự của mọi người dùng
           </span>
         </div>
 
         {systemAchievements.length === 0 ? (
-          <div className="py-12 bg-[#11212D] border border-[#253745] rounded-3xl text-center text-[#9BA8AB] text-sm">
+          <div className="py-12 bg-fq-surface border border-fq-line rounded-3xl text-center text-fq-ink-2 text-sm">
             Chưa có thành tựu động nào được thêm. Hãy bấm "Tạo Thành Tựu Mới"!
           </div>
         ) : (
@@ -730,14 +780,14 @@ export const AdminAchievementsTab: React.FC = () => {
             {systemAchievements.map((ach) => (
               <div
                 key={ach.id}
-                className={`rounded-3xl p-5 bg-[#11212D] border flex flex-col justify-between gap-4 transition shadow-md ${
+                className={`rounded-3xl p-5 bg-fq-surface border flex flex-col justify-between gap-4 transition shadow-md ${
                   editingAchievement?.id === ach.id
-                    ? 'border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.2)]'
-                    : 'border-[#253745] hover:border-[#4A5C6A]'
+                    ? 'border-cyan-500 shadow-[0_0_20px_rgba(6,182,212,0.2)]'
+                    : 'border-fq-line hover:border-fq-line-2'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="w-14 h-14 rounded-2xl bg-[#06141B] border border-[#253745] p-2 flex items-center justify-center shrink-0 shadow-inner">
+                  <div className="w-14 h-14 rounded-2xl bg-fq-surface-2 border border-fq-line p-2 flex items-center justify-center shrink-0 shadow-inner">
                     <img src={ach.icon_url} alt={ach.title} className="w-full h-full object-contain [image-rendering:pixelated] drop-shadow" />
                   </div>
 
@@ -749,7 +799,7 @@ export const AdminAchievementsTab: React.FC = () => {
                     >
                       {ach.rarity}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#9BA8AB]">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-fq-ink-2">
                       {getTypeIcon(ach.achievement_type)}
                       <span>Mục tiêu: {ach.target_value}</span>
                     </span>
@@ -757,37 +807,37 @@ export const AdminAchievementsTab: React.FC = () => {
                 </div>
 
                 <div className="space-y-1">
-                  <h4 className="text-sm font-bold text-white">{ach.title}</h4>
-                  <p className="text-xs text-[#9BA8AB] line-clamp-2 leading-relaxed">
+                  <h4 className="text-sm font-bold text-fq-ink">{ach.title}</h4>
+                  <p className="text-xs text-fq-ink-2 line-clamp-2 leading-relaxed">
                     {ach.description || 'Thử thách rèn luyện kỷ luật Thợ Săn.'}
                   </p>
                 </div>
 
                 {/* Rewards Bar */}
-                <div className="p-2.5 rounded-xl bg-[#06141B] border border-[#253745] flex items-center justify-between text-xs">
+                <div className="p-2.5 rounded-xl bg-fq-surface-2 border border-fq-line flex items-center justify-between text-xs">
                   <div className="flex items-center gap-3">
-                    <span className="text-cyan-400 font-bold">+{ach.reward_exp} EXP</span>
-                    <span className="text-amber-300 font-bold flex items-center gap-1">
+                    <span className="text-cyan-700 dark:text-cyan-400 font-bold">+{ach.reward_exp} EXP</span>
+                    <span className="text-amber-700 dark:text-amber-300 font-bold flex items-center gap-1">
                       <CoinIcon size="xs" />
                       <span>+{ach.reward_coins} Xu</span>
                     </span>
                   </div>
 
                   {ach.granted_title_name && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 font-bold">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/35 text-purple-700 dark:text-purple-300 font-bold">
                       👑 {ach.granted_title_name}
                     </span>
                   )}
                 </div>
 
                 {/* Actions: Edit & Delete buttons */}
-                <div className="pt-2 border-t border-[#253745] flex items-center justify-end gap-2">
+                <div className="pt-2 border-t border-fq-line flex items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => handleEditClick(ach)}
-                    className="py-1 px-3 rounded-xl bg-[#06141B] hover:bg-[#253745] border border-[#253745] hover:border-[#4A5C6A] text-[#CCD0CF] hover:text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                    className="py-1 px-3 rounded-xl bg-fq-surface-2 hover:bg-fq-surface-3 border border-fq-line hover:border-fq-line-2 text-fq-ink text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                   >
-                    <Edit2 className="w-3.5 h-3.5 text-cyan-400" />
+                    <Edit2 className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                     <span>Sửa</span>
                   </button>
                   <button
@@ -800,7 +850,7 @@ export const AdminAchievementsTab: React.FC = () => {
                         }
                       }
                     }}
-                    className="py-1 px-3 rounded-xl bg-[#06141B] hover:bg-rose-950/70 border border-[#253745] hover:border-rose-500/50 text-[#9BA8AB] hover:text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                    className="py-1 px-3 rounded-xl bg-fq-surface-2 hover:bg-rose-500/15 border border-fq-line hover:border-rose-500/50 text-fq-ink-2 hover:text-rose-600 dark:hover:text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Xóa</span>

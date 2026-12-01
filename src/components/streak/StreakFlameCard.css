@@ -342,3 +342,22 @@
     animation: none;
   }
 }
+
+/* ============================================================================
+   Ivory Sanctuary (Light Mode) — #379 Giữ phong cách Thẻ Lửa Trại Ấm Tương Phản Cao
+   ============================================================================ */
+:root[data-theme="light"] .u379-card {
+  background:
+    radial-gradient(circle at 22% 18%, rgba(180, 72, 18, 0.90) 0%, #2B1A14 60%, #1C120F 100%);
+  border-color: rgba(184, 122, 20, 0.42);
+  box-shadow:
+    0 20px 40px -16px rgba(15, 31, 41, 0.28),
+    inset 0 1px 0 rgba(255, 224, 182, 0.20);
+}
+
+:root[data-theme="light"] .u379-card.is-milestone {
+  border-color: rgba(245, 158, 11, 0.55);
+  box-shadow:
+    0 22px 44px -14px rgba(180, 83, 9, 0.30),
+    inset 0 1px 0 rgba(255, 224, 182, 0.28);
+}

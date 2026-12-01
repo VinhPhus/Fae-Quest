@@ -111,7 +111,15 @@ export const useRealtimeSync = (): void => {
 
           if (typeof window !== 'undefined') {
             try {
+              const savedTheme = localStorage.getItem('faequest_device_theme');
+              const savedChangelog = localStorage.getItem('faequest_seen_changelog_version');
               localStorage.clear();
+              if (savedTheme === 'light' || savedTheme === 'dark') {
+                localStorage.setItem('faequest_device_theme', savedTheme);
+              }
+              if (savedChangelog) {
+                localStorage.setItem('faequest_seen_changelog_version', savedChangelog);
+              }
               sessionStorage.clear();
             } catch { }
           }
@@ -196,7 +204,15 @@ export const useRealtimeSync = (): void => {
 
           if (typeof window !== 'undefined') {
             try {
+              const savedTheme = localStorage.getItem('faequest_device_theme');
+              const savedChangelog = localStorage.getItem('faequest_seen_changelog_version');
               localStorage.clear();
+              if (savedTheme === 'light' || savedTheme === 'dark') {
+                localStorage.setItem('faequest_device_theme', savedTheme);
+              }
+              if (savedChangelog) {
+                localStorage.setItem('faequest_seen_changelog_version', savedChangelog);
+              }
               sessionStorage.clear();
             } catch { }
           }

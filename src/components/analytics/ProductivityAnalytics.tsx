@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useFaeQuestStore } from '../../store/useFaeQuestStore';
+import { useThemeStore } from '../../store/useThemeStore';
 import { CATEGORIES, DIFFICULTIES } from '../../constants/categories';
 import { TaskCategory, TaskDifficulty, Task } from '../../types';
 import { getLocalDateStr, getLocalStartOfDay, toLocalDateKey } from '../../utils/dateUtils';
@@ -293,26 +294,26 @@ export const ProductivityAnalyticsHeader: React.FC = () => {
   return (
     <div className="space-y-3">
       {/* Header Banner */}
-      <div className="rounded-2xl sm:rounded-3xl p-4 sm:p-5 bg-[#11212D] border border-[#253745] shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="rounded-2xl sm:rounded-3xl p-4 sm:p-5 bg-fq-surface border border-fq-line shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#253745] border border-[#4A5C6A] text-xs font-bold text-[#CCD0CF] mb-1 shadow-sm">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fq-surface-2 border border-fq-line-2 text-xs font-bold text-fq-ink mb-1 shadow-sm">
+            <Sparkles className="w-3.5 h-3.5 text-sky-600 dark:text-cyan-300" />
             <span>SƠ ĐỒ LỤC GIÁC NĂNG LỰC & CHỈ SỐ HIỆU SUẤT</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-white font-rpg tracking-wide">
+          <h2 className="text-xl sm:text-2xl font-black text-fq-ink font-rpg tracking-wide">
             Phân Tích Năng Suất Cá Nhân
           </h2>
-          <p className="text-xs text-[#9BA8AB] mt-1 max-w-2xl leading-relaxed hidden sm:block">
+          <p className="text-xs text-fq-ink-2 mt-1 max-w-2xl leading-relaxed hidden sm:block">
             Theo dõi tiến độ hoàn thành các mục tiêu rèn luyện và duy trì cân bằng 6 trụ cột năng lực Thợ Săn.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#06141B] border border-[#253745] shrink-0 shadow-inner">
+        <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-fq-page border border-fq-line shrink-0 shadow-inner">
           <div className="text-right">
-            <span className="text-[10px] text-[#9BA8AB] uppercase font-bold block">Chuỗi Kỷ Luật</span>
-            <span className="text-sm font-extrabold text-orange-300">{streakDays} Ngày Liên Tiếp</span>
+            <span className="text-[10px] text-fq-ink-2 uppercase font-bold block">Chuỗi Kỷ Luật</span>
+            <span className="text-sm font-extrabold text-orange-600 dark:text-orange-300">{streakDays} Ngày Liên Tiếp</span>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400 font-black text-sm shadow">
+          <div className="w-8 h-8 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-600 dark:text-orange-400 font-black text-sm shadow">
             🔥
           </div>
         </div>
@@ -321,52 +322,52 @@ export const ProductivityAnalyticsHeader: React.FC = () => {
       {/* TẦNG KPI Tóm Tắt */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Card 1: Chuỗi Kỷ Luật */}
-        <div className="rounded-2xl p-3 sm:p-3.5 bg-[#11212D] border border-[#253745] flex items-center gap-3 shadow-md">
-          <div className="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400 shrink-0 shadow-inner">
-            <Flame className="w-5 h-5 fill-orange-400" />
+        <div className="rounded-2xl p-3 sm:p-3.5 bg-fq-surface border border-fq-line flex items-center gap-3 shadow-md">
+          <div className="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-600 dark:text-orange-400 shrink-0 shadow-inner">
+            <Flame className="w-5 h-5 fill-orange-500 dark:fill-orange-400" />
           </div>
           <div className="min-w-0">
-            <span className="text-[11px] text-[#9BA8AB] block font-semibold">Chuỗi Kỷ Luật</span>
-            <span className="text-base font-black text-orange-300 truncate block">
+            <span className="text-[11px] text-fq-ink-2 block font-semibold">Chuỗi Kỷ Luật</span>
+            <span className="text-base font-black text-orange-600 dark:text-orange-300 truncate block">
               {streakDays} Ngày
             </span>
           </div>
         </div>
 
         {/* Card 2: Tỷ Lệ Hoàn Thành */}
-        <div className="rounded-2xl p-3 sm:p-3.5 bg-[#11212D] border border-[#253745] flex items-center gap-3 shadow-md">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 shadow-inner">
+        <div className="rounded-2xl p-3 sm:p-3.5 bg-fq-surface border border-fq-line flex items-center gap-3 shadow-md">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-fq-mint shrink-0 shadow-inner">
             <CheckCircle className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <span className="text-[11px] text-[#9BA8AB] block font-semibold">Tỷ Lệ Hoàn Thành</span>
-            <span className="text-base font-black text-emerald-300 truncate block">
+            <span className="text-[11px] text-fq-ink-2 block font-semibold">Tỷ Lệ Hoàn Thành</span>
+            <span className="text-base font-black text-fq-mint truncate block">
               {completionRate}% ({completedTasks}/{totalTasks})
             </span>
           </div>
         </div>
 
         {/* Card 3: Tổng EXP Tích Lũy */}
-        <div className="rounded-2xl p-3 sm:p-3.5 bg-[#11212D] border border-[#253745] flex items-center gap-3 shadow-md">
-          <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-300 shrink-0 shadow-inner">
+        <div className="rounded-2xl p-3 sm:p-3.5 bg-fq-surface border border-fq-line flex items-center gap-3 shadow-md">
+          <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-sky-600 dark:text-cyan-300 shrink-0 shadow-inner">
             <TrendingUp className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <span className="text-[11px] text-[#9BA8AB] block font-semibold">Tổng EXP</span>
-            <span className="text-base font-black text-cyan-300 truncate block">
+            <span className="text-[11px] text-fq-ink-2 block font-semibold">Tổng EXP</span>
+            <span className="text-base font-black text-sky-700 dark:text-cyan-300 truncate block">
               {exp.toLocaleString()} EXP
             </span>
           </div>
         </div>
 
         {/* Card 4: Tổng Đã Hoàn Tất */}
-        <div className="rounded-2xl p-3 sm:p-3.5 bg-[#11212D] border border-[#253745] flex items-center gap-3 shadow-md">
-          <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0 shadow-inner">
+        <div className="rounded-2xl p-3 sm:p-3.5 bg-fq-surface border border-fq-line flex items-center gap-3 shadow-md">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-fq-gold shrink-0 shadow-inner">
             <Award className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <span className="text-[11px] text-[#9BA8AB] block font-semibold">Đã Hoàn Tất</span>
-            <span className="text-base font-black text-amber-300 truncate block">
+            <span className="text-[11px] text-fq-ink-2 block font-semibold">Đã Hoàn Tất</span>
+            <span className="text-base font-black text-fq-gold truncate block">
               {completedTotal} Việc
             </span>
           </div>
@@ -389,6 +390,9 @@ export const ProductivityAnalytics: React.FC = () => {
     currentUser,
     hunterId,
   } = useFaeQuestStore();
+
+  const theme = useThemeStore((s) => s.theme);
+  const isDark = theme === 'dark';
 
   const [activeStatIndex, setActiveStatIndex] = useState<number | null>(null);
   const [selectedChartDayKey, setSelectedChartDayKey] = useState<string | null>(null);
@@ -582,7 +586,7 @@ export const ProductivityAnalytics: React.FC = () => {
       totalTasks: effectiveCategoryData['hoc-tap'].total,
       expGained: effectiveCategoryData['hoc-tap'].expGained,
       description: 'Học tập, đọc sách, tích lũy tri thức và rèn luyện tư duy phản biện.',
-      icon: <BookOpen className="w-3.5 h-3.5 text-cyan-300" />,
+      icon: <BookOpen className="w-3.5 h-3.5 text-sky-600 dark:text-cyan-300" />,
     },
     {
       key: 'su-nghiep',
@@ -594,7 +598,7 @@ export const ProductivityAnalytics: React.FC = () => {
       totalTasks: effectiveCategoryData['cong-viec'].total,
       expGained: effectiveCategoryData['cong-viec'].expGained,
       description: 'Công việc chuyên môn, quản trị dự án và các mục tiêu thăng tiến bền vững.',
-      icon: <Briefcase className="w-3.5 h-3.5 text-blue-400" />,
+      icon: <Briefcase className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />,
     },
     {
       key: 'the-chat',
@@ -606,7 +610,7 @@ export const ProductivityAnalytics: React.FC = () => {
       totalTasks: effectiveCategoryData['the-luc'].total,
       expGained: effectiveCategoryData['the-luc'].expGained,
       description: 'Thể thao, gym, chạy bộ, dinh dưỡng và tái tạo năng lượng sống.',
-      icon: <Dumbbell className="w-3.5 h-3.5 text-emerald-400" />,
+      icon: <Dumbbell className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />,
     },
     {
       key: 'ky-luat',
@@ -617,7 +621,7 @@ export const ProductivityAnalytics: React.FC = () => {
       totalTasks: focusSessionsCompleted || 0,
       expGained: disciplinePoints,
       description: 'Ý chí kiên định qua chuỗi ngày liên tiếp và các phiên tập trung sâu Fae Focus.',
-      icon: <Flame className="w-3.5 h-3.5 text-orange-400" />,
+      icon: <Flame className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />,
     },
     {
       key: 'tu-chu',
@@ -629,7 +633,7 @@ export const ProductivityAnalytics: React.FC = () => {
       totalTasks: effectiveCategoryData['ca-nhan'].total,
       expGained: effectiveCategoryData['ca-nhan'].expGained,
       description: 'Kế hoạch cá nhân, thói quen sinh hoạt và khả năng làm chủ bản thân.',
-      icon: <Heart className="w-3.5 h-3.5 text-pink-400" />,
+      icon: <Heart className="w-3.5 h-3.5 text-pink-600 dark:text-pink-400" />,
     },
     {
       key: 'sang-tao',
@@ -641,7 +645,7 @@ export const ProductivityAnalytics: React.FC = () => {
       totalTasks: effectiveCategoryData['sang-tao'].total,
       expGained: effectiveCategoryData['sang-tao'].expGained,
       description: 'Nghệ thuật, viết lách, giải pháp đổi mới và những sáng kiến đột phá.',
-      icon: <Palette className="w-3.5 h-3.5 text-amber-300" />,
+      icon: <Palette className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />,
     },
   ];
 
@@ -794,24 +798,24 @@ export const ProductivityAnalytics: React.FC = () => {
       {/* BENTO GRID 12 CỘT: SƠ ĐỒ LỤC GIÁC + NGỌN LỬA CHUỖI KỶ LUẬT + PHÂN BỔ HOẠT ĐỘNG */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* ================= CỘT TRÁI (7/12): SƠ ĐỒ LỤC GIÁC NĂNG LỰC ================= */}
-        <div className="lg:col-span-7 rounded-3xl p-5 sm:p-6 bg-[#11212D] border border-[#253745] shadow-[0_16px_40px_rgba(0,0,0,0.7)] flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-7 rounded-3xl p-5 sm:p-6 bg-fq-surface border border-fq-line shadow-[0_16px_40px_var(--fq-shadow)] flex flex-col justify-between space-y-4">
           {/* Card Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-[#253745]">
+          <div className="flex items-center justify-between pb-3 border-b border-fq-line">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#253745] border border-[#4A5C6A] flex items-center justify-center text-[#CCD0CF] shadow-inner">
-                <Zap className="w-4 h-4 text-cyan-300" />
+              <div className="w-8 h-8 rounded-xl bg-fq-surface-2 border border-fq-line-2 flex items-center justify-center text-fq-ink shadow-inner">
+                <Zap className="w-4 h-4 text-sky-600 dark:text-cyan-300" />
               </div>
               <div>
-                <h3 className="font-rpg font-bold text-base text-white tracking-wide">
+                <h3 className="font-rpg font-bold text-base text-fq-ink tracking-wide">
                   Sơ Đồ Lục Giác Năng Lực
                 </h3>
-                <span className="text-[10px] text-cyan-300/90 uppercase tracking-wider font-semibold">
+                <span className="text-[10px] text-sky-700 dark:text-cyan-300/90 uppercase tracking-wider font-semibold">
                   6 CHỈ SỐ CỐT LÕI (THANG 5.0)
                 </span>
               </div>
             </div>
 
-            <span className="px-2.5 py-1 rounded-full bg-[#06141B] border border-[#4A5C6A] text-[11px] font-mono font-bold text-amber-300 shadow-sm">
+            <span className="px-2.5 py-1 rounded-full bg-fq-page border border-fq-line-2 text-[11px] font-mono font-bold text-fq-gold shadow-sm">
               Avg: {avgScore} / 5.0
             </span>
           </div>
@@ -820,18 +824,28 @@ export const ProductivityAnalytics: React.FC = () => {
           <div className="relative py-4 sm:py-6 flex flex-col items-center justify-center">
             <svg
               viewBox="0 0 420 380"
-              className="w-full h-auto max-w-[360px] sm:max-w-[420px] overflow-visible drop-shadow-[0_12px_28px_rgba(0,0,0,0.9)]"
+              className={`w-full h-auto max-w-[360px] sm:max-w-[420px] overflow-visible ${
+                isDark
+                  ? 'drop-shadow-[0_12px_28px_rgba(0,0,0,0.9)]'
+                  : 'drop-shadow-[0_10px_22px_rgba(15,31,41,0.14)]'
+              }`}
             >
               <defs>
                 <filter id="fae-radar-glow" x="-25%" y="-25%" width="150%" height="150%">
-                  <feGaussianBlur stdDeviation="3.5" result="blur" />
-                  <feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="#38BDF8" floodOpacity="0.35" />
+                  <feGaussianBlur stdDeviation={isDark ? '3.5' : '2'} result="blur" />
+                  <feDropShadow
+                    dx="0"
+                    dy="2"
+                    stdDeviation="4"
+                    floodColor={isDark ? '#38BDF8' : '#0284C7'}
+                    floodOpacity={isDark ? '0.35' : '0.22'}
+                  />
                   <feComposite in="SourceGraphic" in2="blur" operator="over" />
                 </filter>
                 <linearGradient id="fae-poly-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#06B6D4" stopOpacity="0.40" />
-                  <stop offset="50%" stopColor="#38BDF8" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.25" />
+                  <stop offset="0%" stopColor={isDark ? '#06B6D4' : '#0284C7'} stopOpacity={isDark ? '0.40' : '0.28'} />
+                  <stop offset="50%" stopColor={isDark ? '#38BDF8' : '#0E8A5F'} stopOpacity={isDark ? '0.28' : '0.20'} />
+                  <stop offset="100%" stopColor={isDark ? '#F59E0B' : '#B87A14'} stopOpacity={isDark ? '0.25' : '0.22'} />
                 </linearGradient>
               </defs>
 
@@ -844,7 +858,15 @@ export const ProductivityAnalytics: React.FC = () => {
                     key={lvl}
                     points={getHexagonPoints(r)}
                     fill="none"
-                    stroke={isOuter ? '#4A5C6A' : '#1C2C38'}
+                    stroke={
+                      isOuter
+                        ? isDark
+                          ? '#4A5C6A'
+                          : 'rgba(15, 31, 41, 0.28)'
+                        : isDark
+                          ? '#1C2C38'
+                          : 'rgba(15, 31, 41, 0.11)'
+                    }
                     strokeWidth={isOuter ? 1.5 : 1}
                     strokeDasharray={isOuter ? undefined : '3 3'}
                   />
@@ -862,7 +884,7 @@ export const ProductivityAnalytics: React.FC = () => {
                     y1={cy}
                     x2={x2}
                     y2={y2}
-                    stroke="#253745"
+                    stroke={isDark ? '#253745' : 'rgba(15, 31, 41, 0.14)'}
                     strokeWidth="1.5"
                   />
                 );
@@ -876,7 +898,7 @@ export const ProductivityAnalytics: React.FC = () => {
                     key={lvl}
                     x={cx + 6}
                     y={cy - r + 3}
-                    fill="#9BA8AB"
+                    fill={isDark ? '#9BA8AB' : '#4B5B66'}
                     fontSize="8"
                     fontFamily="monospace"
                     className="select-none pointer-events-none opacity-80"
@@ -886,11 +908,11 @@ export const ProductivityAnalytics: React.FC = () => {
                 );
               })}
 
-              {/* Đa Giác Năng Lực Người Chơi (Dark Fantasy Gradient + Glow) */}
+              {/* Đa Giác Năng Lực Người Chơi */}
               <polygon
                 points={playerPointsString}
                 fill="url(#fae-poly-grad)"
-                stroke="#38BDF8"
+                stroke={isDark ? '#38BDF8' : '#0284C7'}
                 strokeWidth="2.5"
                 filter="url(#fae-radar-glow)"
                 className="transition-all duration-300"
@@ -915,7 +937,15 @@ export const ProductivityAnalytics: React.FC = () => {
                       cx={p.x}
                       cy={p.y}
                       r={isHovered ? 9 : 6}
-                      fill={isHovered ? '#38BDF8' : '#22D3EE'}
+                      fill={
+                        isHovered
+                          ? isDark
+                            ? '#38BDF8'
+                            : '#0284C7'
+                          : isDark
+                            ? '#22D3EE'
+                            : '#0EA5E9'
+                      }
                       fillOpacity={isHovered ? 0.7 : 0.3}
                       className="transition-all duration-200"
                     />
@@ -925,8 +955,8 @@ export const ProductivityAnalytics: React.FC = () => {
                       cx={p.x}
                       cy={p.y}
                       r={isHovered ? 5 : 3.5}
-                      fill={isHovered ? '#FFFFFF' : '#E0F2FE'}
-                      stroke="#06141B"
+                      fill={isHovered ? (isDark ? '#FFFFFF' : '#0F1F29') : isDark ? '#E0F2FE' : '#0284C7'}
+                      stroke={isDark ? '#06141B' : '#FCFBF8'}
                       strokeWidth="1.5"
                       className="transition-all duration-200"
                     />
@@ -942,32 +972,26 @@ export const ProductivityAnalytics: React.FC = () => {
                 let anchor: 'start' | 'middle' | 'end' = 'middle';
 
                 if (idx === 0) {
-                  // TRÍ TUỆ (Top)
                   lx = cx;
                   ly = cy - radius - 14;
                   anchor = 'middle';
                 } else if (idx === 1) {
-                  // SỰ NGHIỆP (Top-Right)
                   lx = cx + radius * Math.cos(angles[idx]) + 12;
                   ly = cy + radius * Math.sin(angles[idx]) - 4;
                   anchor = 'start';
                 } else if (idx === 2) {
-                  // THỂ CHẤT (Bottom-Right)
                   lx = cx + radius * Math.cos(angles[idx]) + 12;
                   ly = cy + radius * Math.sin(angles[idx]) + 14;
                   anchor = 'start';
                 } else if (idx === 3) {
-                  // KỶ LUẬT (Bottom) — Tọa độ y = 292 an toàn trong viewBox 380
                   lx = cx;
                   ly = cy + radius + 22;
                   anchor = 'middle';
                 } else if (idx === 4) {
-                  // TỰ CHỦ (Bottom-Left)
                   lx = cx - radius * Math.cos(Math.PI / 6) - 12;
                   ly = cy + radius * Math.sin(angles[idx]) + 14;
                   anchor = 'end';
                 } else if (idx === 5) {
-                  // SÁNG TẠO (Top-Left)
                   lx = cx - radius * Math.cos(Math.PI / 6) - 12;
                   ly = cy + radius * Math.sin(angles[idx]) - 4;
                   anchor = 'end';
@@ -987,7 +1011,15 @@ export const ProductivityAnalytics: React.FC = () => {
                       textAnchor={anchor}
                       fontSize="10"
                       fontWeight="bold"
-                      fill={isHovered ? '#FFFFFF' : '#CCD0CF'}
+                      fill={
+                        isHovered
+                          ? isDark
+                            ? '#FFFFFF'
+                            : '#0F1F29'
+                          : isDark
+                            ? '#CCD0CF'
+                            : '#334155'
+                      }
                       className="select-none transition-colors duration-200"
                     >
                       {stat.name}
@@ -999,7 +1031,15 @@ export const ProductivityAnalytics: React.FC = () => {
                       fontSize="9.5"
                       fontFamily="monospace"
                       fontWeight="700"
-                      fill={isHovered ? '#FBBF24' : '#38BDF8'}
+                      fill={
+                        isHovered
+                          ? isDark
+                            ? '#FBBF24'
+                            : '#B87A14'
+                          : isDark
+                            ? '#38BDF8'
+                            : '#0369A1'
+                      }
                       className="select-none transition-colors duration-200"
                     >
                       {stat.score.toFixed(1)} / 5.0
@@ -1010,18 +1050,18 @@ export const ProductivityAnalytics: React.FC = () => {
             </svg>
 
             {/* Interactive Tooltip Banner */}
-            <div className="w-full mt-2 min-h-[50px] px-3.5 py-2 rounded-2xl bg-[#06141B] border border-[#253745] flex items-center justify-between gap-2 shadow-inner">
+            <div className="w-full mt-2 min-h-[50px] px-3.5 py-2 rounded-2xl bg-fq-page border border-fq-line flex items-center justify-between gap-2 shadow-inner">
               {activeStat ? (
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="p-1.5 rounded-lg bg-[#253745] border border-[#4A5C6A] text-[#CCD0CF] shrink-0">
+                  <div className="p-1.5 rounded-lg bg-fq-surface-2 border border-fq-line-2 text-fq-ink shrink-0">
                     {activeStat.icon}
                   </div>
                   <div className="min-w-0">
-                    <span className="text-xs font-bold text-white flex items-center gap-1.5 truncate">
+                    <span className="text-xs font-bold text-fq-ink flex items-center gap-1.5 truncate">
                       <span>{activeStat.name}:</span>
-                      <span className="text-amber-300 font-mono font-black">{activeStat.score.toFixed(1)} / 5.0</span>
+                      <span className="text-fq-gold font-mono font-black">{activeStat.score.toFixed(1)} / 5.0</span>
                     </span>
-                    <p className="text-[11px] text-[#9BA8AB] truncate">
+                    <p className="text-[11px] text-fq-ink-2 truncate">
                       {activeStat.key === 'ky-luat'
                         ? `${focusSessionsCompleted || 0} phiên Focus • ${streakDays || 0} ngày chuỗi (${activeStat.expGained} EXP quy đổi)`
                         : `Đã xong ${activeStat.completedTasks} nhiệm vụ (+${activeStat.expGained} EXP tích lũy)`}
@@ -1029,14 +1069,14 @@ export const ProductivityAnalytics: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 text-xs text-[#9BA8AB]">
-                  <Info className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <div className="flex items-center gap-2 text-xs text-fq-ink-2">
+                  <Info className="w-3.5 h-3.5 text-sky-600 dark:text-cyan-400 shrink-0" />
                   <span className="text-[11px]">Chạm hoặc rê chuột vào 6 đỉnh để xem EXP và số lệnh hoàn thành.</span>
                 </div>
               )}
 
               {activeStat && (
-                <span className="text-[10px] font-mono font-bold text-cyan-300 shrink-0 px-2 py-0.5 rounded-full bg-cyan-950/40 border border-cyan-500/30">
+                <span className="text-[10px] font-mono font-bold text-sky-700 dark:text-cyan-300 shrink-0 px-2 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/30">
                   Đỉnh #{activeStatIndex! + 1}
                 </span>
               )}
@@ -1044,52 +1084,52 @@ export const ProductivityAnalytics: React.FC = () => {
           </div>
 
           {/* KHUNG PHÂN TÍCH THIÊN HƯỚNG THỢ SĂN & GỢI Ý BỒI ĐẮP */}
-          <div className="pt-3 border-t border-[#253745] space-y-2.5">
+          <div className="pt-3 border-t border-fq-line space-y-2.5">
             {/* Thẻ Thiên Hướng Chính */}
-            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#06141B] via-[#11212D] to-[#06141B] border border-[#253745] flex items-center justify-between gap-3 shadow-sm">
+            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-fq-page via-fq-surface-2 to-fq-page border border-fq-line flex items-center justify-between gap-3 shadow-sm">
               <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-full bg-[#253745] border border-[#4A5C6A] text-[10px] font-extrabold text-amber-300">
+                  <span className="px-2 py-0.5 rounded-full bg-fq-surface-3 border border-fq-line-2 text-[10px] font-extrabold text-fq-gold">
                     {archetype.badge}
                   </span>
-                  <h4 className="font-rpg font-bold text-sm text-white truncate">
+                  <h4 className="font-rpg font-bold text-sm text-fq-ink truncate">
                     ⚔️ Hệ Thợ Săn: {archetype.title}
                   </h4>
                 </div>
-                <p className="text-[11px] text-[#9BA8AB] line-clamp-1 leading-relaxed">
+                <p className="text-[11px] text-fq-ink-2 line-clamp-1 leading-relaxed">
                   {archetype.desc}
                 </p>
               </div>
 
               <div className="text-right shrink-0">
-                <span className="text-[10px] font-bold text-[#9BA8AB] block uppercase">Chiến Lực</span>
-                <span className="text-xs font-black text-cyan-300 font-mono">Rank {powerRank.rank}</span>
+                <span className="text-[10px] font-bold text-fq-ink-2 block uppercase">Chiến Lực</span>
+                <span className="text-xs font-black text-sky-700 dark:text-cyan-300 font-mono">Rank {powerRank.rank}</span>
               </div>
             </div>
 
             {/* 2 Thẻ Gợi Ý: Điểm Mạnh Nhất & Cần Bồi Đắp */}
             <div className="grid grid-cols-2 gap-2">
               {/* Điểm Mạnh Nhất */}
-              <div className="p-2.5 rounded-xl bg-[#06141B]/80 border border-emerald-500/30 flex items-center gap-2">
-                <div className="w-6 h-6 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 text-xs">
+              <div className="p-2.5 rounded-xl bg-fq-page border border-emerald-500/30 flex items-center gap-2">
+                <div className="w-6 h-6 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-fq-mint shrink-0 text-xs">
                   <Target className="w-3.5 h-3.5" />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[9px] uppercase font-bold text-emerald-400 block">Mạnh Nhất</span>
-                  <span className="text-[11px] font-black text-white truncate block">
+                  <span className="text-[9px] uppercase font-bold text-fq-mint block">Mạnh Nhất</span>
+                  <span className="text-[11px] font-black text-fq-ink truncate block">
                     {strongestStat.shortName} ({strongestStat.score.toFixed(1)})
                   </span>
                 </div>
               </div>
 
               {/* Cần Bồi Đắp */}
-              <div className="p-2.5 rounded-xl bg-[#06141B]/80 border border-amber-500/30 flex items-center gap-2">
-                <div className="w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 text-xs">
+              <div className="p-2.5 rounded-xl bg-fq-page border border-amber-500/30 flex items-center gap-2">
+                <div className="w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-fq-gold shrink-0 text-xs">
                   <Compass className="w-3.5 h-3.5" />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[9px] uppercase font-bold text-amber-400 block">Cần Bồi Đắp</span>
-                  <span className="text-[11px] font-black text-white truncate block">
+                  <span className="text-[9px] uppercase font-bold text-fq-gold block">Cần Bồi Đắp</span>
+                  <span className="text-[11px] font-black text-fq-ink truncate block">
                     {weakestStat.shortName} ({weakestStat.score.toFixed(1)})
                   </span>
                 </div>
@@ -1099,17 +1139,17 @@ export const ProductivityAnalytics: React.FC = () => {
         </div>
 
         {/* ================= CỘT PHẢI (5/12): THẺ NGỌN LỬA CHUỖI KỶ LUẬT ================= */}
-        <div className="lg:col-span-5 rounded-3xl p-4 sm:p-5 bg-[#11212D] border border-[#253745] shadow-[0_16px_40px_rgba(0,0,0,0.7)] flex flex-col items-center justify-center min-w-0">
-          <div className="w-full flex items-center justify-between pb-3 mb-4 border-b border-[#253745]">
+        <div className="lg:col-span-5 rounded-3xl p-4 sm:p-5 bg-fq-surface border border-fq-line shadow-[0_16px_40px_var(--fq-shadow)] flex flex-col items-center justify-center min-w-0">
+          <div className="w-full flex items-center justify-between pb-3 mb-4 border-b border-fq-line">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-[#253745] border border-amber-400/40 flex items-center justify-center text-amber-300 shadow-inner shrink-0">
-                <Flame className="w-4 h-4 text-amber-400 fill-amber-400" />
+              <div className="w-8 h-8 rounded-xl bg-fq-surface-2 border border-amber-500/40 flex items-center justify-center text-fq-gold shadow-inner shrink-0">
+                <Flame className="w-4 h-4 text-amber-500 fill-amber-500" />
               </div>
               <div className="min-w-0">
-                <h3 className="font-rpg font-bold text-base text-white tracking-wide truncate">
+                <h3 className="font-rpg font-bold text-base text-fq-ink tracking-wide truncate">
                   Chuỗi Kỷ Luật
                 </h3>
-                <span className="text-[10px] text-amber-300/90 uppercase tracking-wider font-semibold block truncate">
+                <span className="text-[10px] text-fq-gold uppercase tracking-wider font-semibold block truncate">
                   GIỮ LỬA RÈN LUYỆN MỖI NGÀY
                 </span>
               </div>
@@ -1122,24 +1162,24 @@ export const ProductivityAnalytics: React.FC = () => {
         </div>
 
         {/* ================= HÀNG DƯỚI (12/12): PHÂN BỔ HOẠT ĐỘNG, ĐỘ KHÓ & PHONG ĐỘ 7 NGÀY ================= */}
-        <div className="lg:col-span-12 rounded-3xl p-5 sm:p-6 bg-[#11212D] border border-[#253745] shadow-[0_16px_40px_rgba(0,0,0,0.7)] flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-12 rounded-3xl p-5 sm:p-6 bg-fq-surface border border-fq-line shadow-[0_16px_40px_var(--fq-shadow)] flex flex-col justify-between space-y-4">
           {/* Card Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-[#253745]">
+          <div className="flex items-center justify-between pb-3 border-b border-fq-line">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#253745] border border-[#4A5C6A] flex items-center justify-center text-[#CCD0CF] shadow-inner">
-                <PieChart className="w-4 h-4 text-emerald-400" />
+              <div className="w-8 h-8 rounded-xl bg-fq-surface-2 border border-fq-line-2 flex items-center justify-center text-fq-ink shadow-inner">
+                <PieChart className="w-4 h-4 text-fq-mint" />
               </div>
               <div>
-                <h3 className="font-rpg font-bold text-base text-white tracking-wide">
+                <h3 className="font-rpg font-bold text-base text-fq-ink tracking-wide">
                   Phân Bổ Hoạt Động & Độ Khó
                 </h3>
-                <span className="text-[10px] text-emerald-400/90 uppercase tracking-wider font-semibold">
+                <span className="text-[10px] text-fq-mint uppercase tracking-wider font-semibold">
                   THỐNG KÊ DANH MỤC, ĐỘ KHÓ & PHONG ĐỘ 7 NGÀY
                 </span>
               </div>
             </div>
 
-            <span className="text-xs font-mono font-bold text-[#CCD0CF]">
+            <span className="text-xs font-mono font-bold text-fq-ink">
               {totalRecordedCompleted} nhiệm vụ đã xong
             </span>
           </div>
@@ -1147,8 +1187,8 @@ export const ProductivityAnalytics: React.FC = () => {
           {/* TẦNG 1: 5 Thanh Tiến Độ Phân Bổ Theo 5 Nhóm Hoạt Động */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-[#CCD0CF]">Tiến Độ 5 Nhóm Hoạt Động</span>
-              <span className="text-[10px] text-[#9BA8AB]">Điểm Lục Giác / 5.0</span>
+              <span className="font-bold text-fq-ink">Tiến Độ 5 Nhóm Hoạt Động</span>
+              <span className="text-[10px] text-fq-ink-2">Điểm Lục Giác / 5.0</span>
             </div>
 
             <div className="space-y-2">
@@ -1171,28 +1211,28 @@ export const ProductivityAnalytics: React.FC = () => {
                 if (catKey === 'sang-tao') gradColor = 'from-amber-400 to-orange-500';
 
                 return (
-                  <div key={catKey} className="p-2.5 rounded-2xl bg-[#06141B] border border-[#253745] space-y-1.5 shadow-sm">
+                  <div key={catKey} className="p-2.5 rounded-2xl bg-fq-page border border-fq-line space-y-1.5 shadow-sm">
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-bold text-white flex items-center gap-1.5 truncate">
+                        <span className="font-bold text-fq-ink flex items-center gap-1.5 truncate">
                           <span>{cat.label}</span>
                         </span>
-                        <span className="text-[10px] font-mono text-cyan-300 font-semibold">
+                        <span className="text-[10px] font-mono text-sky-700 dark:text-cyan-300 font-semibold">
                           +{stat.expGained} EXP
                         </span>
                       </div>
 
                       <div className="flex items-center gap-2 font-mono shrink-0">
-                        <span className="text-amber-300 font-black text-[11px]">
+                        <span className="text-fq-gold font-black text-[11px]">
                           ⭐ {score.toFixed(1)}/5
                         </span>
-                        <span className="text-[#9BA8AB] text-[10px]">
+                        <span className="text-fq-ink-2 text-[10px]">
                           ({stat.completed} việc xong)
                         </span>
                       </div>
                     </div>
 
-                    <div className="w-full bg-[#11212D] h-2 rounded-full overflow-hidden border border-[#253745]">
+                    <div className="w-full bg-fq-surface-2 h-2 rounded-full overflow-hidden border border-fq-line">
                       <div
                         className={`bg-gradient-to-r ${gradColor} h-full rounded-full transition-all duration-500 shadow`}
                         style={{ width: `${barPct}%` }}
@@ -1205,14 +1245,14 @@ export const ProductivityAnalytics: React.FC = () => {
           </div>
 
           {/* TẦNG 2: Phân Bổ Theo Độ Khó (Stacked Progress Bar & 4 Ô Thống Kê) */}
-          <div className="pt-2.5 border-t border-[#253745] space-y-2">
+          <div className="pt-2.5 border-t border-fq-line space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-[#CCD0CF]">Phân Bổ Độ Khó Đã Chinh Phục</span>
-              <span className="text-[10px] text-[#9BA8AB] font-mono">{totalDiffTasks} nhiệm vụ</span>
+              <span className="font-bold text-fq-ink">Phân Bổ Độ Khó Đã Chinh Phục</span>
+              <span className="text-[10px] text-fq-ink-2 font-mono">{totalDiffTasks} nhiệm vụ</span>
             </div>
 
             {/* Stacked Progress Bar */}
-            <div className="w-full h-2.5 rounded-full overflow-hidden flex bg-[#06141B] border border-[#253745]">
+            <div className="w-full h-2.5 rounded-full overflow-hidden flex bg-fq-page border border-fq-line">
               <div
                 className="bg-emerald-500 transition-all duration-500"
                 style={{ width: `${easyPct}%` }}
@@ -1238,85 +1278,85 @@ export const ProductivityAnalytics: React.FC = () => {
             {/* 4 Ô Thống Kê Nhỏ */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {/* Dễ */}
-              <div className="p-2 rounded-xl bg-[#06141B] border border-[#253745] hover:border-emerald-500/40 transition">
-                <div className="flex items-center justify-between text-emerald-400">
+              <div className="p-2 rounded-xl bg-fq-page border border-fq-line hover:border-emerald-500/40 transition">
+                <div className="flex items-center justify-between text-fq-mint">
                   <span className="text-xs">🌱</span>
                   <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-emerald-500/10 border border-emerald-500/30 font-bold">
                     Dễ
                   </span>
                 </div>
                 <div className="mt-1">
-                  <span className="text-base font-black text-white font-mono block leading-none">
+                  <span className="text-base font-black text-fq-ink font-mono block leading-none">
                     {effectiveDifficultyCounts.easy}
                   </span>
-                  <span className="text-[9px] text-[#9BA8AB] block mt-0.5">Khởi Động</span>
+                  <span className="text-[9px] text-fq-ink-2 block mt-0.5">Khởi Động</span>
                 </div>
               </div>
 
               {/* Vừa */}
-              <div className="p-2 rounded-xl bg-[#06141B] border border-[#253745] hover:border-cyan-500/40 transition">
-                <div className="flex items-center justify-between text-cyan-300">
+              <div className="p-2 rounded-xl bg-fq-page border border-fq-line hover:border-cyan-500/40 transition">
+                <div className="flex items-center justify-between text-sky-700 dark:text-cyan-300">
                   <span className="text-xs">⚔️</span>
                   <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-cyan-500/10 border border-cyan-500/30 font-bold">
                     Vừa
                   </span>
                 </div>
                 <div className="mt-1">
-                  <span className="text-base font-black text-white font-mono block leading-none">
+                  <span className="text-base font-black text-fq-ink font-mono block leading-none">
                     {effectiveDifficultyCounts.medium}
                   </span>
-                  <span className="text-[9px] text-[#9BA8AB] block mt-0.5">Tiêu Chuẩn</span>
+                  <span className="text-[9px] text-fq-ink-2 block mt-0.5">Tiêu Chuẩn</span>
                 </div>
               </div>
 
               {/* Khó */}
-              <div className="p-2 rounded-xl bg-[#06141B] border border-[#253745] hover:border-orange-500/40 transition">
-                <div className="flex items-center justify-between text-orange-400">
+              <div className="p-2 rounded-xl bg-fq-page border border-fq-line hover:border-orange-500/40 transition">
+                <div className="flex items-center justify-between text-orange-600 dark:text-orange-400">
                   <span className="text-xs">🔥</span>
                   <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-orange-500/10 border border-orange-500/30 font-bold">
                     Khó
                   </span>
                 </div>
                 <div className="mt-1">
-                  <span className="text-base font-black text-white font-mono block leading-none">
+                  <span className="text-base font-black text-fq-ink font-mono block leading-none">
                     {effectiveDifficultyCounts.hard}
                   </span>
-                  <span className="text-[9px] text-[#9BA8AB] block mt-0.5">Thử Thách</span>
+                  <span className="text-[9px] text-fq-ink-2 block mt-0.5">Thử Thách</span>
                 </div>
               </div>
 
               {/* Trùm */}
-              <div className="p-2 rounded-xl bg-[#06141B] border border-[#253745] hover:border-rose-500/40 transition">
-                <div className="flex items-center justify-between text-rose-400">
+              <div className="p-2 rounded-xl bg-fq-page border border-fq-line hover:border-rose-500/40 transition">
+                <div className="flex items-center justify-between text-fq-danger">
                   <span className="text-xs">👑</span>
                   <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-rose-500/10 border border-rose-500/30 font-bold">
                     Boss
                   </span>
                 </div>
                 <div className="mt-1">
-                  <span className="text-base font-black text-white font-mono block leading-none">
+                  <span className="text-base font-black text-fq-ink font-mono block leading-none">
                     {effectiveDifficultyCounts.boss}
                   </span>
-                  <span className="text-[9px] text-[#9BA8AB] block mt-0.5">Trùm Cuối</span>
+                  <span className="text-[9px] text-fq-ink-2 block mt-0.5">Trùm Cuối</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* TẦNG 3: Biểu Đồ Phong Độ 7 Ngày Qua */}
-          <div className="pt-2.5 border-t border-[#253745] space-y-2">
+          <div className="pt-2.5 border-t border-fq-line space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-[#CCD0CF] flex items-center gap-1.5">
-                <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="font-bold text-fq-ink flex items-center gap-1.5">
+                <BarChart3 className="w-3.5 h-3.5 text-sky-600 dark:text-cyan-400" />
                 <span>Phong Độ Rèn Luyện 7 Ngày Qua</span>
               </span>
-              <span className="text-[10px] text-amber-300 font-mono font-bold tabular-nums">
+              <span className="text-[10px] text-fq-gold font-mono font-bold tabular-nums">
                 {total7DaysCompleted} việc đã xong
               </span>
             </div>
 
             {/* 7 Cột Phong Độ (Vùng vẽ h-[150px], vùng cột h-[120px]) */}
-            <div className="px-2.5 sm:px-3.5 pt-6 pb-2.5 rounded-2xl bg-[#06141B] border border-[#253745]">
+            <div className="px-2.5 sm:px-3.5 pt-6 pb-2.5 rounded-2xl bg-fq-page border border-fq-line">
               <div className="flex items-end justify-between gap-1.5 sm:gap-2.5 h-[150px]">
                 {last7Days.map((day) => {
                   const barHeightPx =
@@ -1325,15 +1365,15 @@ export const ProductivityAnalytics: React.FC = () => {
                       : Math.max(16, Math.round((day.completedCount / maxDayCount) * 120));
                   const isTooltipOpen = selectedChartDayKey === day.dateStr;
 
-                  let barStyle = 'bg-[#253745]/55 border border-[#253745]';
+                  let barStyle = 'bg-fq-surface-2 border border-fq-line-2';
                   if (day.isToday && day.completedCount > 0) {
                     barStyle =
-                      'bg-gradient-to-t from-amber-500 via-amber-400 to-yellow-300 border border-amber-300/80 shadow-[0_0_14px_rgba(245,158,11,0.5)]';
+                      'bg-gradient-to-t from-amber-600 via-amber-500 to-yellow-400 border border-amber-400/80 shadow-[0_0_14px_rgba(245,158,11,0.45)]';
                   } else if (day.isToday) {
-                    barStyle = 'bg-amber-500/25 border border-amber-400/50';
+                    barStyle = 'bg-amber-500/20 border border-amber-500/50';
                   } else if (day.completedCount > 0) {
                     barStyle =
-                      'bg-gradient-to-t from-emerald-600 to-cyan-400 border border-cyan-400/55 shadow-[0_0_10px_rgba(34,211,238,0.22)]';
+                      'bg-gradient-to-t from-emerald-600 to-sky-500 border border-sky-500/55 shadow-[0_0_10px_rgba(14,165,233,0.22)]';
                   }
 
                   return (
@@ -1344,16 +1384,16 @@ export const ProductivityAnalytics: React.FC = () => {
                       }
                       className="flex-1 flex flex-col items-center justify-end h-full group relative cursor-pointer select-none"
                     >
-                      {/* Tooltip Hover / Touch Dark Fantasy */}
+                      {/* Tooltip Hover / Touch */}
                       <div
-                        className={`absolute -top-9 left-1/2 -translate-x-1/2 transition-opacity pointer-events-none bg-[#11212D] border border-[#4A5C6A] px-2.5 py-1 rounded-lg text-[10px] font-mono text-white whitespace-nowrap shadow-xl z-20 ${isTooltipOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                        className={`absolute -top-9 left-1/2 -translate-x-1/2 transition-opacity pointer-events-none bg-fq-surface border border-fq-line-2 px-2.5 py-1 rounded-lg text-[10px] font-mono text-fq-ink whitespace-nowrap shadow-xl z-20 ${isTooltipOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                           }`}
                       >
-                        <span className="font-bold text-amber-300">Ngày {day.subLabel}</span>
+                        <span className="font-bold text-fq-gold">Ngày {day.subLabel}</span>
                         {' • '}
                         <span>{day.completedCount} việc đã xong</span>
                         {' '}
-                        <span className="text-cyan-300">(+{day.expGained} EXP)</span>
+                        <span className="text-sky-700 dark:text-cyan-300">(+{day.expGained} EXP)</span>
                       </div>
 
                       {/* Vùng vẽ cột h-[120px] + Số lượng trên đỉnh cột */}
@@ -1364,7 +1404,7 @@ export const ProductivityAnalytics: React.FC = () => {
                         >
                           {day.completedCount > 0 && (
                             <span
-                              className={`absolute -top-4 left-1/2 -translate-x-1/2 text-[10px] leading-none font-mono font-extrabold tabular-nums whitespace-nowrap ${day.isToday ? 'text-amber-300' : 'text-cyan-300'
+                              className={`absolute -top-4 left-1/2 -translate-x-1/2 text-[10px] leading-none font-mono font-extrabold tabular-nums whitespace-nowrap ${day.isToday ? 'text-fq-gold' : 'text-sky-700 dark:text-cyan-300'
                                 }`}
                             >
                               {day.completedCount}
@@ -1375,7 +1415,7 @@ export const ProductivityAnalytics: React.FC = () => {
 
                       {/* Nhãn Thứ / Ngày */}
                       <span
-                        className={`text-[9.5px] mt-1.5 font-mono font-bold block truncate max-w-full ${day.isToday ? 'text-amber-300 font-extrabold' : 'text-[#9BA8AB]'
+                        className={`text-[9.5px] mt-1.5 font-mono font-bold block truncate max-w-full ${day.isToday ? 'text-fq-gold font-extrabold' : 'text-fq-ink-2'
                           }`}
                       >
                         {day.dayLabel}

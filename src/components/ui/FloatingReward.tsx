@@ -9,7 +9,7 @@ export const FloatingReward: React.FC = () => {
       {floatingRewards.map((reward) => (
         <div
           key={reward.id}
-          className="absolute font-rpg font-extrabold text-sm sm:text-base text-fae drop-shadow-[0_2px_10px_rgba(217,119,82,0.8)] animate-floatUp"
+          className="absolute font-rpg font-extrabold text-sm sm:text-base text-amber-600 dark:text-[#F5B942] drop-shadow-[0_2px_8px_rgba(184,122,20,0.45)] dark:drop-shadow-[0_2px_10px_rgba(245,185,66,0.75)] animate-floatUp"
           style={{
             left: `${reward.x}px`,
             top: `${reward.y - 20}px`,

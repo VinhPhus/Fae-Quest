@@ -2,11 +2,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useFaeQuestStore } from '../../store/useFaeQuestStore';
+import { useThemeStore } from '../../store/useThemeStore';
 import { RANK_TIERS, getRankIndexByExp } from '../../constants/ranks';
 import { SYSTEM_TITLES, resolveTitleObject } from '../../constants/systemQuests';
 import { DEFAULT_COVER_URL } from './ChangeCoverModal';
 import { EASING_SPRING } from '../../constants/motion';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useBackdropClose } from '../../hooks/useBackdropClose';
 import { supabase } from '../../utils/supabaseClient';
 import { calcExpMilestoneScore } from '../analytics/ProductivityAnalytics';
 import { TaskCategory } from '../../types';
@@ -42,6 +44,8 @@ interface RadarStatMini {
 }
 
 export const RivalProfileModal: React.FC = () => {
+  const theme = useThemeStore((s) => s.theme);
+  const isLightMode = theme === 'light';
   const {
     isRivalModalOpen,
     selectedRivalForModal: rival,
@@ -68,6 +72,7 @@ export const RivalProfileModal: React.FC = () => {
   const [isLoadingRadar, setIsLoadingRadar] = useState<boolean>(false);
 
   const isOpen = Boolean(isRivalModalOpen && rival);
+  const backdropProps = useBackdropClose(closeRivalModal);
   useBodyScrollLock(isOpen);
 
   // 1. TÍNH CHỈ SỐ NĂNG LỰC CỦA CHÍNH NGƯỜI DÙNG (ĐỂ SO KÈO)
@@ -257,7 +262,7 @@ export const RivalProfileModal: React.FC = () => {
         rivalCategoryStats?.['hoc-tap']?.expGained || 0,
         rivalCategoryStats?.['hoc-tap']?.completed || 0
       ),
-      icon: <BookOpen className="w-3 h-3 text-cyan-300" />,
+      icon: <BookOpen className="w-3 h-3 text-cyan-600 dark:text-cyan-300" />,
     },
     {
       key: 'su-nghiep',
@@ -267,7 +272,7 @@ export const RivalProfileModal: React.FC = () => {
         rivalCategoryStats?.['cong-viec']?.expGained || 0,
         rivalCategoryStats?.['cong-viec']?.completed || 0
       ),
-      icon: <Briefcase className="w-3 h-3 text-blue-400" />,
+      icon: <Briefcase className="w-3 h-3 text-blue-600 dark:text-blue-400" />,
     },
     {
       key: 'the-chat',
@@ -277,7 +282,7 @@ export const RivalProfileModal: React.FC = () => {
         rivalCategoryStats?.['the-luc']?.expGained || 0,
         rivalCategoryStats?.['the-luc']?.completed || 0
       ),
-      icon: <Dumbbell className="w-3 h-3 text-emerald-400" />,
+      icon: <Dumbbell className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />,
     },
     {
       key: 'ky-luat',
@@ -287,7 +292,7 @@ export const RivalProfileModal: React.FC = () => {
         (rival.streak || 0) * 65 + (rivalFocusCount || 0) * 85 + Math.min(300, (rival.completedTasks || 0) * 15),
         (rival.streak || 0) + (rivalFocusCount || 0)
       ),
-      icon: <Flame className="w-3 h-3 text-orange-400" />,
+      icon: <Flame className="w-3 h-3 text-orange-600 dark:text-orange-400" />,
     },
     {
       key: 'tu-chu',
@@ -297,7 +302,7 @@ export const RivalProfileModal: React.FC = () => {
         rivalCategoryStats?.['ca-nhan']?.expGained || 0,
         rivalCategoryStats?.['ca-nhan']?.completed || 0
       ),
-      icon: <Heart className="w-3 h-3 text-pink-400" />,
+      icon: <Heart className="w-3 h-3 text-pink-600 dark:text-pink-400" />,
     },
     {
       key: 'sang-tao',
@@ -307,7 +312,7 @@ export const RivalProfileModal: React.FC = () => {
         rivalCategoryStats?.['sang-tao']?.expGained || 0,
         rivalCategoryStats?.['sang-tao']?.completed || 0
       ),
-      icon: <Palette className="w-3 h-3 text-amber-300" />,
+      icon: <Palette className="w-3 h-3 text-amber-600 dark:text-amber-300" />,
     },
   ];
 
@@ -407,7 +412,7 @@ export const RivalProfileModal: React.FC = () => {
     }
     const initial = name ? name.trim().charAt(0).toUpperCase() : '?';
     return (
-      <div className="w-full h-full rounded-full bg-[#253745] flex items-center justify-center text-xl font-black text-[#CCD0CF]">
+      <div className="w-full h-full rounded-full bg-fq-surface-2 flex items-center justify-center text-xl font-black text-fq-ink">
         {url && url.length <= 4 ? url : initial}
       </div>
     );
@@ -416,7 +421,7 @@ export const RivalProfileModal: React.FC = () => {
   const renderDeltaPill = (diff: number, unit = '') => {
     if (diff > 0) {
       return (
-        <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-400/30 flex items-center gap-1">
+        <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/12 px-2 py-0.5 rounded-full border border-emerald-500/35 flex items-center gap-1">
           <TrendingUp className="w-3 h-3" />
           <span>+{diff.toLocaleString()} {unit} (Dẫn trước)</span>
         </span>
@@ -424,14 +429,14 @@ export const RivalProfileModal: React.FC = () => {
     }
     if (diff < 0) {
       return (
-        <span className="text-[11px] font-bold text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-full border border-rose-400/30 flex items-center gap-1">
+        <span className="text-[11px] font-bold text-rose-700 dark:text-rose-400 bg-rose-500/12 px-2 py-0.5 rounded-full border border-rose-500/35 flex items-center gap-1">
           <TrendingDown className="w-3 h-3" />
           <span>{diff.toLocaleString()} {unit} (Bám đuổi)</span>
         </span>
       );
     }
     return (
-      <span className="text-[11px] font-bold text-[#CCD0CF] bg-[#253745] px-2 py-0.5 rounded-full border border-[#4A5C6A] flex items-center gap-1">
+      <span className="text-[11px] font-bold text-fq-ink bg-fq-surface-2 px-2 py-0.5 rounded-full border border-fq-line-2 flex items-center gap-1">
         <Equal className="w-3 h-3" />
         <span>Bằng nhau</span>
       </span>
@@ -441,8 +446,8 @@ export const RivalProfileModal: React.FC = () => {
   return createPortal(
     <AnimatePresence>
       <div
-        className="fixed inset-0 w-screen h-[100dvh] z-[100] bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 touch-none overscroll-none"
-        onClick={closeRivalModal}
+        className="fixed inset-0 w-screen h-[100dvh] z-[100] bg-black/55 dark:bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 touch-none overscroll-none"
+        {...backdropProps}
         onTouchMove={(e) => {
           if (e.target === e.currentTarget) e.preventDefault();
         }}
@@ -453,22 +458,22 @@ export const RivalProfileModal: React.FC = () => {
           exit={{ opacity: 0, scale: 0.94, y: 8 }}
           transition={{ duration: 0.28, ease: EASING_SPRING }}
           onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-[440px] max-h-[90dvh] flex flex-col rounded-3xl bg-[#0B1720] border border-white/15 overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
+          className="relative w-full max-w-[440px] max-h-[90dvh] flex flex-col rounded-3xl bg-fq-surface border border-fq-line-2 overflow-hidden shadow-[0_24px_60px_var(--fq-shadow)]"
         >
           {/* NÚT ĐÓNG CỐ ĐỊNH Ở GÓC TRÊN BÊN PHẢI (KHÔNG BỊ CUỘN THEO NỘI DUNG) */}
           <button
             type="button"
             onClick={closeRivalModal}
-            className="absolute top-3 right-3 z-30 w-8 h-8 rounded-full bg-[#06141B]/80 hover:bg-[#06141B] backdrop-blur-md text-[#CCD0CF] hover:text-white border border-white/20 flex items-center justify-center transition cursor-pointer shadow-lg"
+            className="absolute top-3 right-3 z-30 w-8 h-8 rounded-full bg-fq-surface/85 hover:bg-fq-surface backdrop-blur-md text-fq-ink border border-fq-line-2 flex items-center justify-center transition cursor-pointer shadow-lg"
             title="Đóng thẻ hồ sơ"
           >
             <X className="w-4 h-4" />
           </button>
 
           {/* VÙNG CUỘN NỘI DUNG CHÍNH (FLEX-1 OVERFLOW-Y-AUTO OVERScroll-CONTAIN) */}
-          <div className="flex-1 overflow-y-auto overscroll-contain touch-pan-y p-3.5 sm:p-4 space-y-3.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-[#06141B] [&::-webkit-scrollbar-thumb]:bg-[#253745] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#4A5C6A]">
+          <div className="flex-1 overflow-y-auto overscroll-contain touch-pan-y p-3.5 sm:p-4 space-y-3.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-fq-line-2 [&::-webkit-scrollbar-thumb]:rounded-full">
             {/* Phần 1 — Ảnh Bìa Thu Gọn h-[124px] */}
-            <div className="h-[124px] w-full rounded-[20px] overflow-hidden relative bg-[#06141B] shrink-0 border border-[#253745]">
+            <div className="h-[124px] w-full rounded-[20px] overflow-hidden relative bg-[#06141B] shrink-0 border border-fq-line">
               <img
                 src={coverImage}
                 alt={`${rival.name} Cover`}
@@ -478,12 +483,12 @@ export const RivalProfileModal: React.FC = () => {
                   (e.currentTarget as HTMLImageElement).src = DEFAULT_COVER_URL;
                 }}
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720] via-transparent to-black/40" />
+              <div className="absolute inset-0 bg-gradient-to-t from-fq-surface via-transparent to-black/40" />
 
               {/* Badge Thứ Hạng Góc Trái */}
               <div className="absolute top-3 left-3 z-10">
                 {rival.isPlayer ? (
-                  <div className="px-2.5 py-1 rounded-full bg-[#06141B]/85 backdrop-blur-md border border-[#4A5C6A] text-xs font-black text-[#CCD0CF] flex items-center gap-1.5 shadow-md">
+                  <div className="px-2.5 py-1 rounded-full bg-[#06141B]/85 backdrop-blur-md border border-white/20 text-xs font-black text-[#F4F0E8] flex items-center gap-1.5 shadow-md">
                     <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
                     <span>HỒ SƠ CỦA BẠN</span>
                   </div>
@@ -493,8 +498,8 @@ export const RivalProfileModal: React.FC = () => {
                     <span>Hạng #{rival.rankPos}</span>
                   </div>
                 ) : (
-                  <div className="px-2.5 py-1 rounded-full bg-[#06141B]/85 backdrop-blur-md border border-[#4A5C6A] text-xs font-bold text-[#CCD0CF] flex items-center gap-1.5 shadow-md">
-                    <Swords className="w-3.5 h-3.5 text-[#CCD0CF]" />
+                  <div className="px-2.5 py-1 rounded-full bg-[#06141B]/85 backdrop-blur-md border border-white/20 text-xs font-bold text-[#F4F0E8] flex items-center gap-1.5 shadow-md">
+                    <Swords className="w-3.5 h-3.5 text-[#F4F0E8]" />
                     <span>Thợ Săn Fae</span>
                   </div>
                 )}
@@ -503,13 +508,13 @@ export const RivalProfileModal: React.FC = () => {
 
             {/* Phần 2 — Avatar Chồng Biên & Huy Hiệu Rank */}
             <div className="flex items-end justify-between -mt-9 px-2 relative z-10">
-              <div className="w-[72px] h-[72px] rounded-full p-1 bg-gradient-to-tr from-[#253745] via-[#4A5C6A] to-[#CCD0CF] ring-4 ring-[#0B1720] shadow-xl relative group shrink-0">
-                <div className="w-full h-full rounded-full overflow-hidden bg-[#06141B]">
+              <div className="w-[72px] h-[72px] rounded-full p-1 bg-gradient-to-tr from-fq-surface-3 via-fq-gold to-fq-ink ring-4 ring-fq-surface shadow-xl relative group shrink-0">
+                <div className="w-full h-full rounded-full overflow-hidden bg-fq-surface-2">
                   {renderAvatar(rival.name, (rival.isPlayer ? avatarUrl : rival.avatarUrl) || (rival as any).avatar)}
                 </div>
                 {/* Rank Icon Badge on Avatar */}
                 <div
-                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#06141B] border border-[#4A5C6A] flex items-center justify-center shadow"
+                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-fq-surface border border-fq-line-2 flex items-center justify-center shadow"
                   title={`Bậc ${rivalTier.name}`}
                 >
                   <img
@@ -522,7 +527,7 @@ export const RivalProfileModal: React.FC = () => {
 
               {/* Badge Bậc Rank */}
               <div className="mb-1 flex items-center gap-1.5">
-                <span className="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-[#06141B] border border-[#4A5C6A] text-[#CCD0CF] shadow-inner flex items-center gap-1">
+                <span className="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-fq-surface-2 border border-fq-line-2 text-fq-ink shadow-inner flex items-center gap-1">
                   <img src={rivalTier.iconUrl} alt={rivalTier.name} className="w-3.5 h-3.5 object-contain [image-rendering:pixelated]" />
                   <span>{rivalTier.name}</span>
                 </span>
@@ -532,29 +537,29 @@ export const RivalProfileModal: React.FC = () => {
             {/* Phần 3 — Tên Thợ Săn, Danh Hiệu & NÚT ICON LỤC GIÁC */}
             <div className="flex items-start justify-between gap-3 px-2">
               <div className="min-w-0 flex-1">
-                <h3 className="text-lg sm:text-xl font-bold text-[#CCD0CF] font-rpg truncate tracking-wide leading-tight">
+                <h3 className="text-lg sm:text-xl font-bold text-fq-ink font-rpg truncate tracking-wide leading-tight">
                   {rival.name}
                 </h3>
-                <div className="flex items-center gap-2 mt-1 text-xs text-[#9BA8AB] flex-wrap">
+                <div className="flex items-center gap-2 mt-1 text-xs text-fq-ink-2 flex-wrap">
                   <span>⚔️ Bậc {rivalTier.name}</span>
                   {Boolean(rival.stars && rival.stars > 0) && (
                     <>
                       <span>•</span>
-                      <span className="text-amber-300 font-bold">⭐ {rival.stars} Sao</span>
+                      <span className="text-amber-700 dark:text-amber-300 font-bold">⭐ {rival.stars} Sao</span>
                     </>
                   )}
                   {/* NÚT ICON SƠ ĐỒ LỤC GIÁC THIẾT KẾ GỌN GÀNG */}
                   <button
                     type="button"
                     onClick={() => setActiveTab((prev) => (prev === 'radar' ? 'stats' : 'radar'))}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold transition-all shadow-sm ${
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold transition-all shadow-sm cursor-pointer ${
                       activeTab === 'radar'
-                        ? 'bg-amber-500/20 border-amber-400 text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.35)]'
-                        : 'border-white/15 bg-white/5 hover:border-amber-400/50 text-[#CCD0CF] hover:text-white'
+                        ? 'bg-amber-500/20 border-amber-500/60 text-amber-700 dark:text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.25)]'
+                        : 'border-fq-line-2 bg-fq-surface-2 hover:border-amber-500/50 text-fq-ink hover:text-fq-ink'
                     }`}
                     title="Xem Sơ Đồ Lục Giác Năng Lực"
                   >
-                    <Hexagon className="w-3 h-3 text-cyan-300 fill-cyan-400/20" />
+                    <Hexagon className="w-3 h-3 text-cyan-600 dark:text-cyan-300 fill-cyan-400/20" />
                     <span>Lục Giác</span>
                   </button>
                 </div>
@@ -562,7 +567,7 @@ export const RivalProfileModal: React.FC = () => {
 
               {/* Danh Hiệu Đang Trang Bị */}
               <div
-                className="bg-[#253745]/80 border border-[#4A5C6A] rounded-full px-3 py-1 flex items-center gap-1.5 shrink-0 shadow-sm max-w-[160px]"
+                className="bg-fq-surface-2 border border-fq-line-2 rounded-full px-3 py-1 flex items-center gap-1.5 shrink-0 shadow-sm max-w-[160px]"
                 title={`Danh hiệu: ${matchingTitle.name}`}
               >
                 {matchingTitle.iconUrl ? (
@@ -574,36 +579,36 @@ export const RivalProfileModal: React.FC = () => {
                 ) : (
                   <span className="text-xs shrink-0">{matchingTitle.icon || '🏷️'}</span>
                 )}
-                <span className="text-[11px] font-semibold text-[#CCD0CF] truncate">
+                <span className="text-[11px] font-semibold text-fq-ink truncate">
                   {matchingTitle.name}
                 </span>
               </div>
             </div>
 
             {/* Phần 4 — Hàng 3 Chỉ Số Cốt Lõi (Kỷ Luật, Nhiệm Vụ, EXP) */}
-            <div className="border-y border-[#253745]/80 py-2.5 px-2 grid grid-cols-3 text-center divide-x divide-[#253745]/60 bg-[#06141B]/40 rounded-2xl">
+            <div className="border border-fq-line py-2.5 px-2 grid grid-cols-3 text-center divide-x divide-fq-line bg-fq-surface-2/70 rounded-2xl">
               <div className="px-1 flex flex-col items-center">
-                <div className="flex items-center gap-1 text-base font-bold text-[#CCD0CF]">
-                  <Flame className="w-4 h-4 text-amber-400 fill-amber-400 shrink-0" />
+                <div className="flex items-center gap-1 text-base font-bold text-fq-ink">
+                  <Flame className="w-4 h-4 text-amber-500 dark:text-amber-400 fill-amber-500 dark:fill-amber-400 shrink-0" />
                   <span>{rival.streak}N</span>
                 </div>
-                <span className="text-[10px] text-[#9BA8AB] mt-0.5 font-medium">Chuỗi Kỷ Luật</span>
+                <span className="text-[10px] text-fq-ink-2 mt-0.5 font-medium">Chuỗi Kỷ Luật</span>
               </div>
 
               <div className="px-1 flex flex-col items-center">
-                <div className="flex items-center gap-1 text-base font-bold text-[#CCD0CF]">
-                  <Swords className="w-4 h-4 text-cyan-400 shrink-0" />
+                <div className="flex items-center gap-1 text-base font-bold text-fq-ink">
+                  <Swords className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
                   <span>{rival.completedTasks}</span>
                 </div>
-                <span className="text-[10px] text-[#9BA8AB] mt-0.5 font-medium">Task Đã Xong</span>
+                <span className="text-[10px] text-fq-ink-2 mt-0.5 font-medium">Task Đã Xong</span>
               </div>
 
               <div className="px-1 flex flex-col items-center">
-                <div className="flex items-center gap-1 text-base font-bold text-[#CCD0CF]">
-                  <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                <div className="flex items-center gap-1 text-base font-bold text-fq-ink">
+                  <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />
                   <span>{rival.exp.toLocaleString()}</span>
                 </div>
-                <span className="text-[10px] text-[#9BA8AB] mt-0.5 font-medium">Tổng EXP</span>
+                <span className="text-[10px] text-fq-ink-2 mt-0.5 font-medium">Tổng EXP</span>
               </div>
             </div>
 
@@ -616,21 +621,21 @@ export const RivalProfileModal: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2 }}
-                className="rounded-2xl p-3 bg-[#06141B] border border-[#253745] space-y-2.5 shadow-inner"
+                className="rounded-2xl p-3 bg-fq-surface-2 border border-fq-line space-y-2.5 shadow-inner"
               >
                 {/* Header Tab Mini: Hệ Thợ Săn, Điểm Trung Bình & Nút So Kèo */}
-                <div className="flex items-center justify-between pb-2 border-b border-[#253745] gap-2 flex-wrap text-xs">
+                <div className="flex items-center justify-between pb-2 border-b border-fq-line gap-2 flex-wrap text-xs">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="px-2 py-0.5 rounded-full bg-cyan-950/60 border border-cyan-500/30 text-[10px] font-extrabold text-cyan-300 truncate">
+                    <span className="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-[10px] font-extrabold text-cyan-700 dark:text-cyan-300 truncate">
                       {rivalArchetype.badge}
                     </span>
-                    <span className="font-rpg font-bold text-white text-xs truncate">
+                    <span className="font-rpg font-bold text-fq-ink text-xs truncate">
                       {rivalArchetype.title}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono font-bold text-amber-300 text-xs">
+                    <span className="font-mono font-bold text-amber-700 dark:text-amber-300 text-xs">
                       Avg: {rivalAvgScore} / 5.0
                     </span>
 
@@ -638,10 +643,10 @@ export const RivalProfileModal: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setIsComparingWithMe(!isComparingWithMe)}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold transition-all border ${
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold transition-all border cursor-pointer ${
                         isComparingWithMe
-                          ? 'bg-amber-500/25 border-amber-400 text-amber-300 shadow-[0_0_8px_rgba(245,158,11,0.3)]'
-                          : 'bg-[#11212D] border-[#4A5C6A] text-[#9BA8AB] hover:text-[#CCD0CF]'
+                          ? 'bg-amber-500/20 border-amber-500/60 text-amber-700 dark:text-amber-300 shadow-[0_0_8px_rgba(245,158,11,0.25)]'
+                          : 'bg-fq-surface border-fq-line-2 text-fq-ink-2 hover:text-fq-ink'
                       }`}
                       title="Vẽ đè đa giác năng lực của bạn lên để so sánh"
                     >
@@ -653,17 +658,17 @@ export const RivalProfileModal: React.FC = () => {
 
                 {/* Loading state nếu đang fetch dữ liệu */}
                 {isLoadingRadar ? (
-                  <div className="py-12 flex flex-col items-center justify-center gap-2 text-[#9BA8AB] text-xs">
-                    <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
+                  <div className="py-12 flex flex-col items-center justify-center gap-2 text-fq-ink-2 text-xs">
+                    <Loader2 className="w-5 h-5 text-cyan-600 dark:text-cyan-400 animate-spin" />
                     <span>Đang phân tích năng lực Thợ Săn...</span>
                   </div>
                 ) : (
                   <>
-                    {/* SVG BIỂU ĐỒ LỤC GIÁC MINI (ViewBox 320x270, Đỉnh Dưới Kỷ Luật An Toàn Tuyệt Đối) */}
+                    {/* SVG BIỂU ĐỒ LỤC GIÁC MINI */}
                     <div className="relative py-1 flex flex-col items-center justify-center">
                       <svg
                         viewBox="0 0 320 270"
-                        className="w-full h-auto max-w-[290px] overflow-visible drop-shadow-[0_8px_20px_rgba(0,0,0,0.8)]"
+                        className="w-full h-auto max-w-[290px] overflow-visible drop-shadow-[0_6px_14px_rgba(15,31,41,0.16)] dark:drop-shadow-[0_8px_20px_rgba(0,0,0,0.8)]"
                       >
                         <defs>
                           <filter id="mini-glow" x="-20%" y="-20%" width="140%" height="140%">
@@ -671,8 +676,8 @@ export const RivalProfileModal: React.FC = () => {
                             <feComposite in="SourceGraphic" in2="blur" operator="over" />
                           </filter>
                           <linearGradient id="rival-poly-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stopColor="#06B6D4" stopOpacity="0.38" />
-                            <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.18" />
+                            <stop offset="0%" stopColor={isLightMode ? '#0284C7' : '#06B6D4'} stopOpacity={isLightMode ? '0.28' : '0.38'} />
+                            <stop offset="100%" stopColor={isLightMode ? '#0EA5E9' : '#38BDF8'} stopOpacity={isLightMode ? '0.14' : '0.18'} />
                           </linearGradient>
                         </defs>
 
@@ -685,7 +690,15 @@ export const RivalProfileModal: React.FC = () => {
                               key={lvl}
                               points={getMiniHexagonPoints(r)}
                               fill="none"
-                              stroke={isOuter ? '#4A5C6A' : '#1C2C38'}
+                              stroke={
+                                isOuter
+                                  ? isLightMode
+                                    ? 'rgba(15, 31, 41, 0.28)'
+                                    : '#4A5C6A'
+                                  : isLightMode
+                                    ? 'rgba(15, 31, 41, 0.12)'
+                                    : '#1C2C38'
+                              }
                               strokeWidth={isOuter ? 1.2 : 0.8}
                               strokeDasharray={isOuter ? undefined : '2 2'}
                             />
@@ -703,7 +716,7 @@ export const RivalProfileModal: React.FC = () => {
                               y1={cy}
                               x2={x2}
                               y2={y2}
-                              stroke="#253745"
+                              stroke={isLightMode ? 'rgba(15, 31, 41, 0.14)' : '#253745'}
                               strokeWidth="1"
                             />
                           );
@@ -713,17 +726,24 @@ export const RivalProfileModal: React.FC = () => {
                         <polygon
                           points={rivalPointsString}
                           fill="url(#rival-poly-grad)"
-                          stroke="#22D3EE"
+                          stroke={isLightMode ? '#0284C7' : '#22D3EE'}
                           strokeWidth="2"
-                          filter="url(#mini-glow)"
+                          filter={isLightMode ? undefined : 'url(#mini-glow)'}
                           className="transition-all duration-300"
                         />
 
                         {/* 6 Đỉnh Đối Thủ */}
                         {rivalPoints.map((p, idx) => (
                           <g key={idx}>
-                            <circle cx={p.x} cy={p.y} r="4" fill="#22D3EE" fillOpacity="0.4" />
-                            <circle cx={p.x} cy={p.y} r="2.5" fill="#FFFFFF" stroke="#06141B" strokeWidth="1" />
+                            <circle cx={p.x} cy={p.y} r="4" fill={isLightMode ? '#0284C7' : '#22D3EE'} fillOpacity="0.35" />
+                            <circle
+                              cx={p.x}
+                              cy={p.y}
+                              r="2.5"
+                              fill={isLightMode ? '#0284C7' : '#FFFFFF'}
+                              stroke={isLightMode ? '#FCFBF8' : '#06141B'}
+                              strokeWidth="1"
+                            />
                           </g>
                         ))}
 
@@ -732,51 +752,53 @@ export const RivalProfileModal: React.FC = () => {
                           <>
                             <polygon
                               points={myPointsString}
-                              fill="rgba(245, 158, 11, 0.16)"
-                              stroke="#FBBF24"
+                              fill={isLightMode ? 'rgba(184, 122, 20, 0.16)' : 'rgba(245, 158, 11, 0.16)'}
+                              stroke={isLightMode ? '#B87A14' : '#FBBF24'}
                               strokeWidth="1.8"
                               strokeDasharray="4 3"
                               className="transition-all duration-300"
                             />
                             {myPoints.map((p, idx) => (
-                              <circle key={idx} cx={p.x} cy={p.y} r="2.5" fill="#FBBF24" stroke="#06141B" strokeWidth="1" />
+                              <circle
+                                key={idx}
+                                cx={p.x}
+                                cy={p.y}
+                                r="2.5"
+                                fill={isLightMode ? '#B87A14' : '#FBBF24'}
+                                stroke={isLightMode ? '#FCFBF8' : '#06141B'}
+                                strokeWidth="1"
+                              />
                             ))}
                           </>
                         )}
 
-                        {/* Nhãn 6 Đỉnh (Khoảng Cách Đã Mở Rộng, Tuyệt Đối Không Cắt Mép) */}
+                        {/* Nhãn 6 Đỉnh */}
                         {rivalRadarStats.map((stat, idx) => {
                           let lx = cx;
                           let ly = cy;
                           let anchor: 'start' | 'middle' | 'end' = 'middle';
 
                           if (idx === 0) {
-                            // TRÍ TUỆ (Top)
                             lx = cx;
                             ly = cy - radius - 10;
                             anchor = 'middle';
                           } else if (idx === 1) {
-                            // SỰ NGHIỆP (Top-Right)
                             lx = cx + radius * Math.cos(angles[idx]) + 8;
                             ly = cy + radius * Math.sin(angles[idx]) - 2;
                             anchor = 'start';
                           } else if (idx === 2) {
-                            // THỂ CHẤT (Bottom-Right)
                             lx = cx + radius * Math.cos(angles[idx]) + 8;
                             ly = cy + radius * Math.sin(angles[idx]) + 10;
                             anchor = 'start';
                           } else if (idx === 3) {
-                            // KỶ LUẬT (Bottom)
                             lx = cx;
                             ly = cy + radius + 16;
                             anchor = 'middle';
                           } else if (idx === 4) {
-                            // TỰ CHỦ (Bottom-Left)
                             lx = cx - radius * Math.cos(Math.PI / 6) - 8;
                             ly = cy + radius * Math.sin(angles[idx]) + 10;
                             anchor = 'end';
                           } else if (idx === 5) {
-                            // SÁNG TẠO (Top-Left)
                             lx = cx - radius * Math.cos(Math.PI / 6) - 8;
                             ly = cy + radius * Math.sin(angles[idx]) - 2;
                             anchor = 'end';
@@ -790,7 +812,7 @@ export const RivalProfileModal: React.FC = () => {
                                 textAnchor={anchor}
                                 fontSize="8.5"
                                 fontWeight="bold"
-                                fill="#CCD0CF"
+                                fill={isLightMode ? '#0F1F29' : '#CCD0CF'}
                                 className="select-none"
                               >
                                 {stat.name}
@@ -802,12 +824,12 @@ export const RivalProfileModal: React.FC = () => {
                                 fontSize="8"
                                 fontFamily="monospace"
                                 fontWeight="bold"
-                                fill="#22D3EE"
+                                fill={isLightMode ? '#0369A1' : '#22D3EE'}
                                 className="select-none"
                               >
                                 {stat.score.toFixed(1)}
                                 {isComparingWithMe && (
-                                  <tspan fill="#FBBF24"> vs {myAbilityScores[idx].toFixed(1)}</tspan>
+                                  <tspan fill={isLightMode ? '#B45309' : '#FBBF24'}> vs {myAbilityScores[idx].toFixed(1)}</tspan>
                                 )}
                               </text>
                             </g>
@@ -818,13 +840,13 @@ export const RivalProfileModal: React.FC = () => {
 
                     {/* Chú Thích Màu Sắc Khi So Kèo */}
                     {isComparingWithMe && (
-                      <div className="flex items-center justify-center gap-4 pt-1 border-t border-[#253745] text-[10px] font-bold">
-                        <span className="flex items-center gap-1.5 text-cyan-300">
-                          <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block" />
+                      <div className="flex items-center justify-center gap-4 pt-1 border-t border-fq-line text-[10px] font-bold">
+                        <span className="flex items-center gap-1.5 text-cyan-700 dark:text-cyan-300">
+                          <span className="w-2.5 h-2.5 rounded-full bg-cyan-600 dark:bg-cyan-400 inline-block" />
                           <span>{rival.name}</span>
                         </span>
-                        <span className="flex items-center gap-1.5 text-amber-300">
-                          <span className="w-2.5 h-0.5 border-t border-dashed border-amber-400 inline-block" />
+                        <span className="flex items-center gap-1.5 text-amber-700 dark:text-amber-300">
+                          <span className="w-2.5 h-0.5 border-t border-dashed border-amber-600 dark:border-amber-400 inline-block" />
                           <span>Bạn ({playerName})</span>
                         </span>
                       </div>
@@ -836,16 +858,15 @@ export const RivalProfileModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('stats')}
-                  className="w-full mt-1 py-1.5 rounded-xl bg-[#11212D] hover:bg-[#253745] border border-[#253745] text-xs font-semibold text-[#CCD0CF] hover:text-white flex items-center justify-center gap-1.5 transition"
+                  className="w-full mt-1 py-1.5 rounded-xl bg-fq-surface hover:bg-fq-surface-3 border border-fq-line text-xs font-semibold text-fq-ink flex items-center justify-center gap-1.5 transition cursor-pointer"
                 >
-                  <ArrowLeftRight className="w-3 h-3 text-cyan-400" />
+                  <ArrowLeftRight className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
                   <span>Xem Chi Tiết Chỉ Số Đối Chiếu</span>
                 </button>
               </motion.div>
             ) : (
-              /* ================= TAB 2: CHỈ SỐ ĐỐI CHIẾU MỞ RỘNG (GỠ BỎ MAX-H CẮT CHỮ) ================= */
+              /* ================= TAB 2: CHỈ SỐ ĐỐI CHIẾU MỞ RỘNG ================= */
               <div className="space-y-3">
-                {/* Khung So Sánh Chỉ Số Mở Rộng (Hiển thị đầy đủ 100% không bị cắt) */}
                 <AnimatePresence initial={false}>
                   {isComparing && (
                     <motion.div
@@ -855,26 +876,26 @@ export const RivalProfileModal: React.FC = () => {
                       transition={{ duration: 0.25, ease: EASING_SPRING }}
                       className="overflow-visible"
                     >
-                      <div className="rounded-2xl p-3.5 bg-[#06141B] border border-[#253745] space-y-3 shadow-inner">
-                        <div className="flex items-center justify-between pb-2 border-b border-[#253745] text-xs">
-                          <span className="text-[#9BA8AB] font-bold">Chỉ số đối chiếu</span>
+                      <div className="rounded-2xl p-3.5 bg-fq-surface-2 border border-fq-line space-y-3 shadow-inner">
+                        <div className="flex items-center justify-between pb-2 border-b border-fq-line text-xs">
+                          <span className="text-fq-ink-2 font-bold">Chỉ số đối chiếu</span>
                           <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-[#CCD0CF]">Bạn</span>
-                            <span className="text-[#4A5C6A]">vs</span>
-                            <span className="font-extrabold text-amber-300">{rival.name}</span>
+                            <span className="font-extrabold text-fq-ink">Bạn</span>
+                            <span className="text-fq-ink-3">vs</span>
+                            <span className="font-extrabold text-amber-700 dark:text-amber-300">{rival.name}</span>
                           </div>
                         </div>
 
                         {/* So sánh EXP */}
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-[#9BA8AB] flex items-center gap-1">
-                              <Sparkles className="w-3 h-3 text-amber-300" />
+                            <span className="text-fq-ink-2 flex items-center gap-1">
+                              <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-300" />
                               <span>Kinh Nghiệm:</span>
                             </span>
                             {renderDeltaPill(expDiff, 'EXP')}
                           </div>
-                          <div className="flex items-center justify-between text-[11px] text-[#9BA8AB] font-mono px-1">
+                          <div className="flex items-center justify-between text-[11px] text-fq-ink-2 font-mono px-1">
                             <span>Bạn: {myExp.toLocaleString()}</span>
                             <span>Đối thủ: {rival.exp.toLocaleString()}</span>
                           </div>
@@ -883,13 +904,13 @@ export const RivalProfileModal: React.FC = () => {
                         {/* So sánh Chuỗi Ngày */}
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-[#9BA8AB] flex items-center gap-1">
-                              <Flame className="w-3 h-3 text-amber-400" />
+                            <span className="text-fq-ink-2 flex items-center gap-1">
+                              <Flame className="w-3 h-3 text-amber-600 dark:text-amber-400" />
                               <span>Chuỗi Ngày:</span>
                             </span>
                             {renderDeltaPill(streakDiff, 'ngày')}
                           </div>
-                          <div className="flex items-center justify-between text-[11px] text-[#9BA8AB] font-mono px-1">
+                          <div className="flex items-center justify-between text-[11px] text-fq-ink-2 font-mono px-1">
                             <span>Bạn: {myStreak} ngày</span>
                             <span>Đối thủ: {rival.streak} ngày</span>
                           </div>
@@ -898,13 +919,13 @@ export const RivalProfileModal: React.FC = () => {
                         {/* So sánh Nhiệm Vụ Đã Xong */}
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-[#9BA8AB] flex items-center gap-1">
-                              <Swords className="w-3 h-3 text-cyan-400" />
+                            <span className="text-fq-ink-2 flex items-center gap-1">
+                              <Swords className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
                               <span>Nhiệm Vụ Đã Xong:</span>
                             </span>
                             {renderDeltaPill(tasksDiff, 'task')}
                           </div>
-                          <div className="flex items-center justify-between text-[11px] text-[#9BA8AB] font-mono px-1">
+                          <div className="flex items-center justify-between text-[11px] text-fq-ink-2 font-mono px-1">
                             <span>Bạn: {myTasks} task</span>
                             <span>Đối thủ: {rival.completedTasks} task</span>
                           </div>
@@ -919,17 +940,17 @@ export const RivalProfileModal: React.FC = () => {
                   whileTap={{ scale: 0.97 }}
                   type="button"
                   onClick={() => setIsComparing((prev) => !prev)}
-                  className="w-full rounded-2xl bg-[#06141B] hover:bg-[#11212D] border border-[#253745] hover:border-[#4A5C6A] p-2.5 flex items-center justify-between transition-all group cursor-pointer shadow-md"
+                  className="w-full rounded-2xl bg-fq-surface-2 hover:bg-fq-surface-3 border border-fq-line hover:border-fq-line-2 p-2.5 flex items-center justify-between transition-all group cursor-pointer shadow-sm"
                 >
-                  <div className="w-8 h-8 rounded-xl bg-[#253745] group-hover:bg-[#4A5C6A] text-[#CCD0CF] flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105">
+                  <div className="w-8 h-8 rounded-xl bg-fq-surface group-hover:bg-fq-surface-3 text-fq-ink border border-fq-line flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105">
                     <ArrowLeftRight className="w-4 h-4" />
                   </div>
 
-                  <span className="text-xs font-extrabold text-[#CCD0CF] group-hover:text-white tracking-wide px-2">
+                  <span className="text-xs font-extrabold text-fq-ink tracking-wide px-2">
                     {isComparing ? 'Thu Gọn Chỉ Số Đối Chiếu' : '⚔️ So Sánh Chỉ Số Với Bạn'}
                   </span>
 
-                  <div className="w-7 h-7 rounded-lg flex items-center justify-center text-[#9BA8AB] group-hover:text-[#CCD0CF]">
+                  <div className="w-7 h-7 rounded-lg flex items-center justify-center text-fq-ink-2 group-hover:text-fq-ink">
                     {isComparing ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                   </div>
                 </motion.button>

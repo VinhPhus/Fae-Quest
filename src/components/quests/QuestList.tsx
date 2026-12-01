@@ -27,11 +27,11 @@ export const QuestList: React.FC = () => {
   if (filtered.length === 0) {
     return (
       <div className="rpg-card rounded-3xl p-10 text-center space-y-3">
-        <div className="w-16 h-16 rounded-2xl bg-thorn-dark/80 border border-opal/40 mx-auto flex items-center justify-center text-fae">
+        <div className="w-16 h-16 rounded-2xl bg-fq-surface-2 border border-fq-line-2 mx-auto flex items-center justify-center text-fq-gold">
           <Scroll className="w-8 h-8" />
         </div>
-        <h4 className="text-base font-bold text-parchment">Chưa có nhiệm vụ nào trong mục này</h4>
-        <p className="text-xs text-parchment/65 max-w-md mx-auto">
+        <h4 className="text-base font-bold text-fq-ink">Chưa có nhiệm vụ nào trong mục này</h4>
+        <p className="text-xs text-fq-ink-2 max-w-md mx-auto">
           Hãy khắc nhiệm vụ mới ở khung bên cạnh để bắt đầu hành trình tích lũy EXP và thăng cấp Rank!
         </p>
       </div>
@@ -53,8 +53,8 @@ export const QuestList: React.FC = () => {
         return (
           <div
             key={task.id}
-            className={`rpg-card rounded-2xl p-3.5 sm:p-5 transition-all duration-200 hover:border-fae/60 ${
-              task.completed ? 'opacity-65 bg-thorn-dark/50' : ''
+            className={`rpg-card rounded-2xl p-3.5 sm:p-5 transition-all duration-200 hover:border-fq-gold/60 ${
+              task.completed ? 'opacity-65' : ''
             }`}
           >
             <div className="flex items-start sm:items-center justify-between gap-2.5 sm:gap-3.5">
@@ -67,8 +67,8 @@ export const QuestList: React.FC = () => {
                   }}
                   className={`mt-0.5 sm:mt-0 w-6 h-6 sm:w-7 sm:h-7 rounded-xl border-2 flex items-center justify-center shrink-0 transition-all ${
                     task.completed
-                      ? 'bg-fae border-fae text-thorn-dark shadow-md'
-                      : 'bg-thorn-dark/90 border-fae/60 hover:border-fae hover:scale-110 text-transparent'
+                      ? 'bg-fq-gold border-fq-gold text-white shadow-md'
+                      : 'bg-fq-surface-2 border-fq-gold/60 hover:border-fq-gold hover:scale-110 text-transparent'
                   }`}
                   title={task.completed ? 'Nhấn để hoàn tác' : 'Nhấn để hoàn thành & nhận EXP'}
                 >
@@ -77,8 +77,8 @@ export const QuestList: React.FC = () => {
 
                 <div className="space-y-1 sm:space-y-1.5 flex-1 min-w-0">
                   <p
-                    className={`text-xs sm:text-base font-bold leading-snug break-words ${
-                      task.completed ? 'line-through text-parchment/50' : 'text-parchment'
+                    className={`text-xs sm:text-base font-bold leading-snug break-words [overflow-wrap:anywhere] ${
+                      task.completed ? 'line-through text-fq-ink-3' : 'text-fq-ink'
                     }`}
                   >
                     {task.title}
@@ -101,8 +101,8 @@ export const QuestList: React.FC = () => {
 
                     {/* Daily Recurring badge */}
                     {task.isDailyRecurring && (
-                      <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md bg-thorn-dark/80 text-[9px] sm:text-[10px] text-parchment/60 border border-parchment/10">
-                        <Repeat className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-fae" />
+                      <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md bg-fq-surface-2 text-[9px] sm:text-[10px] text-fq-ink-2 border border-fq-line">
+                        <Repeat className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-fq-gold" />
                         <span>Hằng ngày</span>
                       </span>
                     )}
@@ -114,13 +114,13 @@ export const QuestList: React.FC = () => {
                           e.stopPropagation();
                           if (!task.completed) setActivePomodoroTaskId(task.id);
                         }}
-                        className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md bg-thorn-dark/80 text-[9px] sm:text-[10px] text-fae-light border border-fae/20 hover:border-fae/50 cursor-pointer transition"
+                        className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md bg-fq-surface-2 text-[9px] sm:text-[10px] text-fq-gold border border-fq-gold/30 hover:border-fq-gold/60 cursor-pointer transition"
                         title={`Bật Đồng Hồ Fae Focus (${task.focusDuration} phút)`}
                       >
-                        <Timer className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-fae" />
+                        <Timer className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-fq-gold" />
                         <span>{task.focusDuration}p</span>
                         {task.focusRewardClaimed && (
-                          <span className="text-[9px] text-emerald-400 font-bold ml-0.5">✓</span>
+                          <span className="text-[9px] text-fq-mint font-bold ml-0.5">✓</span>
                         )}
                       </span>
                     )}
@@ -130,11 +130,11 @@ export const QuestList: React.FC = () => {
 
               {/* Right: EXP/Coin Reward + Pomodoro + Delete */}
               <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-                <div className="text-right px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-thorn-dark/85 border border-fae/30">
-                  <span className="block text-[11px] sm:text-sm font-extrabold text-fae whitespace-nowrap">
+                <div className="text-right px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-fq-surface-2 border border-fq-gold/30">
+                  <span className="block text-[11px] sm:text-sm font-extrabold text-fq-gold whitespace-nowrap">
                     +{diff.exp} EXP
                   </span>
-                  <span className="flex items-center justify-end gap-1 text-[10px] sm:text-[11px] font-semibold text-parchment/75">
+                  <span className="flex items-center justify-end gap-1 text-[10px] sm:text-[11px] font-semibold text-fq-ink-2">
                     <span>+{diff.coins}</span>
                     <CoinIcon size="xs" />
                   </span>
@@ -143,7 +143,7 @@ export const QuestList: React.FC = () => {
                 {!task.completed && Boolean(task.focusDuration) && (
                   <button
                     onClick={() => setActivePomodoroTaskId(task.id)}
-                    className="p-1.5 sm:p-2 rounded-xl bg-thorn-dark/80 hover:bg-opal/50 border border-opal/30 text-opal-light hover:text-parchment transition"
+                    className="p-1.5 sm:p-2 rounded-xl bg-fq-surface-2 hover:bg-fq-surface-3 border border-fq-line-2 text-fq-ink hover:text-fq-gold transition"
                     title="Bật Đồng Hồ Tập Trung (Pomodoro)"
                   >
                     <Timer className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -152,7 +152,7 @@ export const QuestList: React.FC = () => {
 
                 <button
                   onClick={() => deleteTask(task.id)}
-                  className="p-1.5 sm:p-2 rounded-xl bg-thorn-dark/60 hover:bg-rose-950/60 border border-rose-500/20 text-parchment/40 hover:text-rose-300 transition"
+                  className="p-1.5 sm:p-2 rounded-xl bg-fq-surface-2 hover:bg-rose-500/15 border border-rose-500/20 text-fq-ink-3 hover:text-fq-danger transition"
                   title="Xóa nhiệm vụ"
                 >
                   <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />

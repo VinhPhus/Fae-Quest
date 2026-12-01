@@ -122,7 +122,7 @@ export const RightMiniLeaderboardStrip: React.FC = () => {
     const initial = name ? name.trim().charAt(0).toUpperCase() : '?';
     return (
       <div
-        className={`${sizeClass} rounded-full bg-[#253745] flex items-center justify-center text-xs font-black text-[#CCD0CF]`}
+        className={`${sizeClass} rounded-full bg-fq-surface-3 flex items-center justify-center text-xs font-black text-fq-ink`}
       >
         {initial}
       </div>
@@ -134,7 +134,7 @@ export const RightMiniLeaderboardStrip: React.FC = () => {
       initial={{ x: 20, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
       transition={{ duration: 0.35, delay: 0.15, ease: EASING_SPRING }}
-      className="hidden xl:flex flex-col items-center py-5 px-2 w-16 shrink-0 h-screen sticky top-0 bg-[#06141B] border-l border-[#253745] shadow-2xl z-20 justify-between select-none"
+      className="hidden xl:flex flex-col items-center py-5 px-2 w-16 shrink-0 h-screen sticky top-0 bg-fq-page border-l border-fq-line shadow-2xl z-20 justify-between select-none"
     >
       {/* Top: User's Own Avatar with Real Live Rank */}
       <div
@@ -158,52 +158,52 @@ export const RightMiniLeaderboardStrip: React.FC = () => {
         title="Nhấn để xem thẻ hồ sơ của bạn"
       >
         {/* Tooltip for User */}
-        <div className="absolute right-full top-1/2 -translate-y-1/2 mr-3 px-3 py-1.5 rounded-xl bg-[#06141B] border border-[#4A5C6A] shadow-[0_8px_24px_rgba(0,0,0,0.85)] opacity-0 group-hover/user:opacity-100 scale-95 group-hover/user:scale-100 pointer-events-none transition-all duration-200 z-50 whitespace-nowrap flex items-center gap-2">
+        <div className="absolute right-full top-1/2 -translate-y-1/2 mr-3 px-3 py-1.5 rounded-xl bg-fq-surface border border-fq-line-2 shadow-[0_8px_24px_var(--fq-shadow)] opacity-0 group-hover/user:opacity-100 scale-95 group-hover/user:scale-100 pointer-events-none transition-all duration-200 z-50 whitespace-nowrap flex items-center gap-2">
           {userRole === 'admin' ? (
             <>
-              <span className="font-extrabold text-xs text-amber-300">🛡️ QUẢN TRỊ</span>
-              <span className="text-xs font-bold text-[#CCD0CF]">{playerName}</span>
-              <span className="text-[10px] text-[#9BA8AB]">•</span>
-              <span className="text-[11px] text-amber-400 font-semibold">(Ẩn khỏi BXH Đua Top)</span>
+              <span className="font-extrabold text-xs text-fq-gold">🛡️ QUẢN TRỊ</span>
+              <span className="text-xs font-bold text-fq-ink">{playerName}</span>
+              <span className="text-[10px] text-fq-ink-2">•</span>
+              <span className="text-[11px] text-fq-gold font-semibold">(Ẩn khỏi BXH Đua Top)</span>
             </>
           ) : (
             <>
-              <span className="font-extrabold text-xs text-amber-400">#{myRank}</span>
-              <span className="text-xs font-bold text-[#CCD0CF]">{playerName} (Bạn)</span>
-              <span className="text-[10px] text-[#9BA8AB]">•</span>
-              <span className="text-[11px] font-semibold text-[#CCD0CF]">{myRankTier.name}</span>
-              <span className="text-[10px] text-[#9BA8AB]">•</span>
-              <span className="text-[11px] font-mono text-[#CCD0CF]">{exp.toLocaleString()} EXP</span>
+              <span className="font-extrabold text-xs text-fq-gold">#{myRank}</span>
+              <span className="text-xs font-bold text-fq-ink">{playerName} (Bạn)</span>
+              <span className="text-[10px] text-fq-ink-2">•</span>
+              <span className="text-[11px] font-semibold text-fq-ink">{myRankTier.name}</span>
+              <span className="text-[10px] text-fq-ink-2">•</span>
+              <span className="text-[11px] font-mono text-fq-ink">{exp.toLocaleString()} EXP</span>
             </>
           )}
-          <div className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-3 h-3 bg-[#06141B] border-t border-r border-[#4A5C6A] rotate-45" />
+          <div className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-3 h-3 bg-fq-surface border-t border-r border-fq-line-2 rotate-45" />
         </div>
 
-        <div className="w-11 h-11 rounded-full p-0.5 bg-gradient-to-tr from-[#CCD0CF] via-[#4A5C6A] to-[#253745] shadow-lg shadow-black/40 group-hover/user:scale-105 transition relative">
+        <div className="w-11 h-11 rounded-full p-0.5 bg-gradient-to-tr from-[#B87A14] via-[#D99B26] to-[#EAE5DC] dark:from-[#CCD0CF] dark:via-[#4A5C6A] dark:to-[#253745] shadow-lg shadow-black/20 dark:shadow-black/40 group-hover/user:scale-105 transition relative">
           {renderAvatar(playerName, avatarUrl)}
           {/* Live Rank Badge on Avatar or Admin Badge */}
           {userRole === 'admin' ? (
-            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500/30 border border-amber-400 text-[9px] font-black text-amber-300 flex items-center justify-center shadow">
+            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500/25 border border-fq-gold text-[9px] font-black text-fq-gold flex items-center justify-center shadow">
               🛡️
             </span>
           ) : (
-            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#06141B] border border-[#4A5C6A] text-[9px] font-black text-[#CCD0CF] flex items-center justify-center shadow">
+            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-fq-surface border border-fq-line-2 text-[9px] font-black text-fq-ink flex items-center justify-center shadow">
               #{myRank}
             </span>
           )}
         </div>
 
-        <span className={`text-[9px] font-black tracking-widest uppercase mt-1 ${userRole === 'admin' ? 'text-amber-300' : 'text-[#CCD0CF]'}`}>
+        <span className={`text-[9px] font-black tracking-widest uppercase mt-1 ${userRole === 'admin' ? 'text-fq-gold' : 'text-fq-ink'}`}>
           {userRole === 'admin' ? 'ADMIN' : 'BẠN'}
         </span>
       </div>
 
       {/* Divider */}
-      <div className="w-8 h-px bg-[#253745] my-3" />
+      <div className="w-8 h-px bg-fq-line my-3" />
 
       {/* Header Mini Label */}
-      <div className="flex flex-col items-center text-[#9BA8AB] transition mb-2">
-        <Trophy className="w-3.5 h-3.5 text-amber-400" />
+      <div className="flex flex-col items-center text-fq-ink-2 transition mb-2">
+        <Trophy className="w-3.5 h-3.5 text-fq-gold" />
         <span className="text-[8px] font-bold uppercase tracking-tighter mt-0.5">TOP 5</span>
       </div>
 
@@ -236,14 +236,14 @@ export const RightMiniLeaderboardStrip: React.FC = () => {
               title={`Bấm để soi thẻ hồ sơ: ${c.name}`}
             >
               {/* Sleek Tooltip on Hover */}
-              <div className="absolute right-full top-1/2 -translate-y-1/2 mr-3 px-3 py-1.5 rounded-xl bg-[#06141B] border border-[#4A5C6A] shadow-[0_8px_24px_rgba(0,0,0,0.85)] opacity-0 group-hover/item:opacity-100 scale-95 group-hover/item:scale-100 pointer-events-none transition-all duration-200 z-50 whitespace-nowrap flex items-center gap-2">
-                <span className="font-extrabold text-xs text-amber-400">#{index + 1}</span>
-                <span className="text-xs font-bold text-[#CCD0CF]">{c.name}</span>
-                <span className="text-[10px] text-[#9BA8AB]">•</span>
-                <span className="text-[11px] font-semibold text-[#CCD0CF]">{cTier.name}</span>
-                <span className="text-[10px] text-[#9BA8AB]">•</span>
-                <span className="text-[11px] font-mono text-[#CCD0CF]">{c.exp.toLocaleString()} EXP</span>
-                <div className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-3 h-3 bg-[#06141B] border-t border-r border-[#4A5C6A] rotate-45" />
+              <div className="absolute right-full top-1/2 -translate-y-1/2 mr-3 px-3 py-1.5 rounded-xl bg-fq-surface border border-fq-line-2 shadow-[0_8px_24px_var(--fq-shadow)] opacity-0 group-hover/item:opacity-100 scale-95 group-hover/item:scale-100 pointer-events-none transition-all duration-200 z-50 whitespace-nowrap flex items-center gap-2">
+                <span className="font-extrabold text-xs text-fq-gold">#{index + 1}</span>
+                <span className="text-xs font-bold text-fq-ink">{c.name}</span>
+                <span className="text-[10px] text-fq-ink-2">•</span>
+                <span className="text-[11px] font-semibold text-fq-ink">{cTier.name}</span>
+                <span className="text-[10px] text-fq-ink-2">•</span>
+                <span className="text-[11px] font-mono text-fq-ink">{c.exp.toLocaleString()} EXP</span>
+                <div className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-3 h-3 bg-fq-surface border-t border-r border-fq-line-2 rotate-45" />
               </div>
 
               <div
@@ -254,20 +254,20 @@ export const RightMiniLeaderboardStrip: React.FC = () => {
                     ? 'bg-gradient-to-tr from-slate-300 to-slate-500'
                     : index === 2
                     ? 'bg-gradient-to-tr from-amber-700 to-yellow-800'
-                    : 'bg-[#06141B] border border-[#253745]'
+                    : 'bg-fq-page border border-fq-line'
                 }`}
               >
                 {renderAvatar(c.name, c.avatar)}
 
                 {/* Rank Pos Badge */}
-                <span className="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-[#11212D] border border-[#253745] text-[9px] font-extrabold text-[#CCD0CF] flex items-center justify-center shadow">
+                <span className="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-fq-surface border border-fq-line text-[9px] font-extrabold text-fq-ink flex items-center justify-center shadow">
                   {index + 1}
                 </span>
               </div>
 
               {/* Status Dot Colored by Rank */}
               <span
-                className="w-2 h-2 rounded-full mt-1 border border-[#11212D]"
+                className="w-2 h-2 rounded-full mt-1 border border-fq-surface"
                 style={{ backgroundColor: cTier.accentColor || '#CCD0CF' }}
               />
             </div>
@@ -279,11 +279,11 @@ export const RightMiniLeaderboardStrip: React.FC = () => {
       <button
         type="button"
         onClick={() => setActiveTab('leaderboard')}
-        className="pt-2 text-[#9BA8AB] hover:text-[#CCD0CF] transition flex flex-col items-center cursor-pointer group/btn"
+        className="pt-2 text-fq-ink-2 hover:text-fq-ink transition flex flex-col items-center cursor-pointer group/btn"
         title="Mở toàn bộ Đấu Trường BXH"
       >
-        <div className="w-8 h-8 rounded-full bg-[#11212D] border border-[#253745] group-hover/btn:border-[#4A5C6A] group-hover/btn:bg-[#253745] flex items-center justify-center transition shadow">
-          <ChevronRight className="w-4 h-4 text-[#CCD0CF]" />
+        <div className="w-8 h-8 rounded-full bg-fq-surface border border-fq-line group-hover/btn:border-fq-line-2 group-hover/btn:bg-fq-surface-2 flex items-center justify-center transition shadow">
+          <ChevronRight className="w-4 h-4 text-fq-ink" />
         </div>
       </button>
     </motion.aside>

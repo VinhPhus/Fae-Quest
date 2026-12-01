@@ -1,9 +1,11 @@
 import { driver, Driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import { useFaeQuestStore } from '../store/useFaeQuestStore';
+import { useThemeStore } from '../store/useThemeStore';
 import { supabase } from './supabaseClient';
 
 let tourDriver: Driver | null = null;
+let tourDriverTheme: 'dark' | 'light' | null = null;
 let isTourRunning = false;
 
 /**
@@ -49,14 +51,27 @@ export const completeOnboardingTour = markTutorialAsSeen;
  * Returns the driver.js instance configured with FaeQuest's Obsidian & Steel theme.
  */
 export function getOnboardingTourDriver(): Driver {
-  if (tourDriver) {
+  const currentTheme = useThemeStore.getState().theme;
+  if (tourDriver && tourDriverTheme === currentTheme) {
     return tourDriver;
   }
 
+  if (tourDriver && !isTourRunning) {
+    try {
+      tourDriver.destroy();
+    } catch {
+      // Ignore cleanup errors when switching theme
+    }
+    tourDriver = null;
+  }
+
+  const isLight = currentTheme === 'light';
+  tourDriverTheme = currentTheme;
+
   tourDriver = driver({
     animate: true,
-    overlayColor: '#06141B',
-    overlayOpacity: 0.9,
+    overlayColor: isLight ? '#0F1F29' : '#06141B',
+    overlayOpacity: isLight ? 0.58 : 0.9,
     smoothScroll: true,
     stagePadding: 8,
     stageRadius: 16,

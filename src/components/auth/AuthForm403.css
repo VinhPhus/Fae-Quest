@@ -605,3 +605,170 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* ============================================================================
+   Ivory Sanctuary (Light Mode) Overrides — #403 / #404 Auth Forms & Autofill
+   ============================================================================ */
+:root[data-theme="light"] .u403-f {
+  background: #FCFBF8;
+  box-shadow: inset 0 0 0 1px rgba(15, 31, 41, 0.14);
+}
+
+:root[data-theme="light"] .u403-f:hover:not(.is-f):not(.is-err) {
+  box-shadow: inset 0 0 0 1px rgba(15, 31, 41, 0.28);
+}
+
+:root[data-theme="light"] .u403-f.is-f {
+  box-shadow:
+    inset 0 0 0 1.5px #B87A14,
+    0 0 0 4px rgba(184, 122, 20, 0.14);
+}
+
+:root[data-theme="light"] .u403-f.is-err {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(209, 52, 82, 0.85),
+    0 0 0 4px rgba(209, 52, 82, 0.12);
+}
+
+:root[data-theme="light"] .u403-f::after {
+  background: #D13452;
+}
+
+:root[data-theme="light"] .u403-ic {
+  color: #788691;
+}
+
+:root[data-theme="light"] .u403-f.is-f .u403-ic {
+  color: #B87A14;
+}
+
+:root[data-theme="light"] .u403-f.is-err .u403-ic {
+  color: #D13452;
+}
+
+:root[data-theme="light"] .u403-in {
+  color: #0F1F29;
+  caret-color: #0F1F29;
+}
+
+:root[data-theme="light"] .u403-in:-webkit-autofill,
+:root[data-theme="light"] .u403-in:-webkit-autofill:hover,
+:root[data-theme="light"] .u403-in:-webkit-autofill:focus,
+:root[data-theme="light"] .u403-in:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #FCFBF8 inset !important;
+  box-shadow: 0 0 0 1000px #FCFBF8 inset !important;
+  -webkit-text-fill-color: #0F1F29 !important;
+  caret-color: #0F1F29;
+}
+
+:root[data-theme="light"] .u403-lbl {
+  color: #788691;
+}
+
+:root[data-theme="light"] .u403-f:has(.u403-in:-webkit-autofill) .u403-lbl {
+  color: #4B5B66;
+}
+
+:root[data-theme="light"] .u403-f.is-f .u403-lbl {
+  color: #B87A14;
+}
+
+:root[data-theme="light"] .u403-f.is-err .u403-lbl {
+  color: #D13452;
+}
+
+:root[data-theme="light"] .u403-eye {
+  color: #788691;
+}
+
+:root[data-theme="light"] .u403-eye:hover {
+  color: #0F1F29;
+  background: rgba(15, 31, 41, 0.06);
+}
+
+:root[data-theme="light"] .u403-msg {
+  color: #D13452;
+}
+
+:root[data-theme="light"] .u403-go {
+  background: #0F1F29;
+  color: #FCFBF8;
+  box-shadow: 0 10px 24px -10px rgba(15, 31, 41, 0.35);
+}
+
+:root[data-theme="light"] .u403-go:hover:not(:disabled):not(.is-busy):not(.is-ok) {
+  background: #1B3140;
+  box-shadow: 0 14px 28px -10px rgba(15, 31, 41, 0.42);
+}
+
+:root[data-theme="light"] .u403-go.is-sleep {
+  background: #EAE5DC;
+  color: #788691;
+  box-shadow: inset 0 0 0 1px rgba(15, 31, 41, 0.10);
+}
+
+:root[data-theme="light"] .u403-go.is-sleep:hover {
+  background: #DFD8CC;
+  box-shadow: inset 0 0 0 1px rgba(15, 31, 41, 0.16);
+}
+
+:root[data-theme="light"] .u403-go.is-awake:not(.is-busy):not(.is-ok) {
+  box-shadow:
+    0 12px 26px -8px rgba(15, 31, 41, 0.35),
+    0 0 0 3px rgba(184, 122, 20, 0.20);
+}
+
+:root[data-theme="light"] .u403-go.is-ok {
+  background: #0E8A5F;
+  color: #FFFFFF;
+}
+
+:root[data-theme="light"] .u403-spin {
+  border: 2.5px solid rgba(252, 251, 248, 0.28);
+  border-top-color: #FCFBF8;
+}
+
+:root[data-theme="light"] .u403-ok-ic path {
+  stroke: #FFFFFF;
+}
+
+:root[data-theme="light"] .u404-st {
+  background: #EAE5DC;
+  border-color: rgba(15, 31, 41, 0.10);
+}
+
+:root[data-theme="light"] .u404-st-cap {
+  color: #4B5B66;
+}
+
+:root[data-theme="light"] .u404-st[data-lv='0'] .u404-st-lv { color: #788691; }
+:root[data-theme="light"] .u404-st[data-lv='1'] .u404-st-lv { color: #D13452; }
+:root[data-theme="light"] .u404-st[data-lv='2'] .u404-st-lv { color: #C2410C; }
+:root[data-theme="light"] .u404-st[data-lv='3'] .u404-st-lv { color: #0E8A5F; }
+:root[data-theme="light"] .u404-st[data-lv='4'] .u404-st-lv { color: #047857; }
+
+:root[data-theme="light"] .u404-bar {
+  background: rgba(15, 31, 41, 0.12);
+}
+
+:root[data-theme="light"] .u404-rule {
+  color: #4B5B66;
+}
+
+:root[data-theme="light"] .u404-rule.is-met {
+  color: #0F1F29;
+}
+
+:root[data-theme="light"] .u404-rchk {
+  border-color: rgba(15, 31, 41, 0.24);
+  background: #FCFBF8;
+}
+
+:root[data-theme="light"] .u404-rule.is-met .u404-rchk {
+  background: #0E8A5F;
+  border-color: #0E8A5F;
+}
+
+:root[data-theme="light"] .u404-rchk path {
+  stroke: #FFFFFF;
+}

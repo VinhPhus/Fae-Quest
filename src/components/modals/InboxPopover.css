@@ -460,3 +460,81 @@
     transition: none !important;
   }
 }
+
+/* ============================================================================
+   Ivory Sanctuary (Light Mode) Overrides — #074 Inbox Popover
+   ============================================================================ */
+:root[data-theme="light"] .u074-bell {
+  background: #FCFBF8;
+  border-color: rgba(15, 31, 41, 0.10);
+  color: #4B5B66;
+}
+
+:root[data-theme="light"] .u074-bell:hover,
+:root[data-theme="light"] .u074-bell.is-open {
+  background: #EAE5DC;
+  border-color: rgba(15, 31, 41, 0.22);
+  color: #0F1F29;
+}
+
+:root[data-theme="light"] .u074-badge {
+  border-color: #F4F1EA;
+}
+
+:root[data-theme="light"] .u074-pan {
+  background: rgba(252, 251, 248, 0.97);
+  box-shadow:
+    0 0 0 1px rgba(15, 31, 41, 0.10),
+    0 26px 50px -20px rgba(15, 31, 41, 0.24);
+  color: #0F1F29;
+}
+
+:root[data-theme="light"] .u074-pan::before {
+  background: rgba(252, 251, 248, 0.98);
+  border-left-color: rgba(15, 31, 41, 0.10);
+  border-top-color: rgba(15, 31, 41, 0.10);
+}
+
+:root[data-theme="light"] .u074-tab {
+  background: #EAE5DC;
+  border-color: rgba(15, 31, 41, 0.08);
+  color: #4B5B66;
+}
+
+:root[data-theme="light"] .u074-tab:hover {
+  color: #0F1F29;
+  border-color: rgba(15, 31, 41, 0.18);
+}
+
+:root[data-theme="light"] .u074-tab[aria-selected='true'] {
+  background: #0F1F29;
+  border-color: #0F1F29;
+  color: #FCFBF8;
+  box-shadow: 0 4px 12px rgba(15, 31, 41, 0.18);
+}
+
+:root[data-theme="light"] .u074-all {
+  background: rgba(15, 31, 41, 0.05);
+  border-color: rgba(15, 31, 41, 0.10);
+  color: #0F1F29;
+}
+
+:root[data-theme="light"] .u074-all:hover:not(:disabled) {
+  background: rgba(14, 138, 95, 0.12);
+  border-color: rgba(14, 138, 95, 0.36);
+  color: #0E8A5F;
+}
+
+:root[data-theme="light"] .u074-scroll {
+  scrollbar-color: rgba(15, 31, 41, 0.20) rgba(0, 0, 0, 0);
+}
+
+:root[data-theme="light"] .u074-scroll::-webkit-scrollbar-thumb {
+  background: rgba(15, 31, 41, 0.20);
+}
+
+:root[data-theme="light"] .u074-av-sub {
+  background: #FCFBF8;
+  border-color: rgba(15, 31, 41, 0.18);
+  box-shadow: 0 2px 6px rgba(15, 31, 41, 0.16);
+}

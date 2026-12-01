@@ -132,15 +132,15 @@ export const WheelDatePicker: React.FC<WheelDatePickerProps> = ({ value, onChang
           playSound('ui_click');
           setIsOpen(!isOpen);
         }}
-        className={`px-3.5 py-2 rounded-xl bg-[#11212D] border transition-all flex items-center gap-2 cursor-pointer shadow-sm ${
-          isOpen ? 'border-cyan-400 text-white' : 'border-[#253745] hover:border-[#4A5C6A] text-[#CCD0CF]'
+        className={`px-3.5 py-2 rounded-xl bg-fq-surface border transition-all flex items-center gap-2 cursor-pointer shadow-sm ${
+          isOpen ? 'border-cyan-600 dark:border-cyan-400 text-fq-ink' : 'border-fq-line hover:border-fq-line-2 text-fq-ink'
         }`}
       >
-        <Calendar className="w-4 h-4 text-cyan-400 shrink-0" />
+        <Calendar className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
         <span className="text-xs sm:text-sm font-bold tracking-wide">{formattedDisplay}</span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-[#9BA8AB] transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-cyan-400' : ''
+          className={`w-3.5 h-3.5 text-fq-ink-2 transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-cyan-600 dark:text-cyan-400' : ''
           }`}
         />
       </button>
@@ -153,12 +153,12 @@ export const WheelDatePicker: React.FC<WheelDatePickerProps> = ({ value, onChang
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.95 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="absolute top-full left-0 mt-2 z-50 w-72 sm:w-80 bg-[#06141B] border border-[#253745] rounded-2xl p-3.5 shadow-[0_16px_40px_rgba(0,0,0,0.9)]"
+            className="absolute top-full left-0 mt-2 z-50 w-72 sm:w-80 bg-fq-surface border border-fq-line-2 rounded-2xl p-3.5 shadow-[0_16px_40px_var(--fq-shadow)]"
           >
             {/* Header: Action quick buttons */}
-            <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-[#253745]">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#9BA8AB] flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-cyan-400" />
+            <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-fq-line">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-fq-ink-2 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                 <span>Chọn Ngày Ghi</span>
               </span>
 
@@ -166,7 +166,7 @@ export const WheelDatePicker: React.FC<WheelDatePickerProps> = ({ value, onChang
                 <button
                   type="button"
                   onClick={handleSetToday}
-                  className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#11212D] text-cyan-400 hover:bg-[#253745] border border-[#253745] transition-all cursor-pointer flex items-center gap-1"
+                  className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-fq-surface-2 text-cyan-700 dark:text-cyan-400 hover:bg-fq-surface-3 border border-fq-line transition-all cursor-pointer flex items-center gap-1"
                 >
                   <Sparkles className="w-3 h-3" />
                   <span>Hôm nay</span>
@@ -178,19 +178,19 @@ export const WheelDatePicker: React.FC<WheelDatePickerProps> = ({ value, onChang
                     playSound('ui_click');
                     setIsOpen(false);
                   }}
-                  className="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-[#CCD0CF] text-[#06141B] hover:bg-white transition-all cursor-pointer flex items-center gap-1 shadow-sm"
+                  className="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-[#0F1F29] text-[#FCFBF8] hover:bg-[#1E3342] dark:bg-[#CCD0CF] dark:text-[#06141B] dark:hover:bg-white transition-all cursor-pointer flex items-center gap-1 shadow-sm"
                 >
-                  <Check className="w-3 h-3 text-[#06141B]" />
+                  <Check className="w-3 h-3" />
                   <span>Xong</span>
                 </button>
               </div>
             </div>
 
             {/* iOS Drum Wheel Container */}
-            <div className="relative h-36 bg-[#11212D]/60 rounded-xl border border-[#253745] overflow-hidden flex items-center">
+            <div className="relative h-36 bg-fq-surface-2/80 rounded-xl border border-fq-line overflow-hidden flex items-center">
               {/* Highlight bar in the center */}
               <div
-                className="absolute inset-x-1.5 top-1/2 -translate-y-1/2 rounded-lg bg-[#253745]/70 border-y border-[#4A5C6A] pointer-events-none"
+                className="absolute inset-x-1.5 top-1/2 -translate-y-1/2 rounded-lg bg-fq-surface-3/80 border-y border-fq-line-2 pointer-events-none"
                 style={{ height: `${ITEM_HEIGHT}px` }}
               />
 
@@ -221,8 +221,8 @@ export const WheelDatePicker: React.FC<WheelDatePickerProps> = ({ value, onChang
                       style={{ height: `${ITEM_HEIGHT}px` }}
                       className={`flex items-center justify-center snap-center cursor-pointer select-none transition-all duration-150 ${
                         isSelected
-                          ? 'text-white font-extrabold text-sm scale-110 opacity-100 drop-shadow'
-                          : 'text-[#9BA8AB] font-medium text-xs opacity-40 hover:opacity-80'
+                          ? 'text-fq-ink font-extrabold text-sm scale-110 opacity-100 drop-shadow-sm'
+                          : 'text-fq-ink-2 font-medium text-xs opacity-45 hover:opacity-80'
                       }`}
                     >
                       Ngày {String(d).padStart(2, '0')}
@@ -233,7 +233,7 @@ export const WheelDatePicker: React.FC<WheelDatePickerProps> = ({ value, onChang
               </div>
 
               {/* Dải phân cách dọc */}
-              <div className="w-[1px] h-20 bg-[#253745]" />
+              <div className="w-[1px] h-20 bg-fq-line" />
 
               {/* CỘT 2: THÁNG */}
               <div
@@ -262,8 +262,8 @@ export const WheelDatePicker: React.FC<WheelDatePickerProps> = ({ value, onChang
                       style={{ height: `${ITEM_HEIGHT}px` }}
                       className={`flex items-center justify-center snap-center cursor-pointer select-none transition-all duration-150 ${
                         isSelected
-                          ? 'text-white font-extrabold text-sm scale-110 opacity-100 drop-shadow'
-                          : 'text-[#9BA8AB] font-medium text-xs opacity-40 hover:opacity-80'
+                          ? 'text-fq-ink font-extrabold text-sm scale-110 opacity-100 drop-shadow-sm'
+                          : 'text-fq-ink-2 font-medium text-xs opacity-45 hover:opacity-80'
                       }`}
                     >
                       Thg {String(m).padStart(2, '0')}
@@ -274,7 +274,7 @@ export const WheelDatePicker: React.FC<WheelDatePickerProps> = ({ value, onChang
               </div>
 
               {/* Dải phân cách dọc */}
-              <div className="w-[1px] h-20 bg-[#253745]" />
+              <div className="w-[1px] h-20 bg-fq-line" />
 
               {/* CỘT 3: NĂM */}
               <div
@@ -303,8 +303,8 @@ export const WheelDatePicker: React.FC<WheelDatePickerProps> = ({ value, onChang
                       style={{ height: `${ITEM_HEIGHT}px` }}
                       className={`flex items-center justify-center snap-center cursor-pointer select-none transition-all duration-150 ${
                         isSelected
-                          ? 'text-white font-extrabold text-sm scale-110 opacity-100 drop-shadow'
-                          : 'text-[#9BA8AB] font-medium text-xs opacity-40 hover:opacity-80'
+                          ? 'text-fq-ink font-extrabold text-sm scale-110 opacity-100 drop-shadow-sm'
+                          : 'text-fq-ink-2 font-medium text-xs opacity-45 hover:opacity-80'
                       }`}
                     >
                       {y}

@@ -285,3 +285,25 @@
     animation: none;
   }
 }
+
+/* ============================================================================
+   Ivory Sanctuary (Light Mode) Overrides — Ngoại vi Modal #052 (Giữ mặt thẻ kim loại tối)
+   ============================================================================ */
+:root[data-theme="light"] .u052-btn {
+  background: #EAE5DC;
+  border-color: rgba(15, 31, 41, 0.12);
+  color: #4B5B66;
+}
+
+:root[data-theme="light"] .u052-btn:hover {
+  background: #DFD8CC;
+  border-color: rgba(15, 31, 41, 0.24);
+  color: #0F1F29;
+}
+
+:root[data-theme="light"] .u052-btn[aria-pressed='true'] {
+  background: rgba(184, 122, 20, 0.14);
+  border-color: rgba(184, 122, 20, 0.55);
+  color: #9A640A;
+  box-shadow: 0 0 12px -4px rgba(184, 122, 20, 0.35);
+}

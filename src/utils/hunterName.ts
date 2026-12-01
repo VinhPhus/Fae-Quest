@@ -1,6 +1,8 @@
+import { INPUT_LIMITS } from '../constants/inputLimits';
+
 export const DEFAULT_HUNTER_NAME = 'Thợ Săn Fae';
 export const MIN_HUNTER_NAME_LENGTH = 2;
-export const MAX_HUNTER_NAME_LENGTH = 20;
+export const MAX_HUNTER_NAME_LENGTH = INPUT_LIMITS.AUTH_NAME;
 
 export function collapseHunterNameSpaces(raw?: string | null): string {
   return String(raw ?? '').replace(/\s+/g, ' ').trim();
@@ -31,7 +33,7 @@ export function validateHunterName(raw: string): {
 
 /**
  * Chuẩn hóa tên tài khoản hiện có từ DB/Store.
- * Nếu rỗng, dưới 2 ký tự hoặc vượt quá 20 ký tự -> tự động đưa về tên mặc định "Thợ Săn Fae".
+ * Nếu rỗng, dưới 2 ký tự hoặc vượt quá 24 ký tự -> tự động đưa về tên mặc định "Thợ Săn Fae".
  */
 export function normalizeStoredHunterName(raw?: string | null): {
   name: string;

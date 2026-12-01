@@ -39,12 +39,12 @@ export const FocusFloatingBar: React.FC = () => {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 28, scale: 0.94 }}
           transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed bottom-[138px] right-3 left-3 md:left-auto md:bottom-6 md:right-6 z-50 sm:max-w-md w-auto bg-[#11212D]/95 backdrop-blur-md rounded-[24px] border border-[#4A5C6A] shadow-[0_12px_40px_rgba(0,0,0,0.6)] p-3 sm:p-3.5 overflow-hidden group select-none"
+          className="fixed bottom-[138px] right-3 left-3 md:left-auto md:bottom-6 md:right-6 z-50 sm:max-w-md w-auto bg-fq-surface/95 backdrop-blur-md rounded-[24px] border border-fq-line-2 shadow-[0_12px_40px_var(--fq-shadow)] p-3 sm:p-3.5 overflow-hidden group select-none"
         >
           {/* Subtle timer progress bar at top edge */}
-          <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#253745]">
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-fq-surface-2">
             <div
-              className="h-full bg-gradient-to-r from-[#9BA8AB] to-[#CCD0CF] transition-all duration-1000"
+              className="h-full bg-gradient-to-r from-fq-ink-2 to-fq-gold transition-all duration-1000"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -56,24 +56,24 @@ export const FocusFloatingBar: React.FC = () => {
               className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 cursor-pointer"
               title="Bấm để mở chi tiết & chỉnh âm nền"
             >
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[#06141B] border border-[#253745] group-hover:border-[#4A5C6A] flex items-center justify-center text-[#CCD0CF] shadow-inner shrink-0 relative transition">
-                <Timer className={`w-4 h-4 sm:w-5 sm:h-5 text-[#CCD0CF] ${isFocusRunning ? 'animate-pulse' : ''}`} />
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-fq-page border border-fq-line group-hover:border-fq-line-2 flex items-center justify-center text-fq-ink shadow-inner shrink-0 relative transition">
+                <Timer className={`w-4 h-4 sm:w-5 sm:h-5 text-fq-ink ${isFocusRunning ? 'animate-pulse' : ''}`} />
                 {isFocusRunning && (
-                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 border border-[#06141B] animate-ping" />
+                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-fq-mint border border-fq-surface animate-ping" />
                 )}
               </div>
 
               <div className="space-y-0.5 min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#9BA8AB] flex items-center gap-0.5">
-                    <Zap className="w-2.5 h-2.5 fill-[#CCD0CF] text-[#CCD0CF]" />
+                  <span className="text-[10px] font-black uppercase tracking-wider text-fq-ink-2 flex items-center gap-0.5">
+                    <Zap className="w-2.5 h-2.5 fill-fq-gold text-fq-gold" />
                     <span>Focus</span>
                   </span>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#253745] text-[#CCD0CF] font-bold">
+                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-fq-surface-2 text-fq-ink font-bold border border-fq-line">
                     {focusTargetMinutes}p
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm font-semibold text-[#CCD0CF] truncate group-hover:text-white transition leading-tight">
+                <p className="text-xs sm:text-sm font-semibold text-fq-ink truncate transition leading-tight">
                   {task?.title ?? focusSession.questTitle}
                 </p>
               </div>
@@ -85,7 +85,7 @@ export const FocusFloatingBar: React.FC = () => {
               className="px-1.5 text-center shrink-0 cursor-pointer"
               title="Bấm để xem chi tiết thời gian"
             >
-              <span className="text-lg sm:text-xl font-bold font-mono tracking-wider text-[#CCD0CF]">
+              <span className="text-lg sm:text-xl font-bold font-mono tracking-wider text-fq-ink">
                 {formattedTime}
               </span>
             </div>
@@ -100,7 +100,7 @@ export const FocusFloatingBar: React.FC = () => {
                   else toggleFocusRunning();
                 }}
                 disabled={isFocusCompleting}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#CCD0CF] hover:bg-white active:scale-95 text-[#06141B] flex items-center justify-center font-bold shadow-[0_2px_10px_rgba(204,208,207,0.2)] transition cursor-pointer"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B] active:scale-95 flex items-center justify-center font-bold shadow-[0_2px_10px_var(--fq-shadow)] transition cursor-pointer"
                 title={isFocusCompleting ? 'Đang nghiệm thu' : pending ? 'Thử nghiệm thu lại' : isFocusRunning ? 'Tạm dừng đếm giờ' : 'Tiếp tục đếm giờ'}
               >
                 {isFocusCompleting ? (
@@ -108,9 +108,9 @@ export const FocusFloatingBar: React.FC = () => {
                 ) : pending ? (
                   <RotateCcw className="w-3.5 h-3.5" />
                 ) : isFocusRunning ? (
-                  <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[#06141B]" />
+                  <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" />
                 ) : (
-                  <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[#06141B] ml-0.5" />
+                  <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current ml-0.5" />
                 )}
               </button>
 
@@ -118,7 +118,7 @@ export const FocusFloatingBar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setFocusModalOpen(true)}
-                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#06141B] hover:bg-[#253745] border border-[#253745] hover:border-[#4A5C6A] text-[#9BA8AB] hover:text-[#CCD0CF] flex items-center justify-center transition active:scale-95 cursor-pointer"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-fq-page hover:bg-fq-surface-2 border border-fq-line hover:border-fq-line-2 text-fq-ink-2 hover:text-fq-ink flex items-center justify-center transition active:scale-95 cursor-pointer"
                 title="Mở rộng chi tiết & cài đặt âm thanh"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
@@ -129,7 +129,7 @@ export const FocusFloatingBar: React.FC = () => {
                 type="button"
                 onClick={cancelFocus}
                 disabled={isFocusCompleting}
-                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#06141B] hover:bg-rose-950/70 border border-[#253745] hover:border-rose-500/50 text-[#9BA8AB] hover:text-rose-300 flex items-center justify-center transition active:scale-95 cursor-pointer"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-fq-page hover:bg-rose-500/15 border border-fq-line hover:border-rose-500/50 text-fq-ink-2 hover:text-fq-danger flex items-center justify-center transition active:scale-95 cursor-pointer"
                 title="Hủy phiên tập trung"
               >
                 <X className="w-3.5 h-3.5" />

@@ -54,7 +54,7 @@ export const NavigationTabs: React.FC = () => {
   ];
 
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-opal/30">
+    <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-fq-line">
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         return (
@@ -63,8 +63,8 @@ export const NavigationTabs: React.FC = () => {
             onClick={() => setActiveTab(tab.id)}
             className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 transition whitespace-nowrap ${
               isActive
-                ? 'bg-gradient-to-r from-fae to-bargain text-parchment shadow-md border border-fae/50 scale-[1.02]'
-                : 'bg-thorn-dark/70 text-parchment/70 hover:text-parchment hover:bg-thorn-dark border border-opal/20'
+                ? 'bg-fq-surface-3 text-fq-ink shadow-md border border-fq-gold/50 scale-[1.02]'
+                : 'bg-fq-surface text-fq-ink-2 hover:text-fq-ink hover:bg-fq-surface-2 border border-fq-line'
             }`}
           >
             {tab.icon}
@@ -72,7 +72,7 @@ export const NavigationTabs: React.FC = () => {
             {tab.badge !== undefined && tab.badge > 0 && (
               <span
                 className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
-                  isActive ? 'bg-thorn-dark text-fae' : 'bg-fae/30 text-fae-light'
+                  isActive ? 'bg-fq-gold text-white dark:text-[#06141B]' : 'bg-fq-gold/20 text-fq-gold'
                 }`}
               >
                 {tab.badge}

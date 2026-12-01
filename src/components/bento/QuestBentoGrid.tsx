@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useFaeQuestStore } from '../../store/useFaeQuestStore';
 import { CATEGORIES, DIFFICULTIES } from '../../constants/categories';
 import { CoinIcon } from '../ui/CoinIcon';
@@ -21,7 +21,16 @@ import {
   Loader2,
   Pencil,
   ChevronRight,
-  Filter,
+  SlidersHorizontal,
+  X,
+  RotateCcw,
+  BookOpen,
+  Briefcase,
+  Dumbbell,
+  Heart,
+  Palette,
+  Flame,
+  Zap,
 } from 'lucide-react';
 
 interface ColumnDef {
@@ -61,6 +70,21 @@ const SHORT_DIFFICULTY_LABELS: Record<TaskDifficulty, string> = {
   medium: 'Vừa',
   hard: 'Khó',
   boss: 'Trùm',
+};
+
+const CATEGORY_ICONS: Record<TaskCategory, React.ReactNode> = {
+  'hoc-tap': <BookOpen className="w-3.5 h-3.5 shrink-0" />,
+  'cong-viec': <Briefcase className="w-3.5 h-3.5 shrink-0" />,
+  'the-luc': <Dumbbell className="w-3.5 h-3.5 shrink-0" />,
+  'ca-nhan': <Heart className="w-3.5 h-3.5 shrink-0" />,
+  'sang-tao': <Palette className="w-3.5 h-3.5 shrink-0" />,
+};
+
+const DIFFICULTY_DOT_COLORS: Record<TaskDifficulty, string> = {
+  easy: 'bg-emerald-500',
+  medium: 'bg-indigo-500',
+  hard: 'bg-orange-500',
+  boss: 'bg-rose-500',
 };
 
 const getEffectiveStatus = (task: Task): TaskStatus => {
@@ -110,7 +134,9 @@ export const QuestBentoGrid: React.FC = () => {
   } = useFaeQuestStore();
 
   const [difficultyFilter, setDifficultyFilter] = useState<string>('all');
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [mobileColumnTab, setMobileColumnTab] = useState<TaskStatus>('todo');
+  const filterAnchorRef = useRef<HTMLDivElement | null>(null);
 
   // Trạng thái hiệu ứng kéo-thả & hạ cánh
   const [dragState, setDragState] = useState<DragState | null>(null);
@@ -151,6 +177,66 @@ export const QuestBentoGrid: React.FC = () => {
   );
 
   const currentDayTasks = activeDayTab === 'today' ? todayTasks : tomorrowTasks;
+
+  // Đóng Popover bộ lọc khi bấm ra ngoài hoặc nhấn Escape
+  useEffect(() => {
+    if (!isFilterOpen) return;
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (filterAnchorRef.current && !filterAnchorRef.current.contains(e.target as Node)) {
+        setIsFilterOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFilterOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isFilterOpen]);
+
+  // Thống kê số lượng thực tế theo Nhóm & Độ khó (tương thích tìm kiếm hiện tại)
+  const filterStats = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    const catCounts: Record<TaskCategory, number> = {
+      'hoc-tap': 0,
+      'cong-viec': 0,
+      'the-luc': 0,
+      'ca-nhan': 0,
+      'sang-tao': 0,
+    };
+    const diffCounts: Record<TaskDifficulty, number> = {
+      easy: 0,
+      medium: 0,
+      hard: 0,
+      boss: 0,
+    };
+    for (const task of currentDayTasks) {
+      if (q && !task.title.toLowerCase().includes(q)) continue;
+      if (difficultyFilter === 'all' || task.difficulty === difficultyFilter) {
+        if (task.category in catCounts) catCounts[task.category] += 1;
+      }
+      if (activeCategoryFilter === 'all' || task.category === activeCategoryFilter) {
+        if (task.difficulty in diffCounts) diffCounts[task.difficulty] += 1;
+      }
+    }
+    const topCategory = (Object.keys(catCounts) as TaskCategory[])
+      .map((id) => ({ id, count: catCounts[id] }))
+      .sort((a, b) => b.count - a.count)[0];
+    return { catCounts, diffCounts, topCategory };
+  }, [currentDayTasks, searchQuery, activeCategoryFilter, difficultyFilter]);
+
+  const activeFilterCount =
+    (activeCategoryFilter !== 'all' ? 1 : 0) + (difficultyFilter !== 'all' ? 1 : 0);
+
+  const resetAllFilters = () => {
+    setCategoryFilter('all');
+    setDifficultyFilter('all');
+  };
 
   // Áp dụng tìm kiếm + lọc Danh mục + lọc Độ khó đồng bộ trên cả 3 cột
   const filteredTasks = useMemo(() => {
@@ -411,19 +497,19 @@ export const QuestBentoGrid: React.FC = () => {
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center gap-1.5 flex-wrap">
               {isFocusingThis && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[10px] font-extrabold text-amber-300 animate-pulse">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/50 text-[10px] font-extrabold text-fq-gold animate-pulse">
                   <Timer className="w-2.5 h-2.5" />
                   <span>Đang Focus</span>
                 </span>
               )}
               {isTomorrow && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-950/70 border border-amber-500/40 text-[10px] font-bold text-amber-300">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 dark:bg-amber-950/70 border border-amber-500/40 text-[10px] font-bold text-fq-gold">
                   <Sunrise className="w-2.5 h-2.5" />
                   <span>Ngày mai</span>
                 </span>
               )}
               {task.isDailyRecurring && (
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#06141B] border border-white/10 text-[9px] font-bold text-[#9BA8AB]">
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-fq-surface-2 border border-fq-line text-[9px] font-bold text-fq-ink-2">
                   <Repeat className="w-2.5 h-2.5" />
                   <span>Hằng ngày</span>
                 </span>
@@ -431,8 +517,8 @@ export const QuestBentoGrid: React.FC = () => {
             </div>
 
             <h4
-              className={`text-sm font-bold leading-snug break-words ${
-                isDone ? 'line-through text-[#9BA8AB]/65' : 'text-[#F4F0E8]'
+              className={`text-sm font-bold leading-snug break-words [overflow-wrap:anywhere] ${
+                isDone ? 'line-through text-fq-ink-3' : 'text-fq-ink'
               }`}
             >
               {task.title}
@@ -447,7 +533,7 @@ export const QuestBentoGrid: React.FC = () => {
                 e.stopPropagation();
                 setEditingTask(task);
               }}
-              className="w-9 h-9 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-[#06141B]/80 hover:bg-white/10 border border-white/10 text-[#9BA8AB] hover:text-white flex items-center justify-center transition cursor-pointer"
+              className="w-9 h-9 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-fq-surface-2 hover:bg-fq-surface-3 border border-fq-line text-fq-ink-2 hover:text-fq-ink flex items-center justify-center transition cursor-pointer"
               title="Chỉnh sửa lệnh"
             >
               <Pencil className="w-3.5 h-3.5 lg:w-3 lg:h-3" />
@@ -458,7 +544,7 @@ export const QuestBentoGrid: React.FC = () => {
                 e.stopPropagation();
                 deleteTask(task.id);
               }}
-              className="w-9 h-9 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-[#06141B]/80 hover:bg-rose-950/70 border border-white/10 hover:border-rose-500/50 text-[#9BA8AB] hover:text-rose-300 flex items-center justify-center transition cursor-pointer"
+              className="w-9 h-9 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-fq-surface-2 hover:bg-rose-500/15 border border-fq-line hover:border-rose-500/50 text-fq-ink-2 hover:text-fq-danger flex items-center justify-center transition cursor-pointer"
               title="Xóa nhiệm vụ"
             >
               <Trash2 className="w-3.5 h-3.5 lg:w-3 lg:h-3" />
@@ -468,7 +554,7 @@ export const QuestBentoGrid: React.FC = () => {
 
         {/* Mô tả ngắn nếu có */}
         {task.description && (
-          <p className="text-xs text-[#9BA8AB]/80 line-clamp-1 mt-1">{task.description}</p>
+          <p className="text-xs text-fq-ink-2 line-clamp-1 break-words [overflow-wrap:anywhere] mt-1">{task.description}</p>
         )}
 
         {/* Dòng giữa: Tag Danh mục (5 màu Lục Giác) + Nhãn Độ khó + Thưởng EXP/Xu */}
@@ -481,29 +567,29 @@ export const QuestBentoGrid: React.FC = () => {
               {SHORT_DIFFICULTY_LABELS[task.difficulty] || 'Vừa'}
             </span>
             {Boolean(task.focusDuration) && !isDone && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#06141B] border border-white/10 text-amber-300/90 inline-flex items-center gap-0.5">
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-fq-surface-2 border border-fq-line text-fq-gold inline-flex items-center gap-0.5">
                 <Timer className="w-2.5 h-2.5" />
                 <span>{task.focusDuration}p</span>
               </span>
             )}
           </div>
 
-          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#06141B]/85 border border-white/10 text-[11px] font-extrabold shrink-0">
-            <span className={isDone ? 'text-emerald-400/80' : 'text-[#CCD0CF]'}>
+          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-fq-surface-2 border border-fq-line text-[11px] font-extrabold shrink-0">
+            <span className={isDone ? 'text-fq-mint' : 'text-fq-ink'}>
               +{task.lastAwardedExp ?? diff.exp} EXP
             </span>
-            <span className="text-[#9BA8AB] flex items-center gap-0.5 font-bold">
+            <span className="text-fq-ink-2 flex items-center gap-0.5 font-bold">
               <span>• +{task.lastAwardedCoins ?? diff.coins}</span>
               <CoinIcon size="xs" />
             </span>
           </div>
         </div>
 
-        {/* Dòng đáy: Thao tác 1 chạm / Nút Focus / Dấu tích xanh #10B981 */}
-        <div className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-white/10">
+        {/* Dòng đáy: Thao tác 1 chạm / Nút Focus / Dấu tích xanh */}
+        <div className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-fq-line">
           {isDone ? (
             <>
-              <span className="text-[11px] font-semibold text-emerald-300/75">
+              <span className="text-[11px] font-semibold text-fq-mint">
                 Đã hoàn tất rèn luyện
               </span>
               <em title="Đã nghiệm thu thành công">
@@ -511,7 +597,7 @@ export const QuestBentoGrid: React.FC = () => {
               </em>
             </>
           ) : isTomorrow ? (
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#06141B] border border-amber-500/30 text-[11px] font-bold text-amber-300/80 cursor-not-allowed">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-fq-surface-2 border border-amber-500/35 text-[11px] font-bold text-fq-gold cursor-not-allowed">
               <Sunrise className="w-3 h-3" />
               <span>Mở khóa vào ngày mai</span>
             </div>
@@ -523,7 +609,7 @@ export const QuestBentoGrid: React.FC = () => {
                   e.stopPropagation();
                   void moveTaskStatus(task.id, 'in_progress');
                 }}
-                className="min-h-[40px] lg:min-h-[34px] px-3.5 lg:px-3 py-1.5 lg:py-1 rounded-full bg-white/5 hover:bg-amber-500/15 border border-white/12 hover:border-amber-400/50 text-xs font-bold text-[#CCD0CF] hover:text-amber-300 inline-flex items-center gap-1 transition cursor-pointer active:scale-95"
+                className="min-h-[40px] lg:min-h-[34px] px-3.5 lg:px-3 py-1.5 lg:py-1 rounded-full bg-fq-surface-2 hover:bg-amber-500/15 border border-fq-line hover:border-amber-500/50 text-xs font-bold text-fq-ink hover:text-fq-gold inline-flex items-center gap-1 transition cursor-pointer active:scale-95"
               >
                 <span>Bắt đầu</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -535,10 +621,10 @@ export const QuestBentoGrid: React.FC = () => {
                   e.stopPropagation();
                   setActivePomodoroTaskId(task.id);
                 }}
-                className="min-h-[40px] lg:min-h-[34px] px-3.5 lg:px-3 py-1.5 lg:py-1 rounded-full bg-[#CCD0CF] hover:bg-white text-[#06141B] font-extrabold text-xs inline-flex items-center gap-1.5 shadow transition cursor-pointer active:scale-95"
+                className="min-h-[40px] lg:min-h-[34px] px-3.5 lg:px-3 py-1.5 lg:py-1 rounded-full bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B] font-extrabold text-xs inline-flex items-center gap-1.5 shadow transition cursor-pointer active:scale-95"
                 title={`Bắt đầu Focus (${task.focusDuration || 25} phút)`}
               >
-                <Play className="w-3 h-3 fill-[#06141B]" />
+                <Play className="w-3 h-3 fill-current" />
                 <span>Focus</span>
               </button>
             </>
@@ -555,8 +641,8 @@ export const QuestBentoGrid: React.FC = () => {
                 }}
                 className={`min-h-[40px] lg:min-h-[34px] px-3.5 lg:px-3 py-1.5 lg:py-1 rounded-full border font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 ${
                   isProcessing || isLocked
-                    ? 'opacity-50 bg-[#06141B] border-white/10 text-[#9BA8AB] cursor-not-allowed'
-                    : 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/45 text-emerald-300 shadow-sm'
+                    ? 'opacity-50 bg-fq-surface-2 border-fq-line text-fq-ink-2 cursor-not-allowed'
+                    : 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/45 text-fq-mint shadow-sm'
                 }`}
               >
                 {isProcessing ? (
@@ -576,7 +662,7 @@ export const QuestBentoGrid: React.FC = () => {
                 className={`min-h-[40px] lg:min-h-[34px] px-3.5 lg:px-3 py-1.5 lg:py-1 rounded-full font-extrabold text-xs inline-flex items-center gap-1.5 shadow transition cursor-pointer active:scale-95 ${
                   isFocusingThis
                     ? 'bg-amber-400 text-[#06141B]'
-                    : 'bg-[#CCD0CF] hover:bg-white text-[#06141B]'
+                    : 'bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B]'
                 }`}
                 title={`Mở đồng hồ Focus (${task.focusDuration || 25} phút)`}
               >
@@ -600,8 +686,8 @@ export const QuestBentoGrid: React.FC = () => {
 
     if (listWithoutDragged.length === 0 && !isDraggingHere) {
       return (
-        <div className="py-10 px-4 text-center rounded-xl border border-dashed border-white/10 bg-[#06141B]/40">
-          <p className="text-xs text-[#9BA8AB]/70 font-medium">{col.emptyText}</p>
+        <div className="py-10 px-4 text-center rounded-xl border border-dashed border-fq-line bg-fq-surface/40">
+          <p className="text-xs text-fq-ink-2 font-medium">{col.emptyText}</p>
         </div>
       );
     }
@@ -664,160 +750,379 @@ export const QuestBentoGrid: React.FC = () => {
 
   return (
     <div id="tour-task-grid" className="space-y-4">
-      {/* ================= 1. THANH CÔNG CỤ PHÍA TRÊN ================= */}
-      <div className="flex flex-col gap-2.5 sm:gap-3">
-        {/* Hàng trên: Tiêu đề + Chuyển ngày (Hôm nay / Ngày mai) */}
+      {/* ================= 1. THANH CÔNG CỤ GỌN & BỘ LỌC THÔNG MINH ================= */}
+      <div className="space-y-2">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#10222E] border border-white/10 flex items-center justify-center text-[#CCD0CF] shadow-md shrink-0">
+          {/* Tiêu đề + Bộ đếm + Chip đang lọc (chỉ hiện khi đang kích hoạt) */}
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-fq-surface-2 border border-fq-line flex items-center justify-center text-fq-ink shadow-md shrink-0">
               {activeDayTab === 'today' ? (
-                <Swords className="w-4 h-4 text-cyan-400" />
+                <Swords className="w-4 h-4 text-sky-600 dark:text-cyan-400" />
               ) : (
-                <Sunrise className="w-4 h-4 text-amber-400" />
+                <Sunrise className="w-4 h-4 text-fq-gold" />
               )}
             </div>
-            <div className="min-w-0">
-              <h3 className="font-rpg font-extrabold text-base sm:text-xl text-[#F4F0E8] tracking-wide flex items-center gap-2">
-                <span className="truncate">{activeDayTab === 'today' ? 'Bảng Lệnh Rèn Luyện' : 'Kế Hoạch Ngày Mai'}</span>
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#10222E] border border-white/10 text-[#CCD0CF] shrink-0">
-                  {activeDayTab === 'today'
-                    ? `${todayCompletedCount}/${todayTasks.length}`
-                    : `${tomorrowTasks.length} lệnh`}
-                </span>
-              </h3>
+            <h3 className="font-rpg font-extrabold text-base sm:text-xl text-fq-ink tracking-wide flex items-center gap-2 min-w-0">
+              <span className="truncate">
+                {activeDayTab === 'today' ? 'Bảng Lệnh Rèn Luyện' : 'Kế Hoạch Ngày Mai'}
+              </span>
+              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-fq-surface-2 border border-fq-line text-fq-ink shrink-0">
+                {activeDayTab === 'today'
+                  ? `${todayCompletedCount}/${todayTasks.length}`
+                  : `${tomorrowTasks.length} lệnh`}
+              </span>
+            </h3>
+
+            {/* Chip tóm tắt bộ lọc đang bật — chạm 1 lần để gỡ ngay */}
+            <AnimatePresence initial={false}>
+              {activeCategoryFilter !== 'all' && CATEGORIES[activeCategoryFilter as TaskCategory] && (
+                <motion.button
+                  key={`chip-cat-${activeCategoryFilter}`}
+                  type="button"
+                  initial={{ opacity: 0, scale: 0.85 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.85 }}
+                  transition={{ duration: 0.16 }}
+                  onClick={() => setCategoryFilter('all')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-bold cursor-pointer hover:brightness-95 transition ${
+                    CATEGORIES[activeCategoryFilter as TaskCategory].badgeBg
+                  }`}
+                  title="Bấm để bỏ lọc nhóm này"
+                >
+                  {CATEGORY_ICONS[activeCategoryFilter as TaskCategory]}
+                  <span>{CATEGORIES[activeCategoryFilter as TaskCategory].label}</span>
+                  <X className="w-3 h-3 opacity-80" />
+                </motion.button>
+              )}
+
+              {difficultyFilter !== 'all' && (
+                <motion.button
+                  key={`chip-diff-${difficultyFilter}`}
+                  type="button"
+                  initial={{ opacity: 0, scale: 0.85 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.85 }}
+                  transition={{ duration: 0.16 }}
+                  onClick={() => setDifficultyFilter('all')}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-fq-gold/15 border border-fq-gold/40 text-[11px] font-bold text-fq-gold cursor-pointer hover:bg-fq-gold/25 transition"
+                  title="Bấm để bỏ lọc độ khó"
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      DIFFICULTY_DOT_COLORS[difficultyFilter as TaskDifficulty] || 'bg-fq-gold'
+                    }`}
+                  />
+                  <span>
+                    {SHORT_DIFFICULTY_LABELS[difficultyFilter as TaskDifficulty] || difficultyFilter}
+                  </span>
+                  <X className="w-3 h-3 opacity-80" />
+                </motion.button>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Cụm điều khiển bên phải: Smart Filter Pill + Hôm nay / Ngày mai */}
+          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
+            {/* Nút mở Bộ Lọc Thông Minh (#SmartFilter) */}
+            <div ref={filterAnchorRef} className="relative shrink-0">
+              <button
+                type="button"
+                aria-expanded={isFilterOpen}
+                aria-haspopup="dialog"
+                onClick={() => setIsFilterOpen((prev) => !prev)}
+                className={`min-h-[36px] sm:min-h-[34px] px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                  isFilterOpen || activeFilterCount > 0
+                    ? 'bg-fq-surface text-fq-ink border-fq-gold/50 shadow-sm ring-1 ring-fq-gold/20'
+                    : 'bg-fq-surface-2 hover:bg-fq-surface-3 text-fq-ink-2 hover:text-fq-ink border-fq-line'
+                }`}
+                title="Mở bộ lọc Nhóm & Độ khó thông minh"
+              >
+                <SlidersHorizontal
+                  className={`w-3.5 h-3.5 ${
+                    activeFilterCount > 0 ? 'text-fq-gold' : 'text-fq-ink-2'
+                  }`}
+                />
+                <span>Lọc</span>
+                {activeFilterCount > 0 && (
+                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#0F1F29] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:text-[#06141B] text-[10px] font-black flex items-center justify-center">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+
+              {/* Smart Filter Popover */}
+              <AnimatePresence>
+                {isFilterOpen && (
+                  <motion.div
+                    role="dialog"
+                    aria-label="Bộ lọc nhiệm vụ thông minh"
+                    initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute left-0 sm:left-auto sm:right-0 top-[calc(100%+8px)] w-[min(92vw,376px)] rounded-2xl bg-fq-surface border border-fq-line-2 shadow-[0_18px_40px_var(--fq-shadow-strong)] p-3.5 sm:p-4 z-40 space-y-3.5"
+                  >
+                    {/* Header Popover */}
+                    <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-fq-line">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-extrabold text-fq-ink">
+                          Bộ lọc thông minh
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-fq-surface-2 text-fq-ink-2 border border-fq-line tabular-nums">
+                          {filteredTasks.length}/{currentDayTasks.length} lệnh
+                        </span>
+                      </div>
+
+                      {activeFilterCount > 0 ? (
+                        <button
+                          type="button"
+                          onClick={resetAllFilters}
+                          className="text-[11px] font-bold text-fq-danger hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Đặt lại</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setIsFilterOpen(false)}
+                          className="p-1 rounded-full text-fq-ink-3 hover:text-fq-ink hover:bg-fq-surface-2 transition cursor-pointer"
+                          aria-label="Đóng bộ lọc"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Gợi ý nhanh theo dữ liệu thực tế */}
+                    {currentDayTasks.length > 0 && (
+                      <div className="space-y-1.5">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-fq-ink-3 block">
+                          Gợi ý nhanh
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {filterStats.topCategory && filterStats.topCategory.count > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const topId = filterStats.topCategory.id;
+                                setCategoryFilter(activeCategoryFilter === topId ? 'all' : topId);
+                              }}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 transition cursor-pointer ${
+                                activeCategoryFilter === filterStats.topCategory.id
+                                  ? 'bg-[#0F1F29] text-[#FCFBF8] border-[#0F1F29] dark:bg-[#CCD0CF] dark:text-[#06141B] dark:border-[#CCD0CF]'
+                                  : 'bg-fq-surface-2 hover:bg-fq-surface-3 text-fq-ink border-fq-line'
+                              }`}
+                            >
+                              <Sparkles className="w-3 h-3 text-fq-gold" />
+                              <span>
+                                Trọng tâm: {CATEGORIES[filterStats.topCategory.id].label} (
+                                {filterStats.topCategory.count})
+                              </span>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDifficultyFilter(difficultyFilter === 'boss' ? 'all' : 'boss')
+                            }
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 transition cursor-pointer ${
+                              difficultyFilter === 'boss'
+                                ? 'bg-rose-600 text-white border-rose-600'
+                                : 'bg-fq-surface-2 hover:bg-fq-surface-3 text-fq-ink border-fq-line'
+                            }`}
+                          >
+                            <Flame className="w-3 h-3 text-rose-500 dark:text-rose-400" />
+                            <span>Săn Trùm ({filterStats.diffCounts.boss})</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDifficultyFilter(difficultyFilter === 'easy' ? 'all' : 'easy')
+                            }
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 transition cursor-pointer ${
+                              difficultyFilter === 'easy'
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : 'bg-fq-surface-2 hover:bg-fq-surface-3 text-fq-ink border-fq-line'
+                            }`}
+                          >
+                            <Zap className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                            <span>Nhanh gọn ({filterStats.diffCounts.easy})</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Nhóm Lệnh (Categories) */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-fq-ink-3">
+                          Nhóm Lệnh
+                        </span>
+                        {activeCategoryFilter !== 'all' && (
+                          <button
+                            type="button"
+                            onClick={() => setCategoryFilter('all')}
+                            className="text-[10px] font-bold text-fq-ink-2 hover:text-fq-ink cursor-pointer"
+                          >
+                            Tất cả
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {categoryEntries.map((cat) => {
+                          const selected = activeCategoryFilter === cat.id;
+                          const count = filterStats.catCounts[cat.id] || 0;
+                          return (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              onClick={() => setCategoryFilter(selected ? 'all' : cat.id)}
+                              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border inline-flex items-center gap-1.5 transition cursor-pointer ${
+                                selected
+                                  ? `${cat.badgeBg} ring-1 ring-current/25 shadow-sm`
+                                  : `bg-fq-page hover:bg-fq-surface-2 text-fq-ink border-fq-line ${
+                                      count === 0 ? 'opacity-50' : ''
+                                    }`
+                              }`}
+                            >
+                              {CATEGORY_ICONS[cat.id]}
+                              <span>{cat.label}</span>
+                              <span
+                                className={`text-[10px] tabular-nums px-1 rounded ${
+                                  selected ? 'bg-black/10 dark:bg-white/15' : 'text-fq-ink-3'
+                                }`}
+                              >
+                                {count}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Cấp Độ Khó (Difficulty Tiers) */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-fq-ink-3">
+                          Độ Khó
+                        </span>
+                        {difficultyFilter !== 'all' && (
+                          <button
+                            type="button"
+                            onClick={() => setDifficultyFilter('all')}
+                            className="text-[10px] font-bold text-fq-ink-2 hover:text-fq-ink cursor-pointer"
+                          >
+                            Mọi độ khó
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {(['easy', 'medium', 'hard', 'boss'] as TaskDifficulty[]).map((diffId) => {
+                          const active = difficultyFilter === diffId;
+                          const count = filterStats.diffCounts[diffId] || 0;
+                          return (
+                            <button
+                              key={diffId}
+                              type="button"
+                              onClick={() => setDifficultyFilter(active ? 'all' : diffId)}
+                              className={`px-2 py-1.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1 transition cursor-pointer ${
+                                active
+                                  ? 'bg-[#0F1F29] text-[#FCFBF8] border-[#0F1F29] dark:bg-[#CCD0CF] dark:text-[#06141B] dark:border-[#CCD0CF] shadow-sm'
+                                  : `bg-fq-page hover:bg-fq-surface-2 text-fq-ink border-fq-line ${
+                                      count === 0 ? 'opacity-50' : ''
+                                    }`
+                              }`}
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${DIFFICULTY_DOT_COLORS[diffId]}`}
+                              />
+                              <span>{SHORT_DIFFICULTY_LABELS[diffId]}</span>
+                              <span
+                                className={`text-[9.5px] tabular-nums ${
+                                  active ? 'opacity-80' : 'text-fq-ink-3'
+                                }`}
+                              >
+                                {count}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
-          </div>
 
-          {/* Chuyển Ngày: Hôm nay vs Ngày mai (trải đều dễ chạm trên Mobile) */}
-          <div className="grid grid-cols-2 sm:flex items-center p-1 rounded-full bg-[#06141B] border border-white/10 text-xs relative shadow-inner w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setActiveDayTab('today')}
-              className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 rounded-full font-bold transition-colors cursor-pointer relative z-10 flex items-center justify-center gap-1.5 ${
-                activeDayTab === 'today' ? 'text-[#F4F0E8]' : 'text-[#9BA8AB] hover:text-[#F4F0E8]'
-              }`}
-            >
-              {activeDayTab === 'today' && (
-                <motion.div
-                  layoutId="activeDayTabIndicator"
-                  className="absolute inset-0 rounded-full bg-[#162633] border border-white/15 shadow-sm z-[-1]"
-                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                />
-              )}
-              <span>Hôm nay</span>
-              {todayPendingCount > 0 && (
-                <span className="text-[10px] font-extrabold px-1.5 rounded-full bg-[#06141B] text-[#CCD0CF] border border-white/10">
-                  {todayPendingCount}
-                </span>
-              )}
-            </button>
+            {/* Chuyển Ngày: Hôm nay vs Ngày mai */}
+            <div className="grid grid-cols-2 sm:flex items-center p-1 rounded-full bg-fq-surface-2 border border-fq-line text-xs relative shadow-inner flex-1 sm:flex-initial">
+              <button
+                type="button"
+                onClick={() => setActiveDayTab('today')}
+                className={`min-h-[34px] sm:min-h-0 px-3 py-1 rounded-full font-bold transition-colors cursor-pointer relative z-10 flex items-center justify-center gap-1.5 ${
+                  activeDayTab === 'today' ? 'text-fq-ink' : 'text-fq-ink-2 hover:text-fq-ink'
+                }`}
+              >
+                {activeDayTab === 'today' && (
+                  <motion.div
+                    layoutId="activeDayTabIndicator"
+                    className="absolute inset-0 rounded-full bg-fq-surface border border-fq-line-2 shadow-sm z-[-1]"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  />
+                )}
+                <span>Hôm nay</span>
+                {todayPendingCount > 0 && (
+                  <span className="text-[10px] font-extrabold px-1.5 rounded-full bg-fq-page text-fq-ink border border-fq-line">
+                    {todayPendingCount}
+                  </span>
+                )}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveDayTab('tomorrow')}
-              className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 rounded-full font-bold transition-colors cursor-pointer relative z-10 flex items-center justify-center gap-1.5 ${
-                activeDayTab === 'tomorrow'
-                  ? 'text-[#F4F0E8]'
-                  : 'text-[#9BA8AB] hover:text-[#F4F0E8]'
-              }`}
-            >
-              {activeDayTab === 'tomorrow' && (
-                <motion.div
-                  layoutId="activeDayTabIndicator"
-                  className="absolute inset-0 rounded-full bg-[#162633] border border-white/15 shadow-sm z-[-1]"
-                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                />
-              )}
-              <span>Ngày mai</span>
-              {tomorrowPendingCount > 0 && (
-                <span className="text-[10px] font-extrabold px-1.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                  {tomorrowPendingCount}
-                </span>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Hàng lọc theo Danh mục & Độ khó hoạt động đồng thời trên cả 3 cột */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 sm:p-2.5 rounded-2xl bg-[#0B1922]/85 border border-white/10">
-          {/* Lọc theo Danh mục */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-            <Filter className="w-3.5 h-3.5 text-[#9BA8AB] shrink-0 ml-1" />
-            <button
-              type="button"
-              onClick={() => setCategoryFilter('all')}
-              className={`min-h-[32px] sm:min-h-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition shrink-0 cursor-pointer border ${
-                activeCategoryFilter === 'all'
-                  ? 'bg-[#162633] text-[#F4F0E8] border-white/20'
-                  : 'bg-transparent text-[#9BA8AB] hover:text-[#F4F0E8] border-transparent'
-              }`}
-            >
-              Tất cả nhóm
-            </button>
-            {categoryEntries.map((cat) => {
-              const selected = activeCategoryFilter === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setCategoryFilter(selected ? 'all' : cat.id)}
-                  className={`min-h-[32px] sm:min-h-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition shrink-0 cursor-pointer border ${
-                    selected
-                      ? cat.badgeBg
-                      : 'bg-transparent text-[#9BA8AB] hover:text-[#F4F0E8] border-white/5'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Lọc theo Độ khó */}
-          <div className="flex items-center gap-1 shrink-0 overflow-x-auto no-scrollbar border-t border-white/5 pt-1.5 sm:border-t-0 sm:pt-0">
-            {[
-              { id: 'all', label: 'Mọi độ khó' },
-              { id: 'easy', label: 'Dễ' },
-              { id: 'medium', label: 'Vừa' },
-              { id: 'hard', label: 'Khó' },
-              { id: 'boss', label: 'Trùm' },
-            ].map((item) => {
-              const active = difficultyFilter === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setDifficultyFilter(item.id)}
-                  className={`min-h-[32px] sm:min-h-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition shrink-0 cursor-pointer border ${
-                    active
-                      ? 'bg-[#162633] text-amber-300 border-amber-400/35'
-                      : 'bg-transparent text-[#9BA8AB] hover:text-[#F4F0E8] border-transparent'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
+              <button
+                type="button"
+                onClick={() => setActiveDayTab('tomorrow')}
+                className={`min-h-[34px] sm:min-h-0 px-3 py-1 rounded-full font-bold transition-colors cursor-pointer relative z-10 flex items-center justify-center gap-1.5 ${
+                  activeDayTab === 'tomorrow' ? 'text-fq-ink' : 'text-fq-ink-2 hover:text-fq-ink'
+                }`}
+              >
+                {activeDayTab === 'tomorrow' && (
+                  <motion.div
+                    layoutId="activeDayTabIndicator"
+                    className="absolute inset-0 rounded-full bg-fq-surface border border-fq-line-2 shadow-sm z-[-1]"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  />
+                )}
+                <span>Ngày mai</span>
+                {tomorrowPendingCount > 0 && (
+                  <span className="text-[10px] font-extrabold px-1.5 rounded-full bg-amber-500/20 text-fq-gold border border-amber-500/35">
+                    {tomorrowPendingCount}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
       {/* ================= 2. TRẠNG THÁI TRỐNG HOÀN TOÀN ================= */}
       {currentDayTasks.length === 0 ? (
-        <div className="rounded-[24px] p-8 sm:p-10 bg-[#0B1922]/85 border border-white/10 text-center space-y-3.5 shadow-xl">
-          <div className="w-14 h-14 rounded-2xl bg-[#10222E] border border-white/10 mx-auto flex items-center justify-center text-[#CCD0CF]">
+        <div className="rounded-[24px] p-8 sm:p-10 bg-fq-surface/90 border border-fq-line text-center space-y-3.5 shadow-xl">
+          <div className="w-14 h-14 rounded-2xl bg-fq-surface-2 border border-fq-line mx-auto flex items-center justify-center text-fq-ink">
             {activeDayTab === 'today' ? (
-              <Sparkles className="w-7 h-7 text-cyan-300" />
+              <Sparkles className="w-7 h-7 text-sky-600 dark:text-cyan-300" />
             ) : (
-              <Sunrise className="w-7 h-7 text-amber-300" />
+              <Sunrise className="w-7 h-7 text-fq-gold" />
             )}
           </div>
-          <h4 className="text-base font-extrabold text-[#F4F0E8]">
+          <h4 className="text-base font-extrabold text-fq-ink">
             {activeDayTab === 'today'
               ? 'Chưa có nhiệm vụ nào hôm nay'
               : 'Chưa có nhiệm vụ nào được lên lịch cho ngày mai'}
           </h4>
-          <p className="text-xs text-[#9BA8AB] max-w-sm mx-auto">
+          <p className="text-xs text-fq-ink-2 max-w-sm mx-auto">
             {activeDayTab === 'today'
               ? 'Hãy bắt đầu khắc lệnh nhiệm vụ mới để tích lũy EXP và thăng hạng Thợ Săn ngay hôm nay!'
               : 'Lên lịch trước các mục tiêu ngày mai để sẵn sàng bứt phá ngay khi thức dậy!'}
@@ -825,7 +1130,7 @@ export const QuestBentoGrid: React.FC = () => {
           <button
             type="button"
             onClick={() => setCreateQuestOpen(true)}
-            className="px-5 py-2.5 rounded-full bg-[#CCD0CF] hover:bg-white text-[#06141B] font-extrabold text-xs inline-flex items-center gap-1.5 shadow-lg active:scale-95 transition cursor-pointer"
+            className="px-5 py-2.5 rounded-full bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B] font-extrabold text-xs inline-flex items-center gap-1.5 shadow-lg active:scale-95 transition cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
             <span>{activeDayTab === 'today' ? 'Khắc Lệnh Đầu Tiên' : 'Lên Lịch Ngày Mai'}</span>
@@ -833,10 +1138,26 @@ export const QuestBentoGrid: React.FC = () => {
         </div>
       ) : (
         <>
+          {filteredTasks.length === 0 && (activeFilterCount > 0 || searchQuery.trim().length > 0) && (
+            <div className="rounded-2xl px-4 py-3 bg-fq-surface border border-fq-line flex flex-wrap items-center justify-between gap-2 shadow-sm">
+              <span className="text-xs font-semibold text-fq-ink-2">
+                Không có lệnh nào khớp với bộ lọc hoặc từ khóa tìm kiếm hiện tại.
+              </span>
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="px-3 py-1 rounded-full bg-fq-surface-2 hover:bg-fq-surface-3 border border-fq-line text-[11px] font-bold text-fq-ink inline-flex items-center gap-1 cursor-pointer transition"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Xóa bộ lọc</span>
+              </button>
+            </div>
+          )}
+
           {/* ================= 3A. GIAO DIỆN MOBILE / TABLET (< 1024px): TAB 3 CỘT ================= */}
           <div className="lg:hidden space-y-3">
             {/* Thanh Tab 3 Cột Gọn Gàng (Không cắt chữ trên màn hình hẹp) */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#0B1922]/90 border border-white/10">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-fq-surface-2 border border-fq-line">
               {KANBAN_COLUMNS.map((col) => {
                 const count = columnsMap[col.id].length;
                 const isSelected = mobileColumnTab === col.id;
@@ -847,14 +1168,14 @@ export const QuestBentoGrid: React.FC = () => {
                     onClick={() => setMobileColumnTab(col.id)}
                     className={`min-h-[44px] px-1.5 sm:px-2.5 py-1.5 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 text-xs font-bold transition relative cursor-pointer ${
                       isSelected
-                        ? 'text-[#F4F0E8]'
-                        : 'text-[#9BA8AB] hover:text-[#F4F0E8]'
+                        ? 'text-fq-ink'
+                        : 'text-fq-ink-2 hover:text-fq-ink'
                     }`}
                   >
                     {isSelected && (
                       <motion.div
                         layoutId="mobileKanbanColumnPill"
-                        className="absolute inset-0 rounded-xl bg-[#162633] border border-white/15 shadow-sm z-0"
+                        className="absolute inset-0 rounded-xl bg-fq-surface border border-fq-line-2 shadow-sm z-0"
                         transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                       />
                     )}
@@ -901,7 +1222,7 @@ export const QuestBentoGrid: React.FC = () => {
                   className={`u255-col flex flex-col p-3.5 ${isOver ? 'is-over' : ''}`}
                 >
                   {/* Đầu cột: Chấm màu + Tên cột + Số đếm bật nảy */}
-                  <div className="u255-ch pb-3 mb-3 border-b border-white/10 shrink-0">
+                  <div className="u255-ch pb-3 mb-3 border-b border-fq-line shrink-0">
                     <div className="flex items-center gap-2 min-w-0">
                       <span
                         className="w-2.5 h-2.5 rounded-full shrink-0 shadow"
@@ -910,13 +1231,13 @@ export const QuestBentoGrid: React.FC = () => {
                           boxShadow: `0 0 8px ${col.dotColor}88`,
                         }}
                       />
-                      <span className="font-bold text-sm text-[#F4F0E8] truncate">{col.title}</span>
+                      <span className="font-bold text-sm text-fq-ink truncate">{col.title}</span>
                     </div>
                     <b className={poppingCols[col.id] ? 'is-pop' : ''}>{count}</b>
                   </div>
 
                   {/* Khu vực thẻ cuộn độc lập mượt mà */}
-                  <div className="max-h-[calc(100vh-300px)] min-h-[340px] overflow-y-auto pr-1 space-y-2.5 overscroll-contain [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-white/10 hover:[&::-webkit-scrollbar-thumb]:bg-white/25 [&::-webkit-scrollbar-thumb]:rounded-full">
+                  <div className="max-h-[calc(100vh-300px)] min-h-[340px] overflow-y-auto pr-1 space-y-2.5 overscroll-contain [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-fq-line hover:[&::-webkit-scrollbar-thumb]:bg-fq-line-2 [&::-webkit-scrollbar-thumb]:rounded-full">
                     {renderColumnList(col, true)}
                   </div>
                 </div>

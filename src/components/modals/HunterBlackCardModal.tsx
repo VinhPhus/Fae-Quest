@@ -18,6 +18,7 @@ import {
 import { useFaeQuestStore } from '../../store/useFaeQuestStore';
 import { toast } from '../../store/useToastStore';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useBackdropClose } from '../../hooks/useBackdropClose';
 import { RANK_TIERS, getRankIndexByExp } from '../../constants/ranks';
 import { resolveTitleObject } from '../../constants/systemQuests';
 import { DEFAULT_COVER_URL } from './ChangeCoverModal';
@@ -606,6 +607,7 @@ export const HunterBlackCardModal: React.FC<HunterBlackCardModalProps> = ({
   const [exportMode, setExportMode] = useState<ExportMode>('both');
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [downloadSuccess, setDownloadSuccess] = useState<boolean>(false);
+  const backdropProps = useBackdropClose(onClose);
 
   // Dữ liệu ảnh Base64 dành riêng cho khung kết xuất PNG 2D phẳng
   const [exportAssets, setExportAssets] = useState<{
@@ -641,15 +643,16 @@ export const HunterBlackCardModal: React.FC<HunterBlackCardModalProps> = ({
     moved: false,
   });
 
-  // Reset góc xoay sạch sẽ mỗi lần mở Modal
+  // Reset góc xoay & cache kết xuất ảnh sạch sẽ khi mở lại hoặc đổi tài khoản
   useEffect(() => {
+    setExportAssets({ avatar: '', cover: '', logo: '/assets/logo.png' });
+    setDownloadSuccess(false);
     if (isOpen) {
       setAngle(0);
       setSettledBackVisible(false);
       dragRef.current.currentAngle = 0;
-      setDownloadSuccess(false);
     }
-  }, [isOpen]);
+  }, [isOpen, hunterId, avatarUrl, coverUrl]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -1034,8 +1037,8 @@ export const HunterBlackCardModal: React.FC<HunterBlackCardModalProps> = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={onClose}
-              className="fixed inset-0 bg-[#06141B]/85 backdrop-blur-md"
+              {...backdropProps}
+              className="fixed inset-0 bg-black/50 dark:bg-[#06141B]/85 backdrop-blur-md"
             />
 
             {/* Khung Modal chính */}
@@ -1045,10 +1048,10 @@ export const HunterBlackCardModal: React.FC<HunterBlackCardModalProps> = ({
               exit={{ opacity: 0, scale: 0.94, y: 10 }}
               transition={{ type: 'spring', stiffness: 320, damping: 26 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative z-10 w-full max-w-lg rounded-[28px] bg-[#0D1821]/95 border border-white/10 shadow-[0_30px_70px_rgba(0,0,0,0.85)] p-4 sm:p-6 flex flex-col items-center gap-4 my-auto"
+              className="relative z-10 w-full max-w-lg rounded-[28px] bg-fq-surface/95 border border-fq-line shadow-[0_30px_70px_var(--fq-shadow)] p-4 sm:p-6 flex flex-col items-center gap-4 my-auto"
             >
               {/* Header */}
-              <div className="w-full flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="w-full flex items-center justify-between pb-3 border-b border-fq-line">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
                     className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
@@ -1061,10 +1064,10 @@ export const HunterBlackCardModal: React.FC<HunterBlackCardModalProps> = ({
                     <Sparkles className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-rpg font-extrabold text-base sm:text-lg text-[#F4F0E8] truncate">
+                    <h3 className="font-rpg font-extrabold text-base sm:text-lg text-fq-ink truncate">
                       Hắc Thẻ Thợ Săn
                     </h3>
-                    <p className="text-[11px] text-[#9BA8AB] truncate">
+                    <p className="text-[11px] text-fq-ink-2 truncate">
                       Chạm để lật mặt • Kéo ngang để xoay 3D
                     </p>
                   </div>
@@ -1074,7 +1077,7 @@ export const HunterBlackCardModal: React.FC<HunterBlackCardModalProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Đóng Hắc Thẻ"
-                  className="w-8 h-8 rounded-full bg-[#06141B] hover:bg-[#1B2F3E] border border-white/15 text-[#CCD0CF] hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
+                  className="w-8 h-8 rounded-full bg-fq-surface-2 hover:bg-fq-surface-3 border border-fq-line text-fq-ink-2 hover:text-fq-ink flex items-center justify-center transition cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1162,15 +1165,15 @@ export const HunterBlackCardModal: React.FC<HunterBlackCardModalProps> = ({
               </div>
 
               {/* Bộ chọn chế độ xuất + Hai nút Chia Sẻ / Tải Ảnh */}
-              <div className="w-full pt-3 border-t border-white/10 space-y-3">
-                <div className="flex items-center justify-center gap-1.5 p-1 rounded-full bg-[#06141B] border border-white/10 w-fit mx-auto">
+              <div className="w-full pt-3 border-t border-fq-line space-y-3">
+                <div className="flex items-center justify-center gap-1.5 p-1 rounded-full bg-fq-surface-2 border border-fq-line w-fit mx-auto">
                   <button
                     type="button"
                     onClick={() => setExportMode('both')}
                     className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
                       exportMode === 'both'
-                        ? 'bg-[#253745] text-white border border-white/15 shadow-sm'
-                        : 'text-[#9BA8AB] hover:text-white'
+                        ? 'bg-fq-surface text-fq-ink border border-fq-line-2 shadow-sm'
+                        : 'text-fq-ink-2 hover:text-fq-ink'
                     }`}
                   >
                     Xuất Cả 2 Mặt
@@ -1180,8 +1183,8 @@ export const HunterBlackCardModal: React.FC<HunterBlackCardModalProps> = ({
                     onClick={() => setExportMode('current')}
                     className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
                       exportMode === 'current'
-                        ? 'bg-[#253745] text-white border border-white/15 shadow-sm'
-                        : 'text-[#9BA8AB] hover:text-white'
+                        ? 'bg-fq-surface text-fq-ink border border-fq-line-2 shadow-sm'
+                        : 'text-fq-ink-2 hover:text-fq-ink'
                     }`}
                   >
                     Mặt Đang Xem
@@ -1193,12 +1196,12 @@ export const HunterBlackCardModal: React.FC<HunterBlackCardModalProps> = ({
                     type="button"
                     onClick={handleSharePng}
                     disabled={isExporting}
-                    className="h-10 px-4 rounded-2xl bg-[#11212D] hover:bg-[#1A2F40] border border-white/15 text-[#F4F0E8] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer disabled:opacity-60"
+                    className="h-10 px-4 rounded-2xl bg-fq-surface-2 hover:bg-fq-surface-3 border border-fq-line-2 text-fq-ink font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer disabled:opacity-60"
                   >
                     {isExporting ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                      <Share2 className="w-4 h-4 text-amber-300" />
+                      <Share2 className="w-4 h-4 text-fq-gold" />
                     )}
                     <span>Chia Sẻ Ngay</span>
                   </button>
@@ -1207,7 +1210,7 @@ export const HunterBlackCardModal: React.FC<HunterBlackCardModalProps> = ({
                     type="button"
                     onClick={handleDownloadPng}
                     disabled={isExporting}
-                    className="h-10 px-4 rounded-2xl bg-[#CCD0CF] hover:bg-white text-[#06141B] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(204,208,207,0.2)] transition active:scale-[0.98] cursor-pointer disabled:opacity-60"
+                    className="h-10 px-4 rounded-2xl bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_8px_20px_var(--fq-shadow)] transition active:scale-[0.98] cursor-pointer disabled:opacity-60"
                   >
                     {isExporting ? (
                       <Loader2 className="w-4 h-4 animate-spin" />

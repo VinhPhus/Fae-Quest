@@ -3,6 +3,9 @@ import { useFaeQuestStore } from '../../store/useFaeQuestStore';
 import { SeasonAnnouncement } from '../../types';
 import { uploadImageToCloudinary } from '../../utils/cloudinaryUpload';
 import { playSound } from '../../utils/soundEngine';
+import { INPUT_LIMITS } from '../../constants/inputLimits';
+import { useImeLimit } from '../../hooks/useImeLimit';
+import { CharCounter } from '../ui/CharCounter';
 import {
   Megaphone,
   Plus,
@@ -57,6 +60,19 @@ export const AdminAnnouncementsTab: React.FC = () => {
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [showUrlInput, setShowUrlInput] = useState<boolean>(false);
+
+  const customTagIme = useImeLimit({
+    maxLength: INPUT_LIMITS.PROFILE_CUSTOM_TITLE,
+    onChangeValue: (val) => setCustomTag(val),
+  });
+  const titleIme = useImeLimit({
+    maxLength: INPUT_LIMITS.ADMIN_SUBJECT,
+    onChangeValue: (val) => setTitle(val),
+  });
+  const contentIme = useImeLimit({
+    maxLength: INPUT_LIMITS.ADMIN_CONTENT,
+    onChangeValue: (val) => setContent(val),
+  });
 
   useEffect(() => {
     fetchSeasonAnnouncements();
@@ -120,12 +136,27 @@ export const AdminAnnouncementsTab: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !content.trim()) {
+    const cleanTitle = title.trim();
+    const cleanContent = content.trim();
+    const cleanTag = customTag.trim();
+    if (!cleanTitle || !cleanContent) {
       addToast('Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo!', 'error');
       return;
     }
+    if (cleanTitle.length > INPUT_LIMITS.ADMIN_SUBJECT) {
+      addToast(`Tiêu đề tối đa ${INPUT_LIMITS.ADMIN_SUBJECT} ký tự!`, 'error');
+      return;
+    }
+    if (cleanContent.length > INPUT_LIMITS.ADMIN_CONTENT) {
+      addToast(`Nội dung thông báo tối đa ${INPUT_LIMITS.ADMIN_CONTENT} ký tự!`, 'error');
+      return;
+    }
+    if (seasonTag === 'Khác' && cleanTag.length > INPUT_LIMITS.PROFILE_CUSTOM_TITLE) {
+      addToast(`Nhãn tùy biến tối đa ${INPUT_LIMITS.PROFILE_CUSTOM_TITLE} ký tự!`, 'error');
+      return;
+    }
 
-    const finalTag = seasonTag === 'Khác' ? customTag.trim() || 'Thông Báo' : seasonTag;
+    const finalTag = seasonTag === 'Khác' ? cleanTag || 'Thông Báo' : seasonTag;
 
     setIsSubmitting(true);
     playSound('ui_click', soundEnabled);
@@ -133,8 +164,8 @@ export const AdminAnnouncementsTab: React.FC = () => {
     if (editingId) {
       const success = await updateSeasonAnnouncement(editingId, {
         season_tag: finalTag,
-        title: title.trim(),
-        content: content.trim(),
+        title: cleanTitle,
+        content: cleanContent,
         image_url: imageUrl.trim() || null,
         is_pinned: isPinned,
       });
@@ -145,8 +176,8 @@ export const AdminAnnouncementsTab: React.FC = () => {
     } else {
       const success = await addSeasonAnnouncement({
         season_tag: finalTag,
-        title: title.trim(),
-        content: content.trim(),
+        title: cleanTitle,
+        content: cleanContent,
         image_url: imageUrl.trim() || null,
         is_pinned: isPinned,
       });
@@ -181,16 +212,16 @@ export const AdminAnnouncementsTab: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Top Banner with Quick Season Reset Button */}
-      <div className="bg-[#11212D] border border-[#253745] rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xl">
+      <div className="bg-fq-surface border border-fq-line rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xl">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-bold">
+          <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-700 dark:text-cyan-300 text-xs font-bold">
             <Megaphone className="w-3.5 h-3.5" />
             <span>QUẢN TRỊ THÔNG BÁO & LỊCH TRÌNH MÙA GIẢI</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-white font-rpg tracking-wide">
+          <h2 className="text-xl sm:text-2xl font-black text-fq-ink font-rpg tracking-wide">
             📢 Soạn Thảo Thông Báo Mùa Giải
           </h2>
-          <p className="text-xs text-[#9BA8AB] max-w-2xl leading-relaxed">
+          <p className="text-xs text-fq-ink-2 max-w-2xl leading-relaxed">
             Viết và phát hành tin tức điều hành, quy tắc tính điểm, sự kiện đua Top lên Bảng Tin Đấu Trường của Thợ Săn.
           </p>
         </div>
@@ -210,10 +241,10 @@ export const AdminAnnouncementsTab: React.FC = () => {
       </div>
 
       {/* Journal-style Announcement Editor */}
-      <div className="bg-[#11212D] border border-[#253745] rounded-3xl p-5 sm:p-7 shadow-xl">
-        <div className="flex items-center justify-between mb-5 pb-3 border-b border-[#253745]">
-          <h3 className="text-base sm:text-lg font-black text-white font-rpg flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-cyan-400" />
+      <div className="bg-fq-surface border border-fq-line rounded-3xl p-5 sm:p-7 shadow-xl">
+        <div className="flex items-center justify-between mb-5 pb-3 border-b border-fq-line">
+          <h3 className="text-base sm:text-lg font-black text-fq-ink font-rpg flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <span>{editingId ? 'Chỉnh Sửa Thông Báo Mùa Giải' : 'Soạn Thông Báo Mới'}</span>
           </h3>
 
@@ -221,7 +252,7 @@ export const AdminAnnouncementsTab: React.FC = () => {
             <button
               type="button"
               onClick={resetForm}
-              className="text-xs text-amber-400 hover:text-white flex items-center gap-1 cursor-pointer transition font-bold"
+              className="text-xs text-amber-700 dark:text-amber-400 hover:text-fq-ink flex items-center gap-1 cursor-pointer transition font-bold"
             >
               <X className="w-4 h-4" />
               <span>Hủy Sửa & Soạn Mới</span>
@@ -232,7 +263,7 @@ export const AdminAnnouncementsTab: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* 1. Season Tag Pills */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#9BA8AB] mb-2">
+            <label className="block text-xs font-bold uppercase tracking-wider text-fq-ink-2 mb-2">
               Nhãn Mùa Giải (Season Tag)
             </label>
             <div className="flex flex-wrap items-center gap-2">
@@ -246,8 +277,8 @@ export const AdminAnnouncementsTab: React.FC = () => {
                   }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
                     seasonTag === tag
-                      ? 'bg-cyan-500 text-[#06141B] border-cyan-400 shadow-sm'
-                      : 'bg-[#06141B] text-[#CCD0CF] border-[#253745] hover:border-[#4A5C6A]'
+                      ? 'bg-[#0F1F29] text-[#FCFBF8] border-[#0F1F29] dark:bg-cyan-500 dark:text-[#06141B] dark:border-cyan-400 shadow-sm'
+                      : 'bg-fq-surface-2 text-fq-ink border-fq-line hover:border-fq-line-2'
                   }`}
                 >
                   {tag}
@@ -258,8 +289,8 @@ export const AdminAnnouncementsTab: React.FC = () => {
                 onClick={() => setSeasonTag('Khác')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
                   seasonTag === 'Khác'
-                    ? 'bg-cyan-500 text-[#06141B] border-cyan-400 shadow-sm'
-                    : 'bg-[#06141B] text-[#CCD0CF] border-[#253745] hover:border-[#4A5C6A]'
+                    ? 'bg-[#0F1F29] text-[#FCFBF8] border-[#0F1F29] dark:bg-cyan-500 dark:text-[#06141B] dark:border-cyan-400 shadow-sm'
+                    : 'bg-fq-surface-2 text-fq-ink border-fq-line hover:border-fq-line-2'
                 }`}
               >
                 Tùy biến...
@@ -267,44 +298,53 @@ export const AdminAnnouncementsTab: React.FC = () => {
             </div>
 
             {seasonTag === 'Khác' && (
-              <div className="mt-2.5">
+              <div className="mt-2.5 space-y-1">
                 <input
                   type="text"
                   value={customTag}
-                  onChange={(e) => setCustomTag(e.target.value)}
+                  {...customTagIme.bind}
                   placeholder="Nhập tên nhãn riêng (VD: Mùa Hè Rực Lửa, Đua Top Tuần)..."
-                  className="w-full bg-[#06141B] border border-[#253745] focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs font-bold text-white placeholder-[#4A5C6A] outline-none transition"
+                  className="w-full bg-fq-surface-2 border border-fq-line focus:border-cyan-500 rounded-xl px-3.5 py-2 text-xs font-bold text-fq-ink placeholder:text-fq-ink-3 outline-none transition"
                 />
+                <div className="flex justify-end px-1">
+                  <CharCounter current={customTag.length} max={INPUT_LIMITS.PROFILE_CUSTOM_TITLE} />
+                </div>
               </div>
             )}
           </div>
 
           {/* 2. Title Input */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#9BA8AB] mb-1.5">
-              Tiêu Đề Thông Báo
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-fq-ink-2">
+                Tiêu Đề Thông Báo
+              </label>
+              <CharCounter current={title.length} max={INPUT_LIMITS.ADMIN_SUBJECT} />
+            </div>
             <input
               type="text"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              {...titleIme.bind}
               placeholder="VD: ⚔️ Khởi Tranh Mùa 2: Cuộc Đua Băng Giá & Phần Thưởng Độc Quyền"
-              className="w-full bg-[#06141B] border border-[#253745] focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm sm:text-base font-black text-white placeholder-[#4A5C6A] outline-none transition"
+              className="w-full bg-fq-surface-2 border border-fq-line focus:border-cyan-500 rounded-xl px-4 py-2.5 text-sm sm:text-base font-black text-fq-ink placeholder:text-fq-ink-3 outline-none transition"
               required
             />
           </div>
 
           {/* 3. Detail Content Textarea */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#9BA8AB] mb-1.5">
-              Nội Dung Chi Tiết (Luật chơi, mốc thời gian, quà thưởng)
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-fq-ink-2">
+                Nội Dung Chi Tiết (Luật chơi, mốc thời gian, quà thưởng)
+              </label>
+              <CharCounter current={content.length} max={INPUT_LIMITS.ADMIN_CONTENT} />
+            </div>
             <textarea
               value={content}
-              onChange={(e) => setContent(e.target.value)}
+              {...contentIme.bind}
               rows={6}
               placeholder="Viết nội dung thông báo chi tiết cho Thợ Săn. Bạn có thể xuống dòng thoải mái..."
-              className="w-full bg-[#06141B] border border-[#253745] focus:border-cyan-400 rounded-2xl p-4 text-xs sm:text-sm text-[#CCD0CF] placeholder-[#4A5C6A] outline-none transition resize-y leading-relaxed"
+              className="w-full bg-fq-surface-2 border border-fq-line focus:border-cyan-500 rounded-2xl p-4 text-xs sm:text-sm text-fq-ink placeholder:text-fq-ink-3 outline-none transition resize-y leading-relaxed"
               required
             />
           </div>
@@ -312,13 +352,13 @@ export const AdminAnnouncementsTab: React.FC = () => {
           {/* 4. Image Upload & Preview */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-wider text-[#9BA8AB]">
+              <label className="text-xs font-bold uppercase tracking-wider text-fq-ink-2">
                 Hình Ảnh Banner Minh Họa
               </label>
               <button
                 type="button"
                 onClick={() => setShowUrlInput(!showUrlInput)}
-                className="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold flex items-center gap-1 cursor-pointer"
+                className="text-[11px] text-cyan-700 dark:text-cyan-400 hover:text-cyan-600 dark:hover:text-cyan-300 font-semibold flex items-center gap-1 cursor-pointer"
               >
                 <LinkIcon className="w-3 h-3" />
                 <span>{showUrlInput ? 'Ẩn ô nhập link ảnh' : 'Nhập link ảnh trực tiếp'}</span>
@@ -328,10 +368,11 @@ export const AdminAnnouncementsTab: React.FC = () => {
             {showUrlInput && (
               <input
                 type="url"
+                maxLength={INPUT_LIMITS.ADMIN_URL}
                 value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
+                onChange={(e) => setImageUrl(e.target.value.slice(0, INPUT_LIMITS.ADMIN_URL))}
                 placeholder="Dán đường dẫn ảnh (URL) tại đây..."
-                className="w-full bg-[#06141B] border border-[#253745] focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs text-white placeholder-[#4A5C6A] outline-none transition"
+                className="w-full bg-fq-surface-2 border border-fq-line focus:border-cyan-500 rounded-xl px-3.5 py-2 text-xs text-fq-ink placeholder:text-fq-ink-3 outline-none transition"
               />
             )}
 
@@ -346,7 +387,7 @@ export const AdminAnnouncementsTab: React.FC = () => {
 
             {/* Image Preview Box or Upload CTA */}
             {imageUrl ? (
-              <div className="relative rounded-2xl overflow-hidden border border-[#253745] bg-[#06141B] max-w-md group">
+              <div className="relative rounded-2xl overflow-hidden border border-fq-line bg-fq-surface-2 max-w-md group">
                 <img
                   src={imageUrl}
                   alt="Announcement Preview"
@@ -366,16 +407,16 @@ export const AdminAnnouncementsTab: React.FC = () => {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-[#06141B] border border-dashed border-[#4A5C6A] hover:border-cyan-400 text-xs font-bold text-[#CCD0CF] hover:text-white flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-fq-surface-2 border border-dashed border-fq-line-2 hover:border-cyan-500 text-xs font-bold text-fq-ink flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
               >
                 {isUploading ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
+                    <Loader2 className="w-4 h-4 animate-spin text-cyan-600 dark:text-cyan-400" />
                     <span>Đang tải ảnh lên...</span>
                   </>
                 ) : (
                   <>
-                    <Upload className="w-4 h-4 text-cyan-400" />
+                    <Upload className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
                     <span>Chọn Ảnh Banner Từ Thiết Bị (PNG, JPG, WebP)</span>
                   </>
                 )}
@@ -392,21 +433,21 @@ export const AdminAnnouncementsTab: React.FC = () => {
                 onChange={(e) => setIsPinned(e.target.checked)}
                 className="sr-only peer"
               />
-              <div className="w-11 h-6 bg-[#06141B] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-400"></div>
-              <span className="ml-3 text-xs font-bold text-[#CCD0CF] flex items-center gap-1.5">
-                <Pin className={`w-3.5 h-3.5 ${isPinned ? 'text-amber-400 fill-amber-400' : 'text-[#9BA8AB]'}`} />
+              <div className="w-11 h-6 bg-fq-surface-3 border border-fq-line peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+              <span className="ml-3 text-xs font-bold text-fq-ink flex items-center gap-1.5">
+                <Pin className={`w-3.5 h-3.5 ${isPinned ? 'text-amber-600 dark:text-amber-400 fill-amber-600 dark:fill-amber-400' : 'text-fq-ink-2'}`} />
                 Ghim thông báo này lên đầu Bảng Tin
               </span>
             </label>
           </div>
 
           {/* Submit Action */}
-          <div className="pt-3 border-t border-[#253745] flex items-center justify-end gap-3">
+          <div className="pt-3 border-t border-fq-line flex items-center justify-end gap-3">
             {editingId && (
               <button
                 type="button"
                 onClick={resetForm}
-                className="px-4 py-2.5 rounded-xl border border-[#253745] hover:border-[#4A5C6A] bg-[#06141B] text-[#CCD0CF] hover:text-white text-xs font-bold transition cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-fq-line hover:border-fq-line-2 bg-fq-surface-2 text-fq-ink text-xs font-bold transition cursor-pointer"
               >
                 Hủy Bỏ
               </button>
@@ -415,16 +456,16 @@ export const AdminAnnouncementsTab: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-[#06141B] text-xs font-black shadow-lg hover:shadow-cyan-500/20 active:scale-95 transition cursor-pointer flex items-center gap-2 disabled:opacity-50"
+              className="px-6 py-2.5 rounded-xl bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-gradient-to-r dark:from-cyan-500 dark:to-blue-500 dark:hover:from-cyan-400 dark:hover:to-blue-400 dark:text-[#06141B] text-xs font-black shadow-lg active:scale-95 transition cursor-pointer flex items-center gap-2 disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin text-[#06141B]" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Đang Xử Lý...</span>
                 </>
               ) : (
                 <>
-                  <Megaphone className="w-4 h-4 text-[#06141B]" />
+                  <Megaphone className="w-4 h-4" />
                   <span>{editingId ? 'Lưu Thay Đổi Thông Báo' : '📣 Đăng Thông Báo Lên BXH'}</span>
                 </>
               )}
@@ -434,15 +475,15 @@ export const AdminAnnouncementsTab: React.FC = () => {
       </div>
 
       {/* Announcements Management List */}
-      <div className="bg-[#11212D] border border-[#253745] rounded-3xl p-5 sm:p-7 shadow-xl space-y-4">
-        <div className="flex items-center justify-between border-b border-[#253745] pb-3">
-          <h3 className="text-base sm:text-lg font-black text-white font-rpg flex items-center gap-2">
+      <div className="bg-fq-surface border border-fq-line rounded-3xl p-5 sm:p-7 shadow-xl space-y-4">
+        <div className="flex items-center justify-between border-b border-fq-line pb-3">
+          <h3 className="text-base sm:text-lg font-black text-fq-ink font-rpg flex items-center gap-2">
             <span>Danh Sách Thông Báo Đã Đăng ({seasonAnnouncements.length})</span>
           </h3>
         </div>
 
         {seasonAnnouncements.length === 0 ? (
-          <div className="py-12 text-center text-xs text-[#9BA8AB]">
+          <div className="py-12 text-center text-xs text-fq-ink-2">
             Chưa có thông báo mùa giải nào. Hãy tạo thông báo đầu tiên ở biểu mẫu phía trên!
           </div>
         ) : (
@@ -452,8 +493,8 @@ export const AdminAnnouncementsTab: React.FC = () => {
                 key={a.id}
                 className={`rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition border ${
                   a.is_pinned
-                    ? 'bg-[#162938]/80 border-amber-400/50 shadow-md'
-                    : 'bg-[#06141B] border-[#253745] hover:border-[#4A5C6A]'
+                    ? 'bg-amber-500/10 border-amber-500/50 shadow-md'
+                    : 'bg-fq-surface-2 border-fq-line hover:border-fq-line-2'
                 }`}
               >
                 <div className="flex items-start gap-3.5 min-w-0 flex-1">
@@ -462,10 +503,10 @@ export const AdminAnnouncementsTab: React.FC = () => {
                     <img
                       src={a.image_url}
                       alt={a.title}
-                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover shrink-0 border border-[#253745]"
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover shrink-0 border border-fq-line"
                     />
                   ) : (
-                    <div className="w-12 h-12 rounded-xl bg-[#11212D] border border-[#253745] flex items-center justify-center text-cyan-400 shrink-0">
+                    <div className="w-12 h-12 rounded-xl bg-fq-surface border border-fq-line flex items-center justify-center text-cyan-600 dark:text-cyan-400 shrink-0">
                       <Megaphone className="w-5 h-5" />
                     </div>
                   )}
@@ -478,18 +519,18 @@ export const AdminAnnouncementsTab: React.FC = () => {
                           ĐÃ GHIM
                         </span>
                       )}
-                      <span className="px-2 py-0.5 rounded-full bg-[#253745] text-cyan-300 border border-cyan-500/30 text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-fq-surface text-cyan-700 dark:text-cyan-300 border border-cyan-500/35 text-[10px] font-bold">
                         {a.season_tag}
                       </span>
-                      <span className="text-[10px] text-[#9BA8AB]">
+                      <span className="text-[10px] text-fq-ink-2">
                         {new Date(a.created_at).toLocaleDateString('vi-VN')}
                       </span>
                     </div>
 
-                    <h4 className="text-sm sm:text-base font-extrabold text-white truncate">
+                    <h4 className="text-sm sm:text-base font-extrabold text-fq-ink truncate">
                       {a.title}
                     </h4>
-                    <p className="text-xs text-[#9BA8AB] line-clamp-2 mt-0.5 leading-relaxed">
+                    <p className="text-xs text-fq-ink-2 line-clamp-2 mt-0.5 leading-relaxed">
                       {a.content}
                     </p>
                   </div>
@@ -502,8 +543,8 @@ export const AdminAnnouncementsTab: React.FC = () => {
                     onClick={() => handleTogglePin(a)}
                     className={`p-2 rounded-xl border transition cursor-pointer ${
                       a.is_pinned
-                        ? 'bg-amber-400/10 border-amber-400/40 text-amber-300 hover:bg-amber-400/20'
-                        : 'bg-[#11212D] border-[#253745] text-[#9BA8AB] hover:text-white hover:bg-[#253745]'
+                        ? 'bg-amber-500/15 border-amber-500/45 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25'
+                        : 'bg-fq-surface border-fq-line text-fq-ink-2 hover:text-fq-ink hover:bg-fq-surface-3'
                     }`}
                     title={a.is_pinned ? 'Bỏ ghim khỏi đầu Bảng Tin' : 'Ghim lên đầu Bảng Tin'}
                   >
@@ -513,7 +554,7 @@ export const AdminAnnouncementsTab: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleEdit(a)}
-                    className="p-2 rounded-xl bg-[#11212D] border border-[#253745] text-[#CCD0CF] hover:text-white hover:bg-[#253745] transition cursor-pointer"
+                    className="p-2 rounded-xl bg-fq-surface border border-fq-line text-fq-ink hover:bg-fq-surface-3 transition cursor-pointer"
                     title="Chỉnh sửa thông báo"
                   >
                     <Edit2 className="w-4 h-4" />
@@ -522,7 +563,7 @@ export const AdminAnnouncementsTab: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleDelete(a.id, a.title)}
-                    className="p-2 rounded-xl bg-[#11212D] border border-[#253745] text-rose-400 hover:bg-rose-600 hover:text-white transition cursor-pointer"
+                    className="p-2 rounded-xl bg-fq-surface border border-fq-line text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white transition cursor-pointer"
                     title="Xóa thông báo"
                   >
                     <Trash2 className="w-4 h-4" />

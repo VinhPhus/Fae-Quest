@@ -4,6 +4,8 @@ import { useFaeQuestStore } from '../../store/useFaeQuestStore';
 import { CoinIcon } from '../ui/CoinIcon';
 import { InstallAppButton } from '../ui/InstallAppButton';
 import { EASING_SPRING } from '../../constants/motion';
+import { INPUT_LIMITS } from '../../constants/inputLimits';
+import { useImeLimit } from '../../hooks/useImeLimit';
 import { Lock, Mail, User, Sparkles, ArrowRight } from 'lucide-react';
 import {
   MAX_HUNTER_NAME_LENGTH,
@@ -49,6 +51,14 @@ export const AuthScreen: React.FC = () => {
   const emailInputRef = useRef<HTMLInputElement | null>(null);
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
   const shakeTimerRef = useRef<number | null>(null);
+
+  const nameIme = useImeLimit({
+    maxLength: INPUT_LIMITS.AUTH_NAME,
+    onChangeValue: (nextVal) => {
+      setHunterName(nextVal);
+      clearFieldError('name');
+    },
+  });
 
   useEffect(() => {
     return () => {
@@ -228,7 +238,7 @@ export const AuthScreen: React.FC = () => {
       return;
     }
 
-    // Tab Đăng Ký (#404): kiểm tra Tên 2-20 ký tự, Email chuẩn & đủ 3 tiêu chí mật khẩu
+    // Tab Đăng Ký (#404): kiểm tra Tên 2-24 ký tự, Email chuẩn & đủ 3 tiêu chí mật khẩu
     if (!nameValidation.valid) {
       triggerFieldError(
         'name',
@@ -272,28 +282,28 @@ export const AuthScreen: React.FC = () => {
   const isRegisterSleeping = mode === 'register' && !isRegisterReady && btnState === 'idle';
 
   return (
-    <div className="min-h-screen w-full relative flex items-center justify-center p-3 sm:p-6 overflow-x-hidden overflow-y-auto bg-[#06141B] thorn-pattern">
+    <div className="min-h-screen w-full relative flex items-center justify-center p-3 sm:p-6 overflow-x-hidden overflow-y-auto bg-fq-page text-fq-ink thorn-pattern">
       {/* Nút Cài Đặt PWA Nhanh Ở Góc Màn Hình (Desktop) */}
       <div className="hidden sm:block fixed top-5 right-6 z-30">
         <InstallAppButton variant="auth" />
       </div>
 
       {/* Ambient background glows */}
-      <div className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[550px] bg-gradient-to-tr from-[#253745]/30 via-[#4A5C6A]/20 to-transparent rounded-full blur-[130px] pointer-events-none" />
-      <div className="absolute bottom-10 right-10 w-[500px] h-[500px] bg-gradient-to-bl from-[#11212D]/60 via-[#253745]/30 to-transparent rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute top-10 right-1/3 w-80 h-80 bg-[#253745]/20 rounded-full blur-[100px] pointer-events-none" />
+      <div className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[550px] bg-gradient-to-tr from-[#B87A14]/10 via-[#0E8A5F]/10 to-transparent dark:from-[#253745]/30 dark:via-[#4A5C6A]/20 rounded-full blur-[130px] pointer-events-none" />
+      <div className="absolute bottom-10 right-10 w-[500px] h-[500px] bg-gradient-to-bl from-[#B87A14]/10 via-[#EAE5DC]/40 to-transparent dark:from-[#11212D]/60 dark:via-[#253745]/30 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute top-10 right-1/3 w-80 h-80 bg-fq-surface-2/40 rounded-full blur-[100px] pointer-events-none" />
 
-      {/* Main Container Card — Split Screen Dark Fantasy */}
+      {/* Main Container Card — Split Screen */}
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.45, ease: EASING_SPRING }}
-        className="relative z-10 w-full max-w-[980px] md:min-h-[600px] rounded-[24px] sm:rounded-[32px] bg-[#11212D] border border-[#253745] shadow-[0_25px_70px_rgba(0,0,0,0.85)] backdrop-blur-xl overflow-hidden my-auto"
+        className="relative z-10 w-full max-w-[980px] md:min-h-[600px] rounded-[24px] sm:rounded-[32px] bg-fq-surface border border-fq-line shadow-[0_25px_70px_var(--fq-shadow)] backdrop-blur-xl overflow-hidden my-auto"
       >
         <div className="grid grid-cols-1 md:grid-cols-12 p-3 sm:p-5 gap-3 sm:gap-6 items-center">
           {/* Cột Trái — Khung Artwork Hiệp Sĩ & Branding */}
           <div className="md:col-span-6 w-full">
-            <div className="relative h-28 sm:h-44 md:h-[540px] w-full rounded-[18px] sm:rounded-[24px] overflow-hidden shadow-inner group border border-[#253745]">
+            <div className="relative h-28 sm:h-44 md:h-[540px] w-full rounded-[18px] sm:rounded-[24px] overflow-hidden shadow-inner group border border-fq-line">
               <motion.img
                 initial={{ scale: 1.05 }}
                 animate={{ scale: 1 }}
@@ -303,7 +313,7 @@ export const AuthScreen: React.FC = () => {
                 className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
               />
 
-              <div className="absolute inset-0 bg-gradient-to-t from-[#11212D] via-[#11212D]/45 to-transparent pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0B1922] via-[#0B1922]/50 to-transparent pointer-events-none" />
 
               <div className="absolute bottom-2.5 sm:bottom-5 left-3 sm:left-6 right-3 sm:right-6 z-10">
                 <div className="flex items-center gap-2">
@@ -317,11 +327,11 @@ export const AuthScreen: React.FC = () => {
                   <span className="font-rpg font-extrabold text-lg sm:text-2xl text-[#CCD0CF] tracking-wider drop-shadow-md">
                     Fae<span className="text-white">Quest</span>
                   </span>
-                  <span className="border border-[#4A5C6A] bg-[#06141B]/70 backdrop-blur-md text-[9.5px] sm:text-[11px] font-semibold text-[#CCD0CF] px-1.5 sm:px-2 py-0.5 rounded-md">
+                  <span className="border border-[#4A5C6A] bg-[#06141B]/75 backdrop-blur-md text-[9.5px] sm:text-[11px] font-semibold text-[#CCD0CF] px-1.5 sm:px-2 py-0.5 rounded-md">
                     RPG V2.0
                   </span>
                 </div>
-                <p className="text-[#9BA8AB] text-[10.5px] sm:text-xs md:text-sm mt-1 leading-relaxed drop-shadow line-clamp-1 sm:line-clamp-none">
+                <p className="text-[#CCD0CF]/85 text-[10.5px] sm:text-xs md:text-sm mt-1 leading-relaxed drop-shadow line-clamp-1 sm:line-clamp-none">
                   Biến mục tiêu mỗi ngày thành hành trình chinh phục đỉnh Thách Đấu.
                 </p>
               </div>
@@ -341,19 +351,19 @@ export const AuthScreen: React.FC = () => {
                   className="w-full"
                 >
                   {/* Tiêu đề & phụ đề */}
-                  <h2 className="text-xl sm:text-3xl font-bold tracking-tight mb-1 sm:mb-2 text-center text-[#CCD0CF]">
+                  <h2 className="text-xl sm:text-3xl font-bold tracking-tight mb-1 sm:mb-2 text-center text-fq-ink">
                     {mode === 'login' ? 'Chào mừng trở lại' : 'Khởi tạo hồ sơ Thợ Săn'}
                   </h2>
 
                   <div className="text-center mb-4 sm:mb-5 min-h-[24px] flex items-center justify-center">
                     {mode === 'register' ? (
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#253745] border border-[#4A5C6A] text-amber-300 text-[11px] sm:text-xs font-medium shadow-sm">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fq-surface-2 border border-fq-line-2 text-amber-800 dark:text-amber-300 text-[11px] sm:text-xs font-medium shadow-sm">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" />
                         <span>🎁 Khởi đầu bậc ĐỒNG • Tặng 25 Xu Vàng</span>
                         <CoinIcon size="xs" />
                       </div>
                     ) : (
-                      <p className="text-xs text-[#9BA8AB]">
+                      <p className="text-xs text-fq-ink-2">
                         Nhập thông tin tài khoản của bạn để tiếp tục
                       </p>
                     )}
@@ -364,7 +374,7 @@ export const AuthScreen: React.FC = () => {
                     <motion.div
                       initial={{ opacity: 0, y: -6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="mb-3.5 p-2.5 rounded-xl bg-rose-950/70 border border-[#FB7185]/45 text-xs text-rose-200 leading-relaxed text-center"
+                      className="mb-3.5 p-2.5 rounded-xl bg-rose-500/12 dark:bg-rose-950/70 border border-fq-danger/45 text-xs text-rose-800 dark:text-rose-200 leading-relaxed text-center"
                     >
                       ⚠️ {formError}
                     </motion.div>
@@ -413,14 +423,10 @@ export const AuthScreen: React.FC = () => {
                             type="text"
                             autoComplete="nickname"
                             minLength={MIN_HUNTER_NAME_LENGTH}
-                            maxLength={MAX_HUNTER_NAME_LENGTH}
                             value={hunterName}
                             onFocus={() => setFocusedField('name')}
                             onBlur={() => setFocusedField((prev) => (prev === 'name' ? null : prev))}
-                            onChange={(e) => {
-                              setHunterName(e.target.value);
-                              clearFieldError('name');
-                            }}
+                            {...nameIme.bind}
                             disabled={isBusyOrOk}
                             className="u403-in"
                           />
@@ -456,11 +462,12 @@ export const AuthScreen: React.FC = () => {
                           type="email"
                           inputMode="email"
                           autoComplete="email"
+                          maxLength={INPUT_LIMITS.AUTH_EMAIL}
                           value={email}
                           onFocus={() => setFocusedField('email')}
                           onBlur={() => setFocusedField((prev) => (prev === 'email' ? null : prev))}
                           onChange={(e) => {
-                            setEmail(e.target.value);
+                            setEmail(e.target.value.slice(0, INPUT_LIMITS.AUTH_EMAIL));
                             clearFieldError('email');
                           }}
                           disabled={isBusyOrOk}
@@ -496,13 +503,14 @@ export const AuthScreen: React.FC = () => {
                           id="auth-password"
                           type={showPassword ? 'text' : 'password'}
                           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                          maxLength={INPUT_LIMITS.AUTH_PASSWORD}
                           value={password}
                           onFocus={() => setFocusedField('password')}
                           onBlur={() =>
                             setFocusedField((prev) => (prev === 'password' ? null : prev))
                           }
                           onChange={(e) => {
-                            setPassword(e.target.value);
+                            setPassword(e.target.value.slice(0, INPUT_LIMITS.AUTH_PASSWORD));
                             clearFieldError('password');
                           }}
                           disabled={isBusyOrOk}
@@ -641,7 +649,7 @@ export const AuthScreen: React.FC = () => {
               </AnimatePresence>
 
               {/* Dòng chuyển đổi Đăng Nhập <-> Đăng Ký */}
-              <div className="mt-5 sm:mt-6 text-xs text-[#9BA8AB] text-center">
+              <div className="mt-5 sm:mt-6 text-xs text-fq-ink-2 text-center">
                 {mode === 'login' ? (
                   <p>
                     Chưa có hồ sơ Thợ Săn?{' '}
@@ -649,7 +657,7 @@ export const AuthScreen: React.FC = () => {
                       type="button"
                       onClick={() => switchMode('register')}
                       disabled={isBusyOrOk}
-                      className="text-[#F4F0E8] font-semibold hover:text-[#F5B942] hover:underline ml-1 cursor-pointer transition-colors disabled:opacity-50"
+                      className="text-fq-ink font-semibold hover:text-fq-gold hover:underline ml-1 cursor-pointer transition-colors disabled:opacity-50"
                     >
                       Đăng ký ngay
                     </button>
@@ -661,7 +669,7 @@ export const AuthScreen: React.FC = () => {
                       type="button"
                       onClick={() => switchMode('login')}
                       disabled={isBusyOrOk}
-                      className="text-[#F4F0E8] font-semibold hover:text-[#F5B942] hover:underline ml-1 cursor-pointer transition-colors disabled:opacity-50"
+                      className="text-fq-ink font-semibold hover:text-fq-gold hover:underline ml-1 cursor-pointer transition-colors disabled:opacity-50"
                     >
                       Đăng nhập ngay
                     </button>
@@ -670,8 +678,8 @@ export const AuthScreen: React.FC = () => {
               </div>
 
               {/* Lối Tắt Cài Đặt Ứng Dụng Trên Mobile */}
-              <div className="mt-3.5 pt-3.5 border-t border-[#253745]/70 flex flex-col items-center gap-1.5 sm:hidden">
-                <span className="text-[10px] text-[#9BA8AB]">
+              <div className="mt-3.5 pt-3.5 border-t border-fq-line flex flex-col items-center gap-1.5 sm:hidden">
+                <span className="text-[10px] text-fq-ink-2">
                   Muốn mở nhanh như ứng dụng điện thoại?
                 </span>
                 <InstallAppButton variant="auth" />

@@ -7,8 +7,11 @@ import {
   getStoredTrackBlob,
   updateStoredTrackCloudUrl,
   syncCloudTracksToIndexedDB,
+  setActiveChillyUserId,
+  revokeChillyBlobCache,
 } from '../utils/chillyStorage';
 import { uploadAudioToCloudinary } from '../utils/cloudinaryUpload';
+import { chillySynth } from '../utils/chillySynth';
 import { useFaeQuestStore } from './useFaeQuestStore';
 
 export const BUILT_IN_SYNTH_TRACKS: ChillyTrack[] = [
@@ -64,8 +67,8 @@ interface ChillyAudioState {
   seekRequestNonce: number;
 
   // Actions
-  initAudioStore: () => Promise<void>;
-  syncFromCloudTracks: (cloudTracks?: ChillyTrack[]) => Promise<void>;
+  initAudioStore: (userId?: string | null) => Promise<void>;
+  syncFromCloudTracks: (cloudTracks?: ChillyTrack[], userId?: string | null) => Promise<void>;
   resetToBuiltInTracks: () => void;
   playTrack: (index: number) => void;
   playSpecificTrack: (track: ChillyTrack) => Promise<void>;
@@ -106,14 +109,23 @@ export const useChillyAudioStore = create<ChillyAudioState>((set, get) => ({
   seekRequestTime: null,
   seekRequestNonce: 0,
 
-  initAudioStore: async () => {
+  initAudioStore: async (userId?: string | null) => {
     try {
-      const stored = await getAllStoredTracks();
+      const uid = userId ?? useFaeQuestStore.getState().currentUser?.id ?? null;
+      setActiveChillyUserId(uid);
+      if (!uid) {
+        get().resetToBuiltInTracks();
+        return;
+      }
+
+      const stored = await getAllStoredTracks(uid);
+      if (useFaeQuestStore.getState().currentUser?.id !== uid) return;
+
       const cloudTracks = useFaeQuestStore.getState().chillyTracks;
 
       // Nếu đã có dữ liệu đám mây, ưu tiên đồng bộ từ đám mây
       if (Array.isArray(cloudTracks)) {
-        await get().syncFromCloudTracks(cloudTracks);
+        await get().syncFromCloudTracks(cloudTracks, uid);
         return;
       }
 
@@ -128,15 +140,24 @@ export const useChillyAudioStore = create<ChillyAudioState>((set, get) => ({
     }
   },
 
-  syncFromCloudTracks: async (cloudTracks?: ChillyTrack[]) => {
+  syncFromCloudTracks: async (cloudTracks?: ChillyTrack[], userId?: string | null) => {
+    const uid = userId ?? useFaeQuestStore.getState().currentUser?.id ?? null;
+    if (!uid) {
+      get().resetToBuiltInTracks();
+      return;
+    }
+    setActiveChillyUserId(uid);
+
     if (cloudSyncLock) return;
     cloudSyncLock = true;
     try {
       const prevState = get();
       const activeTrackId = prevState.playlist[prevState.currentTrackIndex]?.id;
 
-      // 1. Đọc danh sách cục bộ hiện tại và tự động tải lên đám mây nếu có bài từ máy chưa có link từ xa
-      const localStored = await getAllStoredTracks();
+      // 1. Đọc danh sách cục bộ của riêng tài khoản này
+      const localStored = await getAllStoredTracks(uid);
+      if (useFaeQuestStore.getState().currentUser?.id !== uid) return;
+
       const uploadedLocalTracks: ChillyTrack[] = [];
       let uploadedAnyNew = false;
 
@@ -147,11 +168,12 @@ export const useChillyAudioStore = create<ChillyAudioState>((set, get) => ({
         );
 
         if (!hasRemote && localTrack.blobId && typeof navigator !== 'undefined' && navigator.onLine) {
-          const blobData = await getStoredTrackBlob(localTrack.blobId);
+          const blobData = await getStoredTrackBlob(localTrack.blobId, uid);
           if (blobData?.blob && blobData.blob.size <= 50 * 1024 * 1024) {
             try {
               const cloudUrl = await uploadAudioToCloudinary(blobData.blob, `${blobData.title}.mp3`);
-              await updateStoredTrackCloudUrl(localTrack.id, cloudUrl);
+              if (useFaeQuestStore.getState().currentUser?.id !== uid) return;
+              await updateStoredTrackCloudUrl(localTrack.id, cloudUrl, uid);
               uploadedLocalTracks.push({
                 ...localTrack,
                 cloudUrl,
@@ -175,16 +197,17 @@ export const useChillyAudioStore = create<ChillyAudioState>((set, get) => ({
         }
       }
 
+      if (useFaeQuestStore.getState().currentUser?.id !== uid) return;
+
       let finalUserTracks: ChillyTrack[] = [];
 
       if (cloudTracks === undefined) {
-        // Tài khoản chưa từng lưu danh sách nhạc lên đám mây -> đẩy danh sách cục bộ hiện có lên
-        finalUserTracks = await syncCloudTracksToIndexedDB(uploadedLocalTracks);
+        finalUserTracks = await syncCloudTracksToIndexedDB(uploadedLocalTracks, uid);
+        if (useFaeQuestStore.getState().currentUser?.id !== uid) return;
         if (finalUserTracks.length > 0 || uploadedAnyNew) {
           useFaeQuestStore.getState().setChillyTracks(toSyncableTracks(finalUserTracks), true);
         }
       } else {
-        // Đã có danh sách từ đám mây: hợp nhất thêm các bài vừa upload lần đầu trên thiết bị này (nếu có)
         const cloudIdSet = new Set(cloudTracks.map((t) => t.id));
         const newlyMigrated = uploadedLocalTracks.filter(
           (lt) => !cloudIdSet.has(lt.id) && (lt.cloudUrl || lt.youtubeVideoId)
@@ -193,7 +216,8 @@ export const useChillyAudioStore = create<ChillyAudioState>((set, get) => ({
         const mergedCloud =
           newlyMigrated.length > 0 ? [...cloudTracks, ...newlyMigrated] : cloudTracks;
 
-        finalUserTracks = await syncCloudTracksToIndexedDB(mergedCloud);
+        finalUserTracks = await syncCloudTracksToIndexedDB(mergedCloud, uid);
+        if (useFaeQuestStore.getState().currentUser?.id !== uid) return;
 
         if (newlyMigrated.length > 0 || uploadedAnyNew) {
           useFaeQuestStore.getState().setChillyTracks(toSyncableTracks(mergedCloud), true);
@@ -243,12 +267,20 @@ export const useChillyAudioStore = create<ChillyAudioState>((set, get) => ({
   },
 
   resetToBuiltInTracks: () => {
+    chillySynth.stop();
+    revokeChillyBlobCache();
     set({
       playlist: BUILT_IN_SYNTH_TRACKS,
       currentTrackIndex: 0,
       isPlaying: false,
       currentTime: 0,
       duration: BUILT_IN_SYNTH_TRACKS[0].duration || 360,
+      isLoading: false,
+      isSeeking: false,
+      isDrawerOpen: false,
+      isChillyFullscreen: false,
+      seekRequestTime: null,
+      seekRequestNonce: Date.now(),
     });
   },
 
@@ -344,6 +376,7 @@ export const useChillyAudioStore = create<ChillyAudioState>((set, get) => ({
   },
 
   addTrackToFavorites: async (track: ChillyTrack, playImmediately = false) => {
+    const uid = useFaeQuestStore.getState().currentUser?.id ?? null;
     const { playlist } = get();
     const exists = playlist.some((t) => t.id === track.id);
     let newPlaylist = playlist;
@@ -355,9 +388,10 @@ export const useChillyAudioStore = create<ChillyAudioState>((set, get) => ({
           (track.src && track.src.startsWith('http') ? track.src : undefined),
       };
       newPlaylist = [...playlist, normalizedTrack];
-      await saveTrackToStorage(normalizedTrack);
-      // Đẩy danh sách mới lên đám mây để đồng bộ sang điện thoại / máy khác
-      useFaeQuestStore.getState().setChillyTracks(toSyncableTracks(newPlaylist), true);
+      await saveTrackToStorage(normalizedTrack, uid);
+      if (uid) {
+        useFaeQuestStore.getState().setChillyTracks(toSyncableTracks(newPlaylist), true);
+      }
     }
     const newIdx = newPlaylist.findIndex((t) => t.id === track.id);
     set({
@@ -374,10 +408,11 @@ export const useChillyAudioStore = create<ChillyAudioState>((set, get) => ({
   },
 
   removeTrack: async (trackId: string) => {
+    const uid = useFaeQuestStore.getState().currentUser?.id ?? null;
     const { playlist, currentTrackIndex } = get();
     if (trackId.startsWith('synth_')) return;
 
-    await deleteStoredTrack(trackId);
+    await deleteStoredTrack(trackId, uid);
     const newPlaylist = playlist.filter((t) => t.id !== trackId);
     let nextIdx = currentTrackIndex;
     if (nextIdx >= newPlaylist.length) {
@@ -389,8 +424,9 @@ export const useChillyAudioStore = create<ChillyAudioState>((set, get) => ({
       currentTrackIndex: nextIdx,
     });
 
-    // Đồng bộ việc xóa bài lên đám mây
-    useFaeQuestStore.getState().setChillyTracks(toSyncableTracks(finalPlaylist), true);
+    if (uid) {
+      useFaeQuestStore.getState().setChillyTracks(toSyncableTracks(finalPlaylist), true);
+    }
   },
 
   setIsSeeking: (isSeeking: boolean) => set({ isSeeking }),

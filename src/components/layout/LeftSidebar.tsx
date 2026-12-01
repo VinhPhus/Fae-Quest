@@ -7,6 +7,7 @@ import { CoinIcon } from '../ui/CoinIcon';
 import { StreakFlameCard } from '../streak/StreakFlameCard';
 import { InboxBellButton } from './InboxBellButton';
 import { AccountMenuPopover } from './AccountMenuPopover';
+import { useBackdropClose } from '../../hooks/useBackdropClose';
 import './NavigationRail.css';
 import {
   CheckSquare,
@@ -163,7 +164,7 @@ export const LeftSidebar: React.FC = () => {
             id: 'admin' as ActiveTab,
             label: 'Quản Trị Hệ Thống',
             mobileLabel: 'Quản Trị',
-            icon: <ShieldAlert className="text-amber-300" />,
+            icon: <ShieldAlert className="text-amber-600 dark:text-amber-300" />,
           },
         ]
       : []),
@@ -303,7 +304,7 @@ export const LeftSidebar: React.FC = () => {
         setMobileStreakOpen(false);
       }
     };
-    const handleClickOutside = (e: MouseEvent) => {
+    const handlePointerOutside = (e: PointerEvent) => {
       if (!desktopStreakOpen) return;
       const target = e.target as Node;
       if (
@@ -316,12 +317,14 @@ export const LeftSidebar: React.FC = () => {
       }
     };
     window.addEventListener('keydown', handleKey);
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', handlePointerOutside, true);
     return () => {
       window.removeEventListener('keydown', handleKey);
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('pointerdown', handlePointerOutside, true);
     };
   }, [desktopStreakOpen, mobileStreakOpen]);
+
+  const mobileStreakBackdropProps = useBackdropClose(() => setMobileStreakOpen(false));
 
   // Ẩn thanh điều hướng đáy khi đang ở toàn màn hình Chilly Healing hoặc đang tập trung
   const shouldHideMobileDock =
@@ -357,8 +360,8 @@ export const LeftSidebar: React.FC = () => {
               />
             </div>
           </div>
-          <span className="u417-lb font-rpg font-extrabold text-[15px] tracking-wider text-[#F4F0E8] pl-1">
-            FAE<span className="text-[#B7A4FF]">QUEST</span>
+          <span className="u417-lb font-rpg font-extrabold text-[15px] tracking-wider text-fq-ink pl-1">
+            FAE<span className="text-[#6D28D9] dark:text-[#B7A4FF]">QUEST</span>
           </span>
         </div>
 
@@ -385,7 +388,7 @@ export const LeftSidebar: React.FC = () => {
             <CoinIcon size="sm" />
           </div>
           <div className="u417-lb flex items-center justify-between flex-1 pr-2 text-xs font-bold">
-            <span className="text-[#F4F0E8] tabular-nums">{coins} Xu</span>
+            <span className="text-fq-ink tabular-nums">{coins} Xu</span>
             <button
               type="button"
               onClick={(e) => {
@@ -395,13 +398,13 @@ export const LeftSidebar: React.FC = () => {
               aria-expanded={desktopStreakOpen}
               aria-label={`Xem Chuỗi Kỷ Luật ${streakDays} ngày`}
               title="Xem Ngọn Lửa Chuỗi Kỷ Luật"
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-amber-300 tabular-nums transition cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-amber-800 dark:text-amber-300 tabular-nums transition cursor-pointer ${
                 desktopStreakOpen
-                  ? 'border-amber-400/80 bg-amber-500/25 shadow-[0_0_16px_rgba(255,146,43,0.42)]'
-                  : 'border-amber-400/35 bg-amber-500/10 hover:bg-amber-500/20 hover:border-amber-400/65 shadow-[0_0_12px_rgba(255,146,43,0.2)]'
+                  ? 'border-amber-500/80 dark:border-amber-400/80 bg-amber-500/20 dark:bg-amber-500/25 shadow-[0_0_16px_rgba(255,146,43,0.35)]'
+                  : 'border-amber-500/40 dark:border-amber-400/35 bg-amber-500/12 dark:bg-amber-500/10 hover:bg-amber-500/20 hover:border-amber-500/65 shadow-[0_0_12px_rgba(255,146,43,0.16)]'
               }`}
             >
-              <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
+              <Flame className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 fill-amber-500 dark:fill-amber-400 shrink-0" />
               <span>{streakDays}N</span>
             </button>
           </div>
@@ -530,9 +533,9 @@ export const LeftSidebar: React.FC = () => {
                   className={`text-[9.5px] sm:text-[10px] truncate max-w-[58px] px-0.5 leading-tight transition-colors ${
                     isActive
                       ? isHealing
-                        ? 'text-[#7EE8C0] font-bold'
-                        : 'text-[#F4F0E8] font-bold'
-                      : 'text-white/50 font-medium'
+                        ? 'text-fq-mint dark:text-[#7EE8C0] font-bold'
+                        : 'text-fq-ink dark:text-[#F4F0E8] font-bold'
+                      : 'text-fq-ink-2 dark:text-white/50 font-medium'
                   }`}
                 >
                   {item.mobileLabel}
@@ -544,10 +547,10 @@ export const LeftSidebar: React.FC = () => {
       </nav>
 
       {/* ================= MOBILE TOP HEADER (< 768px) ================= */}
-      <header className="md:hidden sticky top-0 z-40 bg-[#06141B]/95 backdrop-blur-md border-b border-white/10 px-3 sm:px-3.5 py-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] flex items-center justify-between gap-1.5">
+      <header className="md:hidden sticky top-0 z-40 bg-fq-page/95 backdrop-blur-md border-b border-fq-line px-3 sm:px-3.5 py-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] flex items-center justify-between gap-1.5">
         {/* Left: Brand Logo */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#0D1821] overflow-hidden flex items-center justify-center shadow border border-white/15 shrink-0 p-0.5">
+          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-fq-surface overflow-hidden flex items-center justify-center shadow border border-fq-line-2 shrink-0 p-0.5">
             <img
               src="/assets/logo.png"
               alt="FaeQuest"
@@ -555,27 +558,27 @@ export const LeftSidebar: React.FC = () => {
             />
           </div>
           <div>
-            <h1 className="font-rpg font-extrabold text-xs sm:text-sm tracking-wider text-[#F4F0E8]">
-              FAE<span className="text-[#B7A4FF]">QUEST</span>
+            <h1 className="font-rpg font-extrabold text-xs sm:text-sm tracking-wider text-fq-ink">
+              FAE<span className="text-[#6D28D9] dark:text-[#B7A4FF]">QUEST</span>
             </h1>
           </div>
         </div>
 
         {/* Middle: Coins & Streak */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <div className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg bg-[#0D1821] border border-white/10 text-[11px] sm:text-xs font-bold shadow-sm">
+          <div className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg bg-fq-surface border border-fq-line text-[11px] sm:text-xs font-bold shadow-sm">
             <CoinIcon size="xs" />
-            <span className="text-[#F4F0E8]">{coins}</span>
+            <span className="text-fq-ink">{coins}</span>
           </div>
 
           <button
             type="button"
             onClick={() => setMobileStreakOpen(true)}
             aria-label={`Xem Chuỗi Kỷ Luật ${streakDays} ngày`}
-            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/12 border border-amber-400/45 text-[11px] sm:text-xs font-bold text-amber-300 shadow-[0_0_12px_rgba(255,146,43,0.22)] hover:border-amber-400/75 active:scale-95 transition cursor-pointer"
+            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/12 border border-amber-500/45 text-[11px] sm:text-xs font-bold text-amber-800 dark:text-amber-300 shadow-[0_0_12px_rgba(255,146,43,0.18)] hover:border-amber-500/75 active:scale-95 transition cursor-pointer"
             title="Xem Chuỗi Kỷ Luật"
           >
-            <Flame className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-amber-400 fill-amber-400 shrink-0" />
+            <Flame className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-amber-600 dark:text-amber-400 fill-amber-500 dark:fill-amber-400 shrink-0" />
             <span>{streakDays}N</span>
           </button>
         </div>
@@ -587,14 +590,14 @@ export const LeftSidebar: React.FC = () => {
             onClick={() => setActiveTab('system-quests')}
             className={`p-1.5 rounded-lg border transition shadow-sm relative cursor-pointer ${
               activeTab === 'system-quests'
-                ? 'bg-[#162633] border-white/25 text-[#F4F0E8]'
-                : 'bg-[#0D1821] border-white/10 text-white/60 hover:text-[#F4F0E8]'
+                ? 'bg-fq-surface-2 border-fq-line-2 text-fq-ink'
+                : 'bg-fq-surface border-fq-line text-fq-ink-2 hover:text-fq-ink'
             }`}
             title="Thành Tựu & Danh Hiệu"
           >
             <Award className="w-4 h-4" />
             {actionableSystemQuestsCount > 0 && (
-              <span className="absolute -top-1 -right-1 px-1 py-0.2 rounded-full text-[8px] font-extrabold bg-[#B7A4FF] text-[#0D1821] shadow-sm">
+              <span className="absolute -top-1 -right-1 px-1 py-0.2 rounded-full text-[8px] font-extrabold bg-[#6D28D9] dark:bg-[#B7A4FF] text-white dark:text-[#0D1821] shadow-sm">
                 {actionableSystemQuestsCount}
               </span>
             )}
@@ -605,7 +608,7 @@ export const LeftSidebar: React.FC = () => {
           <button
             type="button"
             onClick={() => setOathOpen(true)}
-            className="hidden sm:inline-flex p-1.5 rounded-lg bg-[#0D1821] border border-white/10 text-[#F4F0E8] hover:border-white/25 transition shadow-sm cursor-pointer"
+            className="hidden sm:inline-flex p-1.5 rounded-lg bg-fq-surface border border-fq-line text-fq-ink hover:border-fq-line-2 transition shadow-sm cursor-pointer"
             title="Khế Ước Thợ Săn"
           >
             <Scroll className="w-4 h-4" />
@@ -623,8 +626,8 @@ export const LeftSidebar: React.FC = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            onClick={() => setMobileStreakOpen(false)}
-            className="md:hidden fixed inset-0 z-[110] flex items-center justify-center p-4 bg-[#06141B]/82 backdrop-blur-md"
+            {...mobileStreakBackdropProps}
+            className="md:hidden fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/50 dark:bg-[#06141B]/82 backdrop-blur-md"
             role="dialog"
             aria-modal="true"
             aria-label="Chi tiết Chuỗi Kỷ Luật"
@@ -641,7 +644,7 @@ export const LeftSidebar: React.FC = () => {
                 type="button"
                 onClick={() => setMobileStreakOpen(false)}
                 aria-label="Đóng thẻ Chuỗi Kỷ Luật"
-                className="self-end w-8 h-8 rounded-full bg-[#11212D]/90 border border-white/15 text-[#F4F0E8] flex items-center justify-center shadow-lg active:scale-95 transition cursor-pointer"
+                className="self-end w-8 h-8 rounded-full bg-fq-surface/95 border border-fq-line-2 text-fq-ink flex items-center justify-center shadow-lg active:scale-95 transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

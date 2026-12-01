@@ -147,10 +147,10 @@ export const PlayerStatusCard: React.FC = () => {
   };
 
   return (
-    <section className="rpg-card rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xl border border-fae/30">
+    <section className="rpg-card rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-xl border border-fq-gold/30">
       {/* Decorative ambient background glows */}
-      <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-fae/10 blur-3xl pointer-events-none" />
-      <div className="absolute -left-16 -bottom-16 w-56 h-56 rounded-full bg-opal/20 blur-3xl pointer-events-none" />
+      <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-fq-gold/10 blur-3xl pointer-events-none" />
+      <div className="absolute -left-16 -bottom-16 w-56 h-56 rounded-full bg-fq-surface-2/40 blur-3xl pointer-events-none" />
 
       {/* Hidden file input for Avatar Upload */}
       <input
@@ -170,8 +170,8 @@ export const PlayerStatusCard: React.FC = () => {
             onClick={() => fileInputRef.current?.click()}
             title="Nhấn để tải lên / thay đổi ảnh đại diện cá nhân"
           >
-            <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-2xl bg-gradient-to-b from-thorn-dark via-bargain-dark to-thorn flex items-center justify-center border-2 border-fae/60 shadow-xl relative overflow-hidden group-hover:border-fae transition-all duration-300 group-hover:scale-105">
-              {/* Avatar Image or Default Dark Fantasy Avatar */}
+            <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-2xl bg-fq-surface-2 flex items-center justify-center border-2 border-fq-gold/60 shadow-xl relative overflow-hidden group-hover:border-fq-gold transition-all duration-300 group-hover:scale-105">
+              {/* Avatar Image or Default Avatar */}
               {avatarUrl ? (
                 <img
                   src={avatarUrl}
@@ -179,41 +179,41 @@ export const PlayerStatusCard: React.FC = () => {
                   className="w-full h-full object-cover rounded-2xl"
                 />
               ) : (
-                <div className="w-full h-full rounded-2xl bg-gradient-to-br from-[#11212D] via-[#253745] to-[#06141B] flex flex-col items-center justify-center relative overflow-hidden select-none border border-[#4A5C6A]">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(204,208,207,0.2)_0%,transparent_70%)]" />
-                  <Shield className="w-10 h-10 sm:w-14 sm:h-14 text-fae/20 absolute -bottom-1" />
-                  <span className="font-rpg font-black text-2xl sm:text-3xl md:text-4xl text-parchment drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] relative z-10">
+                <div className="w-full h-full rounded-2xl bg-fq-surface-3 flex flex-col items-center justify-center relative overflow-hidden select-none border border-fq-line-2">
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(184,122,20,0.14)_0%,transparent_70%)]" />
+                  <Shield className="w-10 h-10 sm:w-14 sm:h-14 text-fq-gold/25 absolute -bottom-1" />
+                  <span className="font-rpg font-black text-2xl sm:text-3xl md:text-4xl text-fq-ink relative z-10">
                     {initialLetter}
                   </span>
-                  <Sparkles className="w-3 h-3 text-fae/80 absolute top-1.5 right-1.5 animate-pulse" />
+                  <Sparkles className="w-3 h-3 text-fq-gold/80 absolute top-1.5 right-1.5 animate-pulse" />
                 </div>
               )}
 
-              {/* Hover Dark Overlay with Camera Icon */}
+              {/* Hover Overlay */}
               <div className="absolute inset-0 bg-black/65 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center gap-0.5 sm:gap-1 z-10 rounded-2xl pointer-events-none">
-                <Camera className="w-4 h-4 sm:w-5 sm:h-5 text-fae animate-bounce" />
-                <span className="text-[9px] sm:text-[10px] font-extrabold text-parchment tracking-wider uppercase drop-shadow">
+                <Camera className="w-4 h-4 sm:w-5 sm:h-5 text-white animate-bounce" />
+                <span className="text-[9px] sm:text-[10px] font-extrabold text-white tracking-wider uppercase drop-shadow">
                   Đổi Ảnh
                 </span>
               </div>
 
               {/* Uploading Spinner Overlay */}
               {isUploading && (
-                <div className="absolute inset-0 bg-thorn-dark/85 backdrop-blur-sm flex flex-col items-center justify-center gap-1 z-20 rounded-2xl pointer-events-none">
-                  <Loader2 className="w-5 h-5 text-fae animate-spin" />
-                  <span className="text-[9px] font-bold text-amber-200">Đang tải...</span>
+                <div className="absolute inset-0 bg-fq-page/85 backdrop-blur-sm flex flex-col items-center justify-center gap-1 z-20 rounded-2xl pointer-events-none">
+                  <Loader2 className="w-5 h-5 text-fq-gold animate-spin" />
+                  <span className="text-[9px] font-bold text-fq-gold">Đang tải...</span>
                 </div>
               )}
             </div>
 
-            {/* CHI TIẾT RANK Action Button at bottom of Avatar frame */}
+            {/* CHI TIẾT RANK Action Button */}
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setRoadmapOpen(true);
               }}
-              className="absolute -bottom-2 sm:-bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 sm:px-2.5 rounded-full text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider bg-fae text-thorn-dark shadow-md hover:scale-105 transition flex items-center gap-0.5 border border-parchment/30 z-20"
+              className="absolute -bottom-2 sm:-bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 sm:px-2.5 rounded-full text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider bg-fq-gold text-white shadow-md hover:scale-105 transition flex items-center gap-0.5 border border-white/25 z-20"
               title="Nhấn để xem Lộ Trình Chinh Phục Đỉnh Thách Đấu"
             >
               <span>CHI TIẾT RANK</span>
@@ -239,31 +239,31 @@ export const PlayerStatusCard: React.FC = () => {
                 <span className={resolveTitleObject(equippedTitleId).color}>
                   {resolveTitleObject(equippedTitleId).name}
                 </span>
-                <span className="text-[9px] text-parchment/50 font-normal">| Đổi</span>
+                <span className="text-[9px] opacity-70 font-normal">| Đổi</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setOathOpen(true)}
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#11212D] hover:bg-[#253745] border border-[#253745] hover:border-[#4A5C6A] text-[10px] sm:text-[11px] text-[#CCD0CF] font-bold transition shadow-sm hover:scale-105"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-fq-surface-2 hover:bg-fq-surface-3 border border-fq-line hover:border-fq-line-2 text-[10px] sm:text-[11px] text-fq-ink font-bold transition shadow-sm hover:scale-105"
                 title="Xem lại Bản Khế Ước Thợ Săn FaeQuest"
               >
-                <Scroll className="w-3.5 h-3.5 text-[#CCD0CF]" />
+                <Scroll className="w-3.5 h-3.5 text-fq-ink" />
                 <span>Khế Ước</span>
               </button>
             </div>
 
             {/* Player Name */}
             <div className="flex items-center">
-              <h2 className="text-lg sm:text-xl md:text-2xl font-extrabold text-parchment tracking-tight truncate">
+              <h2 className="text-lg sm:text-xl md:text-2xl font-extrabold text-fq-ink tracking-tight truncate">
                 {playerName}
               </h2>
             </div>
 
             {/* Rank Tier Badge with Rank Image */}
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              <span className="text-[10px] sm:text-[11px] uppercase tracking-wider text-parchment/60">Bậc:</span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-rpg font-bold text-[11px] sm:text-xs bg-gradient-to-r from-fae to-bargain text-parchment shadow border border-parchment/20">
+              <span className="text-[10px] sm:text-[11px] uppercase tracking-wider text-fq-ink-2">Bậc:</span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-rpg font-bold text-[11px] sm:text-xs bg-fq-gold/15 text-fq-ink shadow border border-fq-gold/35">
                 <img
                   src={currentTier.iconUrl}
                   alt={currentTier.name}
@@ -272,14 +272,14 @@ export const PlayerStatusCard: React.FC = () => {
                 />
                 <span>{currentTier.name.toUpperCase()}</span>
               </span>
-              <span className="px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold bg-opal/30 border border-opal-light/40 text-parchment flex items-center gap-1">
-                <Trophy className="w-3 h-3 text-amber-300" />
+              <span className="px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold bg-fq-surface-2 border border-fq-line-2 text-fq-ink flex items-center gap-1">
+                <Trophy className="w-3 h-3 text-fq-gold" />
                 <span>#{playerRankPos} BXH</span>
               </span>
 
               {streakDays >= 3 && (
-                <span className="px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center gap-1">
-                  <Flame className="w-3 h-3 text-amber-400 fill-amber-400" />
+                <span className="px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold bg-amber-500/20 text-fq-gold border border-amber-500/35 flex items-center gap-1">
+                  <Flame className="w-3 h-3 text-amber-500 fill-amber-500" />
                   <span>+20% EXP</span>
                 </span>
               )}
@@ -288,37 +288,37 @@ export const PlayerStatusCard: React.FC = () => {
         </div>
 
         {/* Hàng 2 (Mobile) / Cột 2 (Desktop): Tiến Độ EXP (4 cols) */}
-        <div className="lg:col-span-4 bg-thorn-dark/70 rounded-xl p-3 sm:p-4 border border-opal/30 space-y-2">
+        <div className="lg:col-span-4 bg-fq-page rounded-xl p-3 sm:p-4 border border-fq-line space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-parchment/80 flex items-center gap-1.5">
-              <Star className="w-3.5 h-3.5 text-fae fill-fae" />
+            <span className="font-semibold text-fq-ink flex items-center gap-1.5">
+              <Star className="w-3.5 h-3.5 text-fq-gold fill-fq-gold" />
               Tiến Độ EXP
             </span>
-            <span className="font-bold text-fae">
+            <span className="font-bold text-fq-gold">
               {nextTier ? `${exp} / ${nextTier.minExp} EXP` : `${exp} EXP (TỐI ĐA)`}
             </span>
           </div>
 
           {/* Progress bar container */}
-          <div className="w-full bg-thorn-dark h-3 rounded-full overflow-hidden p-0.5 border border-opal/40">
+          <div className="w-full bg-fq-surface-2 h-3 rounded-full overflow-hidden p-0.5 border border-fq-line">
             <div
               className="exp-bar-fill h-full rounded-full transition-all duration-500"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-parchment/70">
+          <div className="flex items-center justify-between text-[11px] text-fq-ink-2">
             <div className="truncate">
               {nextTier ? (
                 <span>
-                  Cần thêm <strong className="text-fae font-bold">{expNeeded} EXP</strong> lên{' '}
-                  <strong className="text-parchment font-bold">{nextTier.name.toUpperCase()}</strong>
+                  Cần thêm <strong className="text-fq-gold font-bold">{expNeeded} EXP</strong> lên{' '}
+                  <strong className="text-fq-ink font-bold">{nextTier.name.toUpperCase()}</strong>
                 </span>
               ) : (
-                <span className="text-fae font-bold">Đỉnh Cao Thách Đấu!</span>
+                <span className="text-fq-gold font-bold">Đỉnh Cao Thách Đấu!</span>
               )}
             </div>
-            <span className="text-fae-light font-bold shrink-0 ml-2 inline-flex items-center gap-1">
+            <span className="text-fq-gold font-bold shrink-0 ml-2 inline-flex items-center gap-1">
               {nextTier ? (
                 <>
                   <span>Thưởng: +{nextTier.bonusCoins || nextTier.coinBonus}</span>
@@ -333,16 +333,16 @@ export const PlayerStatusCard: React.FC = () => {
 
         {/* Hàng 3 (Mobile) / Cột 3 (Desktop): Quick Stats (3 cols) */}
         <div className="lg:col-span-3 grid grid-cols-2 gap-2.5 w-full">
-          <div className="bg-thorn-dark/80 rounded-xl p-2.5 sm:p-3 border border-fae/40 flex flex-col items-center justify-center text-center shadow group">
+          <div className="bg-fq-page rounded-xl p-2.5 sm:p-3 border border-fq-gold/40 flex flex-col items-center justify-center text-center shadow group">
             <CoinIcon size="lg" className="mb-0.5" />
-            <span className="text-lg sm:text-xl font-extrabold text-fae leading-tight">{coins}</span>
-            <span className="text-[10px] text-parchment/65 font-medium">Xu Vàng</span>
+            <span className="text-lg sm:text-xl font-extrabold text-fq-gold leading-tight">{coins}</span>
+            <span className="text-[10px] text-fq-ink-2 font-medium">Xu Vàng</span>
           </div>
 
-          <div className="bg-thorn-dark/80 rounded-xl p-2.5 sm:p-3 border border-opal/40 flex flex-col items-center justify-center text-center shadow">
-            <CheckCircle className="w-5 h-5 text-emerald-400 mb-0.5" />
-            <span className="text-lg sm:text-xl font-extrabold text-parchment leading-tight">{completedTotal}</span>
-            <span className="text-[10px] text-parchment/65 font-medium">Đã Xong</span>
+          <div className="bg-fq-page rounded-xl p-2.5 sm:p-3 border border-fq-line flex flex-col items-center justify-center text-center shadow">
+            <CheckCircle className="w-5 h-5 text-fq-mint mb-0.5" />
+            <span className="text-lg sm:text-xl font-extrabold text-fq-ink leading-tight">{completedTotal}</span>
+            <span className="text-[10px] text-fq-ink-2 font-medium">Đã Xong</span>
           </div>
         </div>
       </div>

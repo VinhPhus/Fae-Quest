@@ -195,3 +195,65 @@ body.u255-grabbing * {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ============================================================================
+   Ivory Sanctuary (Light Mode) Overrides — #255 Quest Kanban
+   ============================================================================ */
+:root[data-theme="light"] .u255-col {
+  background: rgba(234, 229, 220, 0.74);
+  border-color: rgba(15, 31, 41, 0.10);
+}
+
+:root[data-theme="light"] .u255-col.is-over {
+  background: rgba(223, 216, 204, 0.92);
+  box-shadow: 0 12px 26px -12px rgba(15, 31, 41, 0.18);
+}
+
+:root[data-theme="light"] .u255-ch b {
+  background: rgba(15, 31, 41, 0.07);
+  border-color: rgba(15, 31, 41, 0.12);
+  color: #0F1F29;
+}
+
+:root[data-theme="light"] .u255-ph {
+  border-color: rgba(184, 122, 20, 0.50);
+  background: rgba(184, 122, 20, 0.08);
+}
+
+:root[data-theme="light"] .u255-cd {
+  background: #FCFBF8;
+  border-color: rgba(15, 31, 41, 0.10);
+  color: #0F1F29;
+  box-shadow: 0 2px 8px -2px rgba(15, 31, 41, 0.08);
+}
+
+:root[data-theme="light"] .u255-cd:hover {
+  background: #FFFFFF;
+  border-color: rgba(15, 31, 41, 0.22);
+}
+
+:root[data-theme="light"] .u255-cd.is-lift {
+  background: #FFFFFF;
+  border-color: rgba(184, 122, 20, 0.65);
+  box-shadow: 0 20px 36px -12px rgba(15, 31, 41, 0.22);
+}
+
+:root[data-theme="light"] .u255-cd.is-land {
+  box-shadow: 0 10px 24px -8px rgba(15, 31, 41, 0.18);
+}
+
+:root[data-theme="light"] .u255-cd.is-done {
+  background: rgba(252, 251, 248, 0.78);
+  border-color: rgba(14, 138, 95, 0.24);
+}
+
+:root[data-theme="light"] .u255-cd.is-done:hover {
+  background: #FCFBF8;
+  border-color: rgba(14, 138, 95, 0.42);
+}
+
+:root[data-theme="light"] .u255-cd.is-done em {
+  background: #0E8A5F;
+  color: #FFFFFF;
+  box-shadow: 0 0 10px rgba(14, 138, 95, 0.30);
+}

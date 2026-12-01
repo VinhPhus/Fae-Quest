@@ -54,6 +54,7 @@ export const ChillyHealingView: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const zenTimerRef = useRef<any>(null);
+  const currentUserId = useFaeQuestStore((s) => s.currentUser?.id || null);
 
   // Store nhạc để render viên thuốc phát nhạc mini khi thu gọn ở màn ngang nhỏ
   const {
@@ -116,20 +117,32 @@ export const ChillyHealingView: React.FC = () => {
     };
   }, [isFullscreen]);
 
-  // 3. Tải ảnh tùy chỉnh và cài đặt hiển thị từ IndexedDB khi mở trang
+  // 3. Tải ảnh tùy chỉnh và cài đặt hiển thị từ IndexedDB theo đúng tài khoản
   useEffect(() => {
+    let cancelled = false;
+    setCustomArtUrl(null);
+    setSharpness('none');
+    setFrameMode('cover');
+
     async function loadInitial() {
-      const savedArt = await getCustomPixelArtBlob();
+      if (!currentUserId) return;
+      const savedArt = await getCustomPixelArtBlob(currentUserId);
+      if (cancelled) return;
       if (savedArt?.url) {
         setCustomArtUrl(savedArt.url);
       }
-      const savedSharpness = await getChillySetting<ChillySharpness>('last_sharpness', 'none');
-      const savedFrameMode = await getChillySetting<ChillyFrameMode>('last_frame_mode', 'cover');
+      const savedSharpness = await getChillySetting<ChillySharpness>('last_sharpness', 'none', currentUserId);
+      const savedFrameMode = await getChillySetting<ChillyFrameMode>('last_frame_mode', 'cover', currentUserId);
+      if (cancelled) return;
       setSharpness(savedSharpness);
       setFrameMode(savedFrameMode);
     }
     loadInitial();
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUserId]);
 
   // 4. Tải file ảnh/GIF/video mới từ máy
   const handleArtFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -138,7 +151,7 @@ export const ChillyHealingView: React.FC = () => {
 
     try {
       setIsUploading(true);
-      const newUrl = await saveCustomPixelArtBlob(file);
+      const newUrl = await saveCustomPixelArtBlob(file, currentUserId);
       setCustomArtUrl(newUrl);
       toast.info('Đã cập nhật không gian Healing', `Đã áp dụng hình nền «${file.name}»`, {
         accent: 'healing',
@@ -155,7 +168,7 @@ export const ChillyHealingView: React.FC = () => {
   // Khôi phục ảnh mặc định hệ thống
   const handleResetToDefaultArt = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    await removeCustomPixelArtBlob();
+    await removeCustomPixelArtBlob(currentUserId);
     setCustomArtUrl(null);
   };
 
@@ -276,7 +289,7 @@ export const ChillyHealingView: React.FC = () => {
     };
     const next = cycleMap[sharpness];
     setSharpness(next);
-    saveChillySetting('last_sharpness', next);
+    saveChillySetting('last_sharpness', next, currentUserId);
   };
 
   // Xoay vòng khung hình: Tràn viền -> Nét gốc -> Pixel -> Tràn viền
@@ -290,7 +303,7 @@ export const ChillyHealingView: React.FC = () => {
     };
     const next = cycleMap[frameMode];
     setFrameMode(next);
-    saveChillySetting('last_frame_mode', next);
+    saveChillySetting('last_frame_mode', next, currentUserId);
   };
 
   const getSharpnessLabel = () => {
@@ -342,21 +355,21 @@ export const ChillyHealingView: React.FC = () => {
       />
 
       {/* ================= HEADER TRANG CHILLY HEALING ================= */}
-      <div className="rounded-2xl sm:rounded-3xl p-4 sm:p-5 bg-[#11212D] border border-[#253745] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl">
+      <div className="rounded-2xl sm:rounded-3xl p-4 sm:p-5 bg-fq-surface border border-fq-line flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-[0_12px_32px_var(--fq-shadow)]">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#06141B] border border-[#4A5C6A] text-xs font-bold text-[#CCD0CF]">
-              <HeartPulse className="w-3.5 h-3.5 text-[#7EE8C0] animate-pulse drop-shadow-[0_0_6px_rgba(126,232,192,0.8)]" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fq-surface-2 border border-fq-line-2 text-xs font-bold text-fq-ink">
+              <HeartPulse className="w-3.5 h-3.5 text-fq-mint animate-pulse drop-shadow-[0_0_6px_rgba(14,138,95,0.45)]" />
               <span>Khoảnh Khắc Hồi Phục Thợ Săn</span>
             </span>
-            <span className="text-xs font-extrabold text-[#7EE8C0] px-2 py-0.5 rounded-full bg-[#7EE8C0]/10 border border-[#7EE8C0]/30 hidden sm:inline-block">
+            <span className="text-xs font-extrabold text-fq-mint px-2 py-0.5 rounded-full bg-fq-mint/12 border border-fq-mint/30 hidden sm:inline-block">
               Thư Giãn
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-[#CCD0CF] font-rpg tracking-wide flex items-center gap-2">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-fq-ink font-rpg tracking-wide flex items-center gap-2">
             <span>Chilly Healing</span>
           </h2>
-          <p className="text-xs text-[#9BA8AB] max-w-xl leading-relaxed">
+          <p className="text-xs text-fq-ink-2 max-w-xl leading-relaxed">
             Nơi bạn tạm gác lại chuỗi nhiệm vụ cam go, sống chậm ngắm những bức tranh nghệ thuật thư thái và hòa mình vào giai điệu yêu thích.
           </p>
         </div>
@@ -367,10 +380,10 @@ export const ChillyHealingView: React.FC = () => {
             type="button"
             disabled={isUploading}
             onClick={() => fileInputRef.current?.click()}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#06141B] hover:bg-[#253745] border border-[#253745] hover:border-[#4A5C6A] text-xs font-bold text-[#CCD0CF] flex items-center gap-1.5 transition cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-fq-surface-2 hover:bg-fq-surface-3 border border-fq-line hover:border-fq-line-2 text-xs font-bold text-fq-ink flex items-center gap-1.5 transition cursor-pointer"
             title="Tải ảnh hoặc GIF của bạn từ thiết bị"
           >
-            <Upload className="w-4 h-4 text-[#7EE8C0]" />
+            <Upload className="w-4 h-4 text-fq-mint" />
             <span>{customArtUrl ? 'Đổi Ảnh Của Tôi' : 'Tải Ảnh Của Tôi'}</span>
           </button>
 
@@ -378,7 +391,7 @@ export const ChillyHealingView: React.FC = () => {
             <button
               type="button"
               onClick={handleResetToDefaultArt}
-              className="min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-[#06141B] hover:bg-rose-950/60 border border-[#253745] text-[#9BA8AB] hover:text-rose-300 text-xs font-bold transition flex items-center justify-center cursor-pointer"
+              className="min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-fq-surface-2 hover:bg-rose-500/15 border border-fq-line text-fq-ink-2 hover:text-fq-danger text-xs font-bold transition flex items-center justify-center cursor-pointer"
               title="Khôi phục lại tranh Hiệp Sĩ mặc định"
             >
               <RotateCcw className="w-4 h-4" />
@@ -391,7 +404,7 @@ export const ChillyHealingView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Khung Tranh Nghệ Thuật Tiêu Chuẩn (aspect-[16/10] gọn gàng trên cả Mobile & Desktop) */}
         <div className="lg:col-span-7 flex flex-col gap-4">
-          <div className="relative w-full aspect-[16/10] rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-[#06141B] group">
+          <div className="relative w-full aspect-[16/10] rounded-3xl overflow-hidden border border-fq-line shadow-[0_18px_40px_var(--fq-shadow)] bg-[#06141B] group">
             {/* Nội dung ảnh */}
             <div className="w-full h-full">
               <DefaultPixelArtView
@@ -400,31 +413,6 @@ export const ChillyHealingView: React.FC = () => {
                 sharpness={sharpness}
                 frameMode={frameMode}
               />
-            </div>
-
-            {/* Nút Đổi Ảnh & Khôi phục góc dưới trái (vùng chạm >= 44x44px, tự mờ khi không hover trên Desktop) */}
-            <div className="absolute bottom-3 left-3 z-20 flex items-center gap-1.5 opacity-90 md:opacity-75 group-hover:opacity-100 transition-opacity duration-300">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#06141B]/80 hover:bg-[#06141B] backdrop-blur-md border border-white/15 text-xs font-bold text-[#CCD0CF] hover:text-white transition flex items-center gap-1.5 cursor-pointer shadow-lg"
-                title="Đổi ảnh hoặc GIF từ thiết bị"
-              >
-                <Upload className="w-3.5 h-3.5 text-[#7EE8C0]" />
-                <span>Đổi Ảnh</span>
-              </button>
-
-              {customArtUrl && (
-                <button
-                  type="button"
-                  onClick={handleResetToDefaultArt}
-                  className="min-w-[44px] min-h-[44px] px-3 py-2 rounded-xl bg-[#06141B]/80 hover:bg-rose-950/80 backdrop-blur-md border border-white/15 text-xs font-bold text-[#9BA8AB] hover:text-rose-300 transition flex items-center justify-center gap-1 cursor-pointer shadow-lg"
-                  title="Khôi phục ảnh Hiệp Sĩ mặc định"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Ảnh gốc</span>
-                </button>
-              )}
             </div>
 
             {/* Nút Fullscreen nổi rõ góc trên phải dễ bấm ngón cái (>= 44x44px) */}
@@ -465,7 +453,8 @@ export const ChillyHealingView: React.FC = () => {
                 }, 4000);
               }
             }}
-            className={`z-[9990] bg-[#06141B] overflow-hidden flex items-center justify-center select-none overscroll-none touch-none transition-transform duration-300 ${
+            data-theme="dark"
+            className={`fq-dark-scope fq-chilly-fs z-[9990] bg-[#06141B] overflow-hidden flex items-center justify-center select-none overscroll-none touch-none transition-transform duration-300 ${
               isRotatedLandscape
                 ? 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rotate-90 w-[100dvh] h-[100dvw]'
                 : 'fixed inset-0 rotate-0 w-screen h-[100dvh]'

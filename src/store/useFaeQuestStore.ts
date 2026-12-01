@@ -61,6 +61,17 @@ import { playSoundEffect } from '../utils/soundEffects';
 import { playSound, setMasterVolume, AmbientType } from '../utils/soundEngine';
 import { getFocusRemainingMs, getFocusRewardMinutes, readFocusSession, saveFocusSession, type FocusSession } from '../utils/focusSession';
 import { notifyFocusCompletion, requestFocusNotifications, stopFocusMedia, syncFocusMedia, updateFocusMediaTitle } from '../utils/focusMedia';
+import { chillySynth } from '../utils/chillySynth';
+import { setActiveChillyUserId, revokeChillyBlobCache } from '../utils/chillyStorage';
+import {
+  getUserScopedLocalItem,
+  setUserScopedLocalItem,
+  getUserScopedSessionItem,
+  setUserScopedSessionItem,
+  getLastActiveUserId,
+  setLastActiveUserId,
+  purgeLegacyUserStorage,
+} from '../utils/userStorage';
 import { triggerCoinBurst } from '../components/ui/CoinBurstOverlay';
 import { deleteCloudinaryImages } from '../utils/cloudinaryDelete';
 import { localizeError } from '../utils/errorLocalization';
@@ -639,6 +650,7 @@ interface FaeQuestState {
     onSuccessHold?: () => Promise<void> | void
   ) => Promise<{ success: boolean; error?: string }>;
   signOut: () => Promise<void>;
+  resetAllUserStores: (nextUserId?: string | null) => void;
 }
 
 let autoSyncTimer: any = null;
@@ -651,7 +663,7 @@ let authListenerRegistered = false;
 
 function queueCloudWrite<T>(write: () => Promise<T>): Promise<T> {
   const next = cloudWrite.then(write);
-  cloudWrite = next.then(() => {}, () => {});
+  cloudWrite = next.then(() => { }, () => { });
   return next;
 }
 
@@ -683,11 +695,11 @@ function cloudSnapshot(state: FaeQuestState): UserStateCloud {
     dailyActivityHistory: state.dailyActivityHistory,
     ...(Array.isArray(state.chillyTracks)
       ? {
-          chillyTracks: state.chillyTracks.map((t) => ({
-            ...t,
-            src: t.cloudUrl || (t.src && !t.src.startsWith('blob:') ? t.src : ''),
-          })),
-        }
+        chillyTracks: state.chillyTracks.map((t) => ({
+          ...t,
+          src: t.cloudUrl || (t.src && !t.src.startsWith('blob:') ? t.src : ''),
+        })),
+      }
       : {}),
   };
 }
@@ -712,12 +724,25 @@ const debouncedAutoSync = (store: any) => {
   }, 500);
 };
 
-const QUICK_COMPLETION_SESSION_KEY = 'faequest_quick_completions';
+const DEFAULT_CUMULATIVE_CATEGORY_STATS: Record<TaskCategory, CategoryStatRecord> = {
+  'hoc-tap': { completed: 0, expGained: 0 },
+  'cong-viec': { completed: 0, expGained: 0 },
+  'the-luc': { completed: 0, expGained: 0 },
+  'ca-nhan': { completed: 0, expGained: 0 },
+  'sang-tao': { completed: 0, expGained: 0 },
+};
 
-export const getQuickCompletions = (): number[] => {
-  if (typeof window === 'undefined') return [];
+const DEFAULT_CUMULATIVE_DIFFICULTY_STATS: Record<TaskDifficulty, number> = {
+  easy: 0,
+  medium: 0,
+  hard: 0,
+  boss: 0,
+};
+
+export const getQuickCompletions = (userId?: string | null): number[] => {
+  if (typeof window === 'undefined' || !userId) return [];
   try {
-    const raw = sessionStorage.getItem(QUICK_COMPLETION_SESSION_KEY);
+    const raw = getUserScopedSessionItem(userId, 'quick_completions');
     if (!raw) return [];
     const arr = JSON.parse(raw);
     if (!Array.isArray(arr)) return [];
@@ -728,43 +753,41 @@ export const getQuickCompletions = (): number[] => {
   }
 };
 
-export const recordQuickCompletion = () => {
-  if (typeof window === 'undefined') return;
+export const recordQuickCompletion = (userId?: string | null) => {
+  if (typeof window === 'undefined' || !userId) return;
   try {
-    const current = getQuickCompletions();
+    const current = getQuickCompletions(userId);
     current.push(Date.now());
-    sessionStorage.setItem(QUICK_COMPLETION_SESSION_KEY, JSON.stringify(current));
+    setUserScopedSessionItem(userId, 'quick_completions', JSON.stringify(current));
   } catch { }
 };
 
-const FAESTORE_CUSTOM_SHOP_ITEMS_KEY = 'faequest_custom_shop_items';
-
 /**
- * Lấy danh sách vật phẩm tự thưởng từ LocalStorage để bảo toàn vĩnh viễn khi F5
+ * Lấy danh sách vật phẩm tự thưởng theo đúng userId (tuyệt đối không đọc key chung giữa các tài khoản)
  */
-export const getStoredShopItems = (): ShopItem[] => {
-  if (typeof window === 'undefined') return INITIAL_SHOP_ITEMS;
+export const getStoredShopItems = (userId?: string | null): ShopItem[] => {
+  if (typeof window === 'undefined' || !userId) return INITIAL_SHOP_ITEMS;
   try {
-    const raw = localStorage.getItem(FAESTORE_CUSTOM_SHOP_ITEMS_KEY);
+    const raw = getUserScopedLocalItem(userId, 'custom_shop_items');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed;
     }
   } catch (e) {
-    console.warn('Lỗi đọc faequest_custom_shop_items:', e);
+    console.warn('Lỗi đọc user custom_shop_items:', e);
   }
   return INITIAL_SHOP_ITEMS;
 };
 
 /**
- * Lưu danh sách vật phẩm tự thưởng vào LocalStorage tức thời
+ * Lưu danh sách vật phẩm tự thưởng theo đúng userId
  */
-export const saveStoredShopItems = (items: ShopItem[]): void => {
-  if (typeof window === 'undefined') return;
+export const saveStoredShopItems = (items: ShopItem[], userId?: string | null): void => {
+  if (typeof window === 'undefined' || !userId) return;
   try {
-    localStorage.setItem(FAESTORE_CUSTOM_SHOP_ITEMS_KEY, JSON.stringify(items));
+    setUserScopedLocalItem(userId, 'custom_shop_items', JSON.stringify(items));
   } catch (e) {
-    console.warn('Lỗi lưu faequest_custom_shop_items:', e);
+    console.warn('Lỗi lưu user custom_shop_items:', e);
   }
 };
 
@@ -791,28 +814,17 @@ export const useFaeQuestStore = create<FaeQuestState>()(
       focusAmbient: 'rain',
       dailyCompletedCount: 0,
       dailyBossCompletedCount: 0,
-      tasks: INITIAL_TASKS,
-      shopItems: getStoredShopItems(),
-      inventory: INITIAL_INVENTORY,
+      tasks: [],
+      shopItems: INITIAL_SHOP_ITEMS,
+      inventory: [],
       rivals: [],
       communityProfiles: [],
       systemQuests: INITIAL_SYSTEM_QUESTS,
       unlockedTitleIds: ['title_tan_binh_gai_do'],
       equippedTitleId: 'title_tan_binh_gai_do',
-      focusSessionsCompleted: 2,
-      cumulativeCategoryStats: {
-        'hoc-tap': { completed: 0, expGained: 0 },
-        'cong-viec': { completed: 0, expGained: 0 },
-        'the-luc': { completed: 0, expGained: 0 },
-        'ca-nhan': { completed: 0, expGained: 0 },
-        'sang-tao': { completed: 0, expGained: 0 },
-      },
-      cumulativeDifficultyStats: {
-        easy: 0,
-        medium: 0,
-        hard: 0,
-        boss: 0,
-      },
+      focusSessionsCompleted: 0,
+      cumulativeCategoryStats: { ...DEFAULT_CUMULATIVE_CATEGORY_STATS },
+      cumulativeDifficultyStats: { ...DEFAULT_CUMULATIVE_DIFFICULTY_STATS },
       dailyActivityHistory: {},
 
       // Anti-Cheat & Concurrency Lock
@@ -868,7 +880,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
       rewardPopup: null,
       isWriteJournalOpen: false,
       editingJournal: null,
-      isOathOpen: typeof window !== 'undefined' ? localStorage.getItem('faequest_oath_accepted') !== 'true' : false,
+      isOathOpen: false,
       confirmEarlyTask: null,
       lastCompletedTimestamp: 0,
       isSidebarCollapsed: false,
@@ -902,7 +914,9 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             return;
           }
 
-          if (data) {
+          if (get().currentUser?.id !== userId) return;
+
+          if (Array.isArray(data)) {
             set({ journals: data as JournalEntry[] });
           }
         } catch (e) {
@@ -1108,7 +1122,8 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             .eq('receiver_id', userId)
             .order('created_at', { ascending: false });
 
-          if (!error && data) {
+          if (!error && Array.isArray(data)) {
+            if (get().currentUser?.id !== userId) return;
             const msgs = data as UserMessage[];
             const unread = msgs.filter((m) => !m.is_read).length;
             set({ userMessages: msgs, unreadMessagesCount: unread });
@@ -1247,11 +1262,14 @@ export const useFaeQuestStore = create<FaeQuestState>()(
       },
 
       fetchAdminAssets: async () => {
+        const reqUserId = get().currentUser?.id || null;
         try {
           const { data, error } = await supabase
             .from('admin_assets')
             .select('*')
             .order('created_at', { ascending: false });
+
+          if (reqUserId && get().currentUser?.id !== reqUserId) return;
 
           if (!error && data && data.length > 0) {
             // Đảm bảo các tài nguyên mặc định từ DEFAULT_ADMIN_ASSETS luôn có mặt đầy đủ
@@ -1259,8 +1277,8 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             const missingDefaults = DEFAULT_ADMIN_ASSETS.filter((def) => !existingUrls.has(def.url));
             set({ adminAssets: [...data, ...missingDefaults] as AdminAsset[] });
           } else {
-            if (typeof window !== 'undefined') {
-              const cached = localStorage.getItem('faequest_local_admin_assets');
+            if (typeof window !== 'undefined' && reqUserId) {
+              const cached = getUserScopedLocalItem(reqUserId, 'local_admin_assets');
               if (cached) {
                 try {
                   const parsed = JSON.parse(cached);
@@ -1310,9 +1328,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             const current = get().adminAssets;
             const updated = [newLocalItem, ...current];
             set({ adminAssets: updated });
-            if (typeof window !== 'undefined') {
-              localStorage.setItem('faequest_local_admin_assets', JSON.stringify(updated));
-            }
+            setUserScopedLocalItem(get().currentUser?.id, 'local_admin_assets', JSON.stringify(updated));
             get().addToast('Đã lưu tài nguyên vào kho!', 'success');
             return true;
           }
@@ -1335,9 +1351,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           }
           const updated = get().adminAssets.filter((a) => a.id !== id);
           set({ adminAssets: updated });
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('faequest_local_admin_assets', JSON.stringify(updated));
-          }
+          setUserScopedLocalItem(get().currentUser?.id, 'local_admin_assets', JSON.stringify(updated));
           get().addToast('Đã xóa tài nguyên khỏi kho', 'info');
           return true;
         } catch (e: any) {
@@ -1347,6 +1361,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
       },
 
       fetchSeasonAnnouncements: async () => {
+        const reqUserId = get().currentUser?.id || null;
         try {
           const { data, error } = await supabase
             .from('season_announcements')
@@ -1354,9 +1369,11 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             .order('is_pinned', { ascending: false })
             .order('created_at', { ascending: false });
 
-          if (!error && data) {
+          if (reqUserId && get().currentUser?.id !== reqUserId) return;
+
+          if (!error && Array.isArray(data)) {
             set({ seasonAnnouncements: data as SeasonAnnouncement[] });
-            const lastSeen = typeof window !== 'undefined' ? localStorage.getItem('faequest_last_seen_announcement_time') : null;
+            const lastSeen = getUserScopedLocalItem(reqUserId, 'last_seen_announcement_time');
             if (!lastSeen) {
               set({ unreadAnnouncementsCount: data.length });
             } else {
@@ -1364,15 +1381,15 @@ export const useFaeQuestStore = create<FaeQuestState>()(
               const unread = data.filter((item) => new Date(item.created_at).getTime() > lastTime).length;
               set({ unreadAnnouncementsCount: unread });
             }
-          } else {
-            if (typeof window !== 'undefined') {
-              const cached = localStorage.getItem('faequest_local_season_announcements');
-              if (cached) {
-                try {
-                  const parsed = JSON.parse(cached);
+          } else if (reqUserId) {
+            const cached = getUserScopedLocalItem(reqUserId, 'local_season_announcements');
+            if (cached) {
+              try {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed)) {
                   set({ seasonAnnouncements: parsed });
-                } catch { }
-              }
+                }
+              } catch { }
             }
           }
         } catch (e) {
@@ -1410,9 +1427,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             const current = get().seasonAnnouncements;
             const updated = [newLocalItem, ...current];
             set({ seasonAnnouncements: updated });
-            if (typeof window !== 'undefined') {
-              localStorage.setItem('faequest_local_season_announcements', JSON.stringify(updated));
-            }
+            setUserScopedLocalItem(get().currentUser?.id, 'local_season_announcements', JSON.stringify(updated));
             get().addToast('Đã đăng thông báo mùa giải lên BXH!', 'success');
             return true;
           }
@@ -1439,9 +1454,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
               a.id === id ? { ...a, ...item } : a
             );
             set({ seasonAnnouncements: updated });
-            if (typeof window !== 'undefined') {
-              localStorage.setItem('faequest_local_season_announcements', JSON.stringify(updated));
-            }
+            setUserScopedLocalItem(get().currentUser?.id, 'local_season_announcements', JSON.stringify(updated));
             get().addToast('Đã cập nhật thông báo thành công!', 'success');
             return true;
           }
@@ -1466,9 +1479,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             console.warn('Supabase delete announcement warning, using local fallback:', error);
             const updated = get().seasonAnnouncements.filter((a) => a.id !== id);
             set({ seasonAnnouncements: updated });
-            if (typeof window !== 'undefined') {
-              localStorage.setItem('faequest_local_season_announcements', JSON.stringify(updated));
-            }
+            setUserScopedLocalItem(get().currentUser?.id, 'local_season_announcements', JSON.stringify(updated));
             get().addToast('Đã xóa thông báo mùa giải', 'info');
             return true;
           }
@@ -1487,9 +1498,11 @@ export const useFaeQuestStore = create<FaeQuestState>()(
       },
 
       markAnnouncementsAsRead: () => {
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('faequest_last_seen_announcement_time', new Date().toISOString());
-        }
+        setUserScopedLocalItem(
+          get().currentUser?.id,
+          'last_seen_announcement_time',
+          new Date().toISOString()
+        );
         set({ unreadAnnouncementsCount: 0 });
       },
 
@@ -1627,13 +1640,16 @@ export const useFaeQuestStore = create<FaeQuestState>()(
       },
 
       fetchSystemShopItems: async () => {
+        const reqUserId = get().currentUser?.id || null;
         try {
           const { data, error } = await supabase
             .from('system_shop_items')
             .select('*')
             .order('created_at', { ascending: true });
 
-          if (!error && data) {
+          if (reqUserId && get().currentUser?.id !== reqUserId) return;
+
+          if (!error && Array.isArray(data)) {
             set({ systemShopItems: data as SystemShopItem[] });
           }
         } catch (e) {
@@ -1687,13 +1703,16 @@ export const useFaeQuestStore = create<FaeQuestState>()(
       },
 
       fetchSystemAchievements: async () => {
+        const reqUserId = get().currentUser?.id || null;
         try {
           const { data, error } = await supabase
             .from('system_achievements')
             .select('*')
             .order('created_at', { ascending: true });
 
-          if (!error && data) {
+          if (reqUserId && get().currentUser?.id !== reqUserId) return;
+
+          if (!error && Array.isArray(data)) {
             const achievements = data as SystemAchievement[];
             set({ systemAchievements: achievements });
 
@@ -2192,7 +2211,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
               updated_at: new Date().toISOString(),
             })
             .eq('id', currUser.id)
-            .then(() => {}, () => {});
+            .then(() => { }, () => { });
         }
         debouncedAutoSync(get());
       },
@@ -2439,11 +2458,11 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           tasks: prev.tasks.map((t) =>
             t.id === id
               ? {
-                  ...t,
-                  status: nextStatus,
-                  completed: false,
-                  is_completed: false,
-                }
+                ...t,
+                status: nextStatus,
+                completed: false,
+                is_completed: false,
+              }
               : t
           ),
         }));
@@ -2505,7 +2524,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             return false;
           }
           if (ageMs < 120_000) {
-            if (getQuickCompletions().length >= 2) {
+            if (getQuickCompletions(owner).length >= 2) {
               playSoundEffect('warning', initial.soundEnabled);
               const waitSecs = Math.max(1, Math.ceil((120_000 - ageMs) / 1000));
               toast.err(
@@ -2514,7 +2533,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
               );
               return false;
             }
-            recordQuickCompletion();
+            recordQuickCompletion(owner);
           }
         }
 
@@ -2653,7 +2672,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
                       completedAt: savedTask.completedAt,
                       completed_at: savedTask.completed
                         ? (savedTask as any).completed_at ||
-                          new Date(savedTask.completedAt || completedAt).toISOString()
+                        new Date(savedTask.completedAt || completedAt).toISOString()
                         : undefined,
                       completionDate: savedTask.completionDate,
                       lastFocusSessionId: savedTask.lastFocusSessionId ?? t.lastFocusSessionId,
@@ -2859,7 +2878,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
                   p_exp_delta: 0,
                   p_coins_delta: -item.cost,
                 })
-                .then(() => {}, () => {});
+                .then(() => { }, () => { });
             } catch (e: any) {
               console.warn('RPC purchase_item error:', e);
               playSound('error_block', state.soundEnabled);
@@ -2929,11 +2948,12 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           emoji: emoji || '🎁',
         };
         const nextShopItems = [...get().shopItems, newItem];
+        const shopOwner = get().currentUser?.id || get().hunterId;
         set({
           shopItems: nextShopItems,
           isAddShopItemOpen: false,
         });
-        saveStoredShopItems(nextShopItems);
+        saveStoredShopItems(nextShopItems, shopOwner);
         get().addToast(`Đã thêm món quà "${newItem.title}" vào Cửa Hàng!`, 'success');
         debouncedAutoSync(get());
         get().syncToCloud(true);
@@ -2941,10 +2961,11 @@ export const useFaeQuestStore = create<FaeQuestState>()(
 
       deleteShopItem: (itemId: string) => {
         const nextShopItems = get().shopItems.filter((i) => i.id !== itemId);
+        const shopOwner = get().currentUser?.id || get().hunterId;
         set({
           shopItems: nextShopItems,
         });
-        saveStoredShopItems(nextShopItems);
+        saveStoredShopItems(nextShopItems, shopOwner);
         get().addToast('Đã xóa món quà khỏi Cửa Hàng', 'info');
         debouncedAutoSync(get());
         get().syncToCloud(true);
@@ -3100,9 +3121,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
       setCreateQuestOpen: (open: boolean) => set({ isCreateQuestOpen: open }),
       setQuestViewMode: (mode: 'bento' | 'list') => set({ questViewMode: mode }),
       acceptOath: () => {
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('faequest_oath_accepted', 'true');
-        }
+        setUserScopedLocalItem(get().currentUser?.id, 'oath_accepted', 'true');
         set({ isOathOpen: false });
         playSound('scroll_open', get().soundEnabled);
         get().addToast('Chào mừng Thợ Săn! Khế ước danh dự đã được thiết lập.', 'success');
@@ -3467,7 +3486,13 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             const preservedAuthKeys: Record<string, string> = {};
             for (let i = 0; i < localStorage.length; i++) {
               const key = localStorage.key(i);
-              if (key && (key.startsWith('sb-') || key.includes('supabase.auth'))) {
+              if (
+                key &&
+                (key.startsWith('sb-') ||
+                  key.includes('supabase.auth') ||
+                  key === 'faequest_device_theme' ||
+                  key === 'faequest_seen_changelog_version')
+              ) {
                 const val = localStorage.getItem(key);
                 if (val !== null) preservedAuthKeys[key] = val;
               }
@@ -3935,19 +3960,19 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           const prevStreakValue =
             savedDate === yesterday || state.lastStreakDate === yesterday ? currentStreak : 0;
 
-          // 5. Kiểm tra điều kiện mở Modal chúc mừng ngày mới (tối đa 1 lần/ngày)
+          // 5. Kiểm tra điều kiện mở Modal chúc mừng ngày mới (tối đa 1 lần/ngày theo từng userId)
           const didAdvanceStreak = finalStreak >= 1 && savedDate !== today;
           let shouldOpenCelebrationModal = false;
           if (didAdvanceStreak && typeof window !== 'undefined') {
-            const celebratedDate = localStorage.getItem('faequest_streak_celebrated_date');
+            const celebratedDate = getUserScopedLocalItem(String(userId), 'streak_celebrated_date');
             const isFullscreenBusy = useChillyAudioStore.getState().isChillyFullscreen;
             const isFocusBusy = Boolean(state.isFocusModalOpen);
 
             if (options?.skipModal) {
-              localStorage.setItem('faequest_streak_celebrated_date', today);
+              setUserScopedLocalItem(String(userId), 'streak_celebrated_date', today);
             } else if (celebratedDate !== today && !isFullscreenBusy && !isFocusBusy) {
               shouldOpenCelebrationModal = true;
-              localStorage.setItem('faequest_streak_celebrated_date', today);
+              setUserScopedLocalItem(String(userId), 'streak_celebrated_date', today);
             }
           }
 
@@ -3957,11 +3982,11 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             lastStreakDate: today,
             ...(shouldOpenCelebrationModal
               ? {
-                  streakCelebrationData: {
-                    prevStreak: prevStreakValue,
-                    newStreak: finalStreak,
-                  },
-                }
+                streakCelebrationData: {
+                  prevStreak: prevStreakValue,
+                  newStreak: finalStreak,
+                },
+              }
               : {}),
           });
 
@@ -4089,9 +4114,9 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           tasks: Array.isArray(s.tasks) ? s.tasks : curr.tasks,
           shopItems: Array.isArray(s.shopItems)
             ? (() => {
-                saveStoredShopItems(s.shopItems);
-                return s.shopItems;
-              })()
+              saveStoredShopItems(s.shopItems, curr.currentUser?.id || curr.hunterId);
+              return s.shopItems;
+            })()
             : curr.shopItems,
           inventory: Array.isArray(s.inventory) ? s.inventory : curr.inventory,
           systemQuests: Array.isArray(s.systemQuests) ? s.systemQuests : curr.systemQuests,
@@ -4160,7 +4185,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             lastStreakDate: s.lastStreakDate ? String(s.lastStreakDate).slice(0, 10) : '',
             tasks: Array.isArray(s.tasks) ? s.tasks : get().tasks,
             shopItems: Array.isArray(s.shopItems) ? (() => {
-              saveStoredShopItems(s.shopItems);
+              saveStoredShopItems(s.shopItems, cleanId);
               return s.shopItems;
             })() : get().shopItems,
             inventory: Array.isArray(s.inventory) ? s.inventory : get().inventory,
@@ -4225,6 +4250,15 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           if (session?.user) {
             const user = session.user;
             const hunterId = user.id;
+            const prevLastUserId = getLastActiveUserId();
+            if (
+              (prevLastUserId && prevLastUserId !== hunterId) ||
+              (get().currentUser?.id && get().currentUser?.id !== hunterId)
+            ) {
+              get().resetAllUserStores(hunterId);
+            }
+            setLastActiveUserId(hunterId);
+            setActiveChillyUserId(hunterId);
             setStoredHunterId(hunterId);
 
             // Fetch user profile and state from Supabase
@@ -4257,18 +4291,9 @@ export const useFaeQuestStore = create<FaeQuestState>()(
                 await supabase.auth.signOut();
               } catch { }
 
-              if (typeof window !== 'undefined') {
-                try {
-                  localStorage.clear();
-                  sessionStorage.clear();
-                } catch { }
-              }
-
-              set({
-                currentUser: null,
-                hunterId: '',
-                authLoading: false,
-              });
+              get().resetAllUserStores(null);
+              setLastActiveUserId(null);
+              set({ authLoading: false });
 
               get().addToast('⚠️ Tài khoản của bạn đã bị Quản Trị Viên xóa khỏi hệ thống!', 'error');
               return;
@@ -4292,7 +4317,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             const isAdmin = userRole === 'admin';
 
             if (isAdmin && typeof window !== 'undefined') {
-              localStorage.setItem('faequest_oath_accepted', 'true');
+              setUserScopedLocalItem(hunterId, 'oath_accepted', 'true');
             }
 
             const isLocallySeen = typeof window !== 'undefined' && hunterId
@@ -4357,15 +4382,18 @@ export const useFaeQuestStore = create<FaeQuestState>()(
                 lastStreakDate: String(profile?.last_streak_date || s.lastStreakDate || '').slice(0, 10),
                 tasks: Array.isArray(s.tasks) ? s.tasks : [],
                 shopItems: Array.isArray(s.shopItems) ? (() => {
-                  saveStoredShopItems(s.shopItems);
+                  saveStoredShopItems(s.shopItems, hunterId);
                   return s.shopItems;
-                })() : getStoredShopItems(),
+                })() : getStoredShopItems(hunterId),
                 inventory: Array.isArray(s.inventory) ? s.inventory : [],
                 rivals: [],
                 systemQuests: Array.isArray(s.systemQuests) ? s.systemQuests : INITIAL_SYSTEM_QUESTS,
                 unlockedTitleIds: Array.isArray(s.unlockedTitleIds) ? s.unlockedTitleIds : ['title_tan_binh_gai_do'],
                 equippedTitleId: s.equippedTitleId || profile?.equipped_title || 'title_tan_binh_gai_do',
                 focusSessionsCompleted: s.focusSessionsCompleted || 0,
+                cumulativeCategoryStats: s.cumulativeCategoryStats || { ...DEFAULT_CUMULATIVE_CATEGORY_STATS },
+                cumulativeDifficultyStats: s.cumulativeDifficultyStats || { ...DEFAULT_CUMULATIVE_DIFFICULTY_STATS },
+                dailyActivityHistory: s.dailyActivityHistory || {},
                 chillyTracks: Array.isArray(s.chillyTracks) ? s.chillyTracks : undefined,
                 hasSeenTutorial: hasSeenTutorialVal,
                 cloudSyncStatus: 'synced',
@@ -4382,7 +4410,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
                   .from('profiles')
                   .update({ username: resolvedPlayerName, updated_at: new Date().toISOString() })
                   .eq('id', hunterId)
-                  .then(() => {}, () => {});
+                  .then(() => { }, () => { });
                 void get().syncToCloud(true);
                 toast.info(
                   'Đã chuẩn hóa tên tài khoản',
@@ -4432,13 +4460,16 @@ export const useFaeQuestStore = create<FaeQuestState>()(
                 dailyCompletedCount: 0,
                 dailyBossCompletedCount: 0,
                 tasks: starterTasks,
-                shopItems: getStoredShopItems(),
+                shopItems: getStoredShopItems(hunterId),
                 inventory: [],
                 rivals: [],
                 systemQuests: INITIAL_SYSTEM_QUESTS,
                 unlockedTitleIds: ['title_tan_binh_gai_do'],
                 equippedTitleId: 'title_tan_binh_gai_do',
                 focusSessionsCompleted: 0,
+                cumulativeCategoryStats: { ...DEFAULT_CUMULATIVE_CATEGORY_STATS },
+                cumulativeDifficultyStats: { ...DEFAULT_CUMULATIVE_DIFFICULTY_STATS },
+                dailyActivityHistory: {},
                 hasSeenTutorial:
                   isLocallySeen
                     ? true
@@ -4469,9 +4500,10 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             get().fetchSeasonAnnouncements();
             get().fetchAdminAssets();
             get().fetchCommunityProfiles();
-            get().fetchJournals();
           } else {
-            set({ currentUser: null, authLoading: false });
+            get().resetAllUserStores(null);
+            setLastActiveUserId(null);
+            set({ authLoading: false });
           }
         } catch (err) {
           console.error('Error in initAuth:', err);
@@ -4483,17 +4515,32 @@ export const useFaeQuestStore = create<FaeQuestState>()(
         // Keep auth session listener
         if (authListenerRegistered) return;
         authListenerRegistered = true;
-        supabase.auth.onAuthStateChange((event) => {
+        supabase.auth.onAuthStateChange((event, session) => {
           if (event === 'SIGNED_OUT') {
-            stopFocusMedia();
-            set({
-              ...focusState(null),
-              isFocusModalOpen: false,
-              isFocusCompleting: false,
-              processingTaskIds: [],
-              currentUser: null,
-              cloudSyncStatus: 'idle',
-            });
+            get().resetAllUserStores(null);
+            setLastActiveUserId(null);
+            if (typeof window !== 'undefined') {
+              try {
+                localStorage.removeItem('faequest_hunter_id');
+              } catch { }
+            }
+            return;
+          }
+
+          const nextUserId = session?.user?.id || null;
+          if (nextUserId) {
+            const activeUserId = get().currentUser?.id || null;
+            const lastUserId = getLastActiveUserId();
+            if (
+              (activeUserId && activeUserId !== nextUserId) ||
+              (lastUserId && lastUserId !== nextUserId)
+            ) {
+              get().resetAllUserStores(nextUserId);
+              setLastActiveUserId(nextUserId);
+              if (activeUserId && activeUserId !== nextUserId && !authInitInFlight) {
+                void get().initAuth();
+              }
+            }
           }
         });
       },
@@ -4551,6 +4598,9 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           }
 
           const newUserId = data.user.id;
+          get().resetAllUserStores(newUserId);
+          setLastActiveUserId(newUserId);
+          setActiveChillyUserId(newUserId);
           setStoredHunterId(newUserId);
 
           const starterTasks: Task[] = [
@@ -4575,9 +4625,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             },
           ];
 
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('faequest_oath_accepted', 'false');
-          }
+          setUserScopedLocalItem(newUserId, 'oath_accepted', 'false');
 
           const isAdminCandidate =
             cleanEmail.toLowerCase().includes('admin') ||
@@ -4595,7 +4643,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             dailyCompletedCount: 0,
             dailyBossCompletedCount: 0,
             tasks: starterTasks,
-            shopItems: getStoredShopItems(),
+            shopItems: getStoredShopItems(newUserId),
             inventory: [],
             rivals: [],
             systemQuests: INITIAL_SYSTEM_QUESTS,
@@ -4609,8 +4657,8 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           await syncProfileAndStateToCloud(newUserId, freshState, assignedRole);
 
           const isAdmin = assignedRole === 'admin';
-          if (isAdmin && typeof window !== 'undefined') {
-            localStorage.setItem('faequest_oath_accepted', 'true');
+          if (isAdmin) {
+            setUserScopedLocalItem(newUserId, 'oath_accepted', 'true');
           }
 
           if (data.session) {
@@ -4632,13 +4680,16 @@ export const useFaeQuestStore = create<FaeQuestState>()(
               dailyCompletedCount: 0,
               dailyBossCompletedCount: 0,
               tasks: starterTasks,
-              shopItems: getStoredShopItems(),
+              shopItems: getStoredShopItems(newUserId),
               inventory: [],
               rivals: [],
               systemQuests: INITIAL_SYSTEM_QUESTS,
               unlockedTitleIds: ['title_tan_binh_gai_do'],
               equippedTitleId: 'title_tan_binh_gai_do',
               focusSessionsCompleted: 0,
+              cumulativeCategoryStats: { ...DEFAULT_CUMULATIVE_CATEGORY_STATS },
+              cumulativeDifficultyStats: { ...DEFAULT_CUMULATIVE_DIFFICULTY_STATS },
+              dailyActivityHistory: {},
               hasSeenTutorial: false,
               isOathOpen: isAdmin ? false : true,
               cloudSyncStatus: 'synced',
@@ -4652,6 +4703,9 @@ export const useFaeQuestStore = create<FaeQuestState>()(
             get().fetchSystemShopItems();
             get().fetchSystemAchievements();
             get().fetchJournals();
+            get().fetchSeasonAnnouncements();
+            get().fetchAdminAssets();
+            get().fetchCommunityProfiles();
             playSound('coin_purchase', get().soundEnabled);
             toast.ok('Khởi tạo hồ sơ thành công', 'Chào mừng Thợ Săn mới gia nhập FaeQuest');
             return { success: true };
@@ -4681,13 +4735,16 @@ export const useFaeQuestStore = create<FaeQuestState>()(
                 dailyCompletedCount: 0,
                 dailyBossCompletedCount: 0,
                 tasks: starterTasks,
-                shopItems: getStoredShopItems(),
+                shopItems: getStoredShopItems(newUserId),
                 inventory: [],
                 rivals: [],
                 systemQuests: INITIAL_SYSTEM_QUESTS,
                 unlockedTitleIds: ['title_tan_binh_gai_do'],
                 equippedTitleId: 'title_tan_binh_gai_do',
                 focusSessionsCompleted: 0,
+                cumulativeCategoryStats: { ...DEFAULT_CUMULATIVE_CATEGORY_STATS },
+                cumulativeDifficultyStats: { ...DEFAULT_CUMULATIVE_DIFFICULTY_STATS },
+                dailyActivityHistory: {},
                 hasSeenTutorial: false,
                 isOathOpen: isAdmin ? false : true,
                 cloudSyncStatus: 'synced',
@@ -4696,6 +4753,10 @@ export const useFaeQuestStore = create<FaeQuestState>()(
               get().fetchUserMessages();
               get().fetchSystemShopItems();
               get().fetchSystemAchievements();
+              get().fetchJournals();
+              get().fetchSeasonAnnouncements();
+              get().fetchAdminAssets();
+              get().fetchCommunityProfiles();
               playSound('coin_purchase', get().soundEnabled);
               toast.ok('Khởi tạo hồ sơ thành công', 'Chào mừng Thợ Săn mới gia nhập FaeQuest');
               return { success: true };
@@ -4744,6 +4805,11 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           }
 
           const userId = data.user.id;
+          if (get().currentUser?.id !== userId || getLastActiveUserId() !== userId) {
+            get().resetAllUserStores(userId);
+          }
+          setLastActiveUserId(userId);
+          setActiveChillyUserId(userId);
           setStoredHunterId(userId);
 
           // Load profile & state
@@ -4774,11 +4840,9 @@ export const useFaeQuestStore = create<FaeQuestState>()(
               await supabase.auth.signOut();
             } catch { }
 
-            set({
-              currentUser: null,
-              hunterId: '',
-              authLoading: false,
-            });
+            get().resetAllUserStores(null);
+            setLastActiveUserId(null);
+            set({ authLoading: false });
 
             toast.err('Tài khoản không khả dụng', 'Tài khoản này đã bị Quản Trị Viên xóa khỏi hệ thống!');
             return { success: false, error: 'Tài khoản này đã bị Quản Trị Viên xóa khỏi hệ thống!' };
@@ -4800,8 +4864,8 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           const banReason = profile?.ban_reason || null;
           const isAdmin = userRole === 'admin';
 
-          if (isAdmin && typeof window !== 'undefined') {
-            localStorage.setItem('faequest_oath_accepted', 'true');
+          if (isAdmin) {
+            setUserScopedLocalItem(userId, 'oath_accepted', 'true');
           }
 
           const isLocallySeen = typeof window !== 'undefined' && userId
@@ -4870,15 +4934,18 @@ export const useFaeQuestStore = create<FaeQuestState>()(
               lastStreakDate: String(profile?.last_streak_date || s.lastStreakDate || '').slice(0, 10),
               tasks: Array.isArray(s.tasks) ? s.tasks : [],
               shopItems: Array.isArray(s.shopItems) ? (() => {
-                saveStoredShopItems(s.shopItems);
+                saveStoredShopItems(s.shopItems, userId);
                 return s.shopItems;
-              })() : getStoredShopItems(),
+              })() : getStoredShopItems(userId),
               inventory: Array.isArray(s.inventory) ? s.inventory : [],
               rivals: Array.isArray(s.rivals) ? s.rivals : [],
               systemQuests: Array.isArray(s.systemQuests) ? s.systemQuests : INITIAL_SYSTEM_QUESTS,
               unlockedTitleIds: Array.isArray(s.unlockedTitleIds) ? s.unlockedTitleIds : ['title_tan_binh_gai_do'],
               equippedTitleId: s.equippedTitleId || profile?.equipped_title || 'title_tan_binh_gai_do',
               focusSessionsCompleted: s.focusSessionsCompleted || 0,
+              cumulativeCategoryStats: s.cumulativeCategoryStats || { ...DEFAULT_CUMULATIVE_CATEGORY_STATS },
+              cumulativeDifficultyStats: s.cumulativeDifficultyStats || { ...DEFAULT_CUMULATIVE_DIFFICULTY_STATS },
+              dailyActivityHistory: s.dailyActivityHistory || {},
               chillyTracks: Array.isArray(s.chillyTracks) ? s.chillyTracks : undefined,
               hasSeenTutorial: hasSeenTutorialVal,
               cloudSyncStatus: 'synced',
@@ -4895,7 +4962,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
                 .from('profiles')
                 .update({ username: resolvedPlayerName, updated_at: new Date().toISOString() })
                 .eq('id', userId)
-                .then(() => {}, () => {});
+                .then(() => { }, () => { });
               void get().syncToCloud(true);
               toast.info(
                 'Đã chuẩn hóa tên tài khoản',
@@ -4953,13 +5020,16 @@ export const useFaeQuestStore = create<FaeQuestState>()(
               dailyCompletedCount: 0,
               dailyBossCompletedCount: 0,
               tasks: starterTasks,
-              shopItems: getStoredShopItems(),
+              shopItems: getStoredShopItems(userId),
               inventory: [],
               rivals: [],
               systemQuests: INITIAL_SYSTEM_QUESTS,
               unlockedTitleIds: ['title_tan_binh_gai_do'],
               equippedTitleId: 'title_tan_binh_gai_do',
               focusSessionsCompleted: 0,
+              cumulativeCategoryStats: { ...DEFAULT_CUMULATIVE_CATEGORY_STATS },
+              cumulativeDifficultyStats: { ...DEFAULT_CUMULATIVE_DIFFICULTY_STATS },
+              dailyActivityHistory: {},
               hasSeenTutorial:
                 isLocallySeen
                   ? true
@@ -4985,6 +5055,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           get().fetchJournals();
           get().fetchSeasonAnnouncements();
           get().fetchAdminAssets();
+          get().fetchCommunityProfiles();
 
           // Điểm danh ngày mới & đồng bộ chuỗi kỷ luật
           await get().syncDailyLoginStreak(userId);
@@ -4997,8 +5068,111 @@ export const useFaeQuestStore = create<FaeQuestState>()(
         }
       },
 
+      resetAllUserStores: (nextUserId: string | null = null) => {
+        const prevUserId = get().currentUser?.id || getLastActiveUserId();
+        if (autoSyncTimer) {
+          clearTimeout(autoSyncTimer);
+          autoSyncTimer = null;
+        }
+        if (rewardPopupTimer) {
+          clearTimeout(rewardPopupTimer);
+          rewardPopupTimer = null;
+        }
+
+        stopFocusMedia();
+        chillySynth.stop();
+        useChillyAudioStore.getState().resetToBuiltInTracks();
+        setActiveChillyUserId(nextUserId || null);
+        revokeChillyBlobCache();
+        purgeLegacyUserStorage(prevUserId);
+
+        set({
+          ...focusState(null),
+          isFocusModalOpen: false,
+          isFocusCompleting: false,
+          processingTaskIds: [],
+          purchasingShopItemIds: [],
+          taskLocks: {},
+          taskToggleHistory: {},
+          lastCompletedTimestamp: 0,
+          currentUser: null,
+          hunterId: nextUserId || '',
+          userRole: 'user',
+          bannedUntil: null,
+          banReason: null,
+          adminPortalTab: 'users',
+          adminRadarSearch: '',
+          adminAssets: DEFAULT_ADMIN_ASSETS,
+          seasonAnnouncements: [],
+          unreadAnnouncementsCount: 0,
+          isSeasonAnnouncementsModalOpen: false,
+          isSeasonResetModalOpen: false,
+          systemShopItems: [],
+          systemAchievements: [],
+          userMessages: [],
+          unreadMessagesCount: 0,
+          isUserInboxOpen: false,
+          activeWarningMessage: null,
+          activeTab: 'quests',
+          shopSubTab: 'shop',
+          activeCategoryFilter: 'all',
+          activeStatusFilter: 'all',
+          activeDayTab: 'today',
+          searchQuery: '',
+          isCreateQuestOpen: false,
+          isRoadmapOpen: false,
+          isBlackCardOpen: false,
+          isRenameOpen: false,
+          isResetOpen: false,
+          isSettingsOpen: false,
+          isChangeCoverOpen: false,
+          isOathOpen: false,
+          isAddShopItemOpen: false,
+          selectedRivalForModal: null,
+          isRivalModalOpen: false,
+          editingTask: null,
+          isEditQuestOpen: false,
+          editingJournal: null,
+          isWriteJournalOpen: false,
+          rewardPopup: null,
+          rankUpData: null,
+          streakCelebrationData: null,
+          confirmEarlyTask: null,
+          floatingRewards: [],
+          playerName: DEFAULT_HUNTER_NAME,
+          avatarUrl: '',
+          coverUrl: '',
+          exp: 0,
+          coins: 25,
+          stars: 0,
+          completedTotal: 0,
+          streakDays: 0,
+          lastStreakDate: '',
+          lastActiveDate: getTodayString(),
+          dailyCompletedCount: 0,
+          dailyBossCompletedCount: 0,
+          tasks: [],
+          shopItems: INITIAL_SHOP_ITEMS,
+          inventory: [],
+          rivals: [],
+          communityProfiles: [],
+          journals: [],
+          systemQuests: INITIAL_SYSTEM_QUESTS,
+          unlockedTitleIds: ['title_tan_binh_gai_do'],
+          equippedTitleId: 'title_tan_binh_gai_do',
+          focusSessionsCompleted: 0,
+          cumulativeCategoryStats: { ...DEFAULT_CUMULATIVE_CATEGORY_STATS },
+          cumulativeDifficultyStats: { ...DEFAULT_CUMULATIVE_DIFFICULTY_STATS },
+          dailyActivityHistory: {},
+          chillyTracks: undefined,
+          hasSeenTutorial: false,
+          cloudSyncStatus: 'idle',
+          lastSyncedAt: undefined,
+        });
+      },
+
       signOut: async () => {
-        // 1. Final sync to Supabase
+        // 1. Final sync to Supabase before clearing identity
         if (get().currentUser) {
           try {
             await get().syncToCloud(true);
@@ -5014,43 +5188,15 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           console.error('Error signing out:', e);
         }
 
-        // 3. Reset in-memory store
-        stopFocusMedia();
-        set({
-          ...focusState(null),
-          isFocusModalOpen: false,
-          isFocusCompleting: false,
-          processingTaskIds: [],
-          currentUser: null,
-          userRole: 'user',
-          bannedUntil: null,
-          banReason: null,
-          userMessages: [],
-          unreadMessagesCount: 0,
-          activeWarningMessage: null,
-          isUserInboxOpen: false,
-          isBlackCardOpen: false,
-          hunterId: getOrInitHunterId(),
-          playerName: 'Thợ Săn Fae',
-          avatarUrl: '',
-          exp: 0,
-          coins: 0,
-          completedTotal: 0,
-          streakDays: 0,
-          dailyCompletedCount: 0,
-          dailyBossCompletedCount: 0,
-          tasks: [],
-          shopItems: INITIAL_SHOP_ITEMS,
-          inventory: [],
-          rivals: [],
-          systemQuests: INITIAL_SYSTEM_QUESTS,
-          unlockedTitleIds: ['title_tan_binh_gai_do'],
-          equippedTitleId: 'title_tan_binh_gai_do',
-          focusSessionsCompleted: 0,
-          chillyTracks: undefined,
-          cloudSyncStatus: 'idle',
-          lastSyncedAt: undefined,
-        });
+        // 3. Reset cleanly all user stores, legacy keys, IndexedDB context & active audio
+        get().resetAllUserStores(null);
+        setLastActiveUserId(null);
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.removeItem('faequest_hunter_id');
+          } catch { }
+        }
+        set({ authLoading: false });
 
         toast.info('Đã đăng xuất', 'Hẹn gặp lại Thợ Săn trong Đấu Trường');
       },
@@ -5063,8 +5209,10 @@ export const useFaeQuestStore = create<FaeQuestState>()(
         focusAmbient: state.focusAmbient ?? 'rain',
         language: state.language || 'vi',
         isSidebarCollapsed: state.isSidebarCollapsed,
-        shopItems: state.shopItems,
       }),
     }
   )
 );
+
+export const resetAllUserStores = (nextUserId?: string | null) =>
+  useFaeQuestStore.getState().resetAllUserStores(nextUserId ?? null);

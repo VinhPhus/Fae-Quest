@@ -7,12 +7,18 @@ export const purgeLegacySensitiveLocalStorage = (): void => {
   if (typeof window === 'undefined' || !window.localStorage) return;
 
   try {
-    // 1. Danh sách các storage key cũ từng lưu trữ exp/coins/tasks ở client
+    // 1. Danh sách các storage key cũ từng lưu trữ exp/coins/tasks hoặc dữ liệu chưa cô lập ở client
     const legacyKeys = [
       'faequest_rpg_todo_storage_v2',
       'faequest_rpg_todo_storage',
       'faequest-storage',
       'rpg_todo_storage',
+      'faequest_custom_shop_items',
+      'faequest_oath_accepted',
+      'faequest_streak_celebrated_date',
+      'faequest_last_seen_announcement_time',
+      'faequest_local_admin_assets',
+      'faequest_local_season_announcements',
     ];
 
     legacyKeys.forEach((key) => {
@@ -22,6 +28,18 @@ export const purgeLegacySensitiveLocalStorage = (): void => {
         // bỏ qua nếu không xóa được
       }
     });
+
+    // Dọn shopItems nếu từng bị persisted nhầm vào faequest_ui_preferences
+    try {
+      const uiPrefsRaw = localStorage.getItem('faequest_ui_preferences');
+      if (uiPrefsRaw) {
+        const parsed = JSON.parse(uiPrefsRaw);
+        if (parsed?.state && 'shopItems' in parsed.state) {
+          delete parsed.state.shopItems;
+          localStorage.setItem('faequest_ui_preferences', JSON.stringify(parsed));
+        }
+      }
+    } catch {}
 
     // 2. Quét toàn bộ LocalStorage để tìm bất kỳ key nào còn chứa dữ liệu nhạy cảm
     const keysToRemove: string[] = [];

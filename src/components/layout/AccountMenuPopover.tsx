@@ -2,6 +2,10 @@ import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState
 import { createPortal } from 'react-dom';
 import { User, Sparkles, Settings, LogOut, ChevronsUpDown } from 'lucide-react';
 import { useFaeQuestStore } from '../../store/useFaeQuestStore';
+import { useThemeStore } from '../../store/useThemeStore';
+import { useChangelogStore } from '../../store/useChangelogStore';
+import { CURRENT_APP_VERSION } from '../../data/changelogs';
+import { ThemeDayNightSwitch } from '../ui/ThemeDayNightSwitch';
 import { RANK_TIERS, getRankIndexByExp } from '../../constants/ranks';
 import { getBlackCardRankTheme } from '../../utils/hunterArchetype';
 import './AccountMenu408.css';
@@ -51,6 +55,9 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
   const rankTheme = getBlackCardRankTheme(currentTier.id);
   const playerInitial = (playerName?.trim()?.[0] || 'T').toUpperCase();
   const isPersonalActive = activeTab === 'profile' || isSettingsOpen;
+  const theme = useThemeStore((s) => s.theme);
+  const seenVersion = useChangelogStore((s) => s.seenVersion);
+  const hasUnseenChangelog = seenVersion !== CURRENT_APP_VERSION;
 
   const updateMenuPosition = useCallback(() => {
     const triggerEl = triggerRef.current;
@@ -229,7 +236,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
               className="w-full h-full rounded-full object-cover"
             />
           ) : (
-            <span className="text-xs font-extrabold text-[#F4F0E8]">{playerInitial}</span>
+            <span className="text-xs font-extrabold text-fq-ink">{playerInitial}</span>
           )}
           <span className="u408-dot" aria-hidden="true" />
         </span>
@@ -237,17 +244,17 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
         {variant === 'desktop' && (
           <>
             <span className="u417-lb flex-1 min-w-0 text-left leading-tight">
-              <span className="block text-[12.5px] font-bold text-[#F4F0E8] truncate">
+              <span className="block text-[12.5px] font-bold text-fq-ink truncate">
                 {playerName || 'Thợ Săn Fae'}
               </span>
-              <span className="block text-[10.5px] text-white/50 truncate">
+              <span className="block text-[10.5px] text-fq-ink-2 truncate">
                 Bậc {currentTier.name}
               </span>
             </span>
 
             <ChevronsUpDown
-              className={`u417-lb w-3.5 h-3.5 text-white/45 shrink-0 transition-transform duration-200 ${
-                isOpen ? 'text-amber-300 scale-110' : ''
+              className={`u417-lb w-3.5 h-3.5 text-fq-ink-3 shrink-0 transition-transform duration-200 ${
+                isOpen ? 'text-amber-600 dark:text-amber-300 scale-110' : ''
               }`}
               aria-hidden="true"
             />
@@ -269,7 +276,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
             {/* Khối đầu menu (--i: 0) */}
             <div className="u408-hd u408-stagger" style={{ '--i': 0 } as React.CSSProperties}>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-extrabold text-white truncate">
+                <span className="text-[13px] font-extrabold text-fq-ink truncate">
                   {playerName || 'Thợ Săn Fae'}
                 </span>
                 <span
@@ -283,7 +290,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                   {currentTier.name}
                 </span>
               </div>
-              <p className="text-[11px] text-[#9BA8AB] truncate mt-0.5">
+              <p className="text-[11px] text-fq-ink-2 truncate mt-0.5">
                 {currentUser?.email || 'tho-san@faequest.app'}
               </p>
             </div>
@@ -303,7 +310,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
               <User className="w-4 h-4 shrink-0" />
               <span className="flex-1 truncate">Hồ Sơ Cá Nhân</span>
               {activeTab === 'profile' && (
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-amber-300 shrink-0" />
               )}
             </button>
 
@@ -319,7 +326,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
               style={{ '--i': 2 } as React.CSSProperties}
               className="u408-it u408-stagger"
             >
-              <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+              <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />
               <span className="flex-1 truncate">Hắc Thẻ Chiến Tích</span>
             </button>
 
@@ -337,16 +344,44 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
             >
               <Settings className="w-4 h-4 shrink-0" />
               <span className="flex-1 truncate">Cài Đặt</span>
+              {hasUnseenChangelog && (
+                <span
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/35 shrink-0"
+                  title={`Có bản cập nhật mới (${CURRENT_APP_VERSION})`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-violet-600 dark:bg-violet-400 animate-pulse" />
+                  <span>Mới</span>
+                </span>
+              )}
             </button>
 
-            {/* Đường phân cách (--i: 4) */}
+            {/* Mục 3.5: Công tắc Giao diện Sáng / Tối (#447) */}
+            <div
+              className="u408-theme-row u408-stagger flex items-center justify-between gap-3 px-2.5 h-9"
+              style={{ '--i': 4 } as React.CSSProperties}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="u408-theme-label">
+                <span>Giao diện</span>
+                <span className={`u408-theme-badge ${theme === 'light' ? 'is-light' : 'is-dark'}`}>
+                  {theme === 'light' ? 'Sáng' : 'Tối'}
+                </span>
+              </div>
+              <ThemeDayNightSwitch
+                size="sm"
+                stopPropagation
+                title="Chuyển chế độ Sáng / Tối"
+              />
+            </div>
+
+            {/* Đường phân cách (--i: 5) */}
             <div
               role="separator"
               className="u408-hr u408-stagger"
-              style={{ '--i': 4 } as React.CSSProperties}
+              style={{ '--i': 5 } as React.CSSProperties}
             />
 
-            {/* Mục 4: Đăng Xuất (--i: 5) */}
+            {/* Mục 4: Đăng Xuất (--i: 6) */}
             <button
               ref={(el) => {
                 itemRefs.current[3] = el;
@@ -355,7 +390,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
               role="menuitem"
               tabIndex={isOpen ? 0 : -1}
               onClick={handleSignOut}
-              style={{ '--i': 5 } as React.CSSProperties}
+              style={{ '--i': 6 } as React.CSSProperties}
               className="u408-it is-out u408-stagger"
             >
               <LogOut className="w-4 h-4 shrink-0" />

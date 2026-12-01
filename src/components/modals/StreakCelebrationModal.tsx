@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useFaeQuestStore } from '../../store/useFaeQuestStore';
 import { StreakFlameCard } from '../streak/StreakFlameCard';
+import { useBackdropClose } from '../../hooks/useBackdropClose';
 
 /**
  * Modal chúc mừng giữ lửa Chuỗi Kỷ Luật qua ngày mới (tự động mở tối đa 1 lần/ngày).
@@ -9,6 +10,7 @@ import { StreakFlameCard } from '../streak/StreakFlameCard';
 export const StreakCelebrationModal: React.FC = () => {
   const streakCelebrationData = useFaeQuestStore((s) => s.streakCelebrationData);
   const closeStreakCelebrationModal = useFaeQuestStore((s) => s.closeStreakCelebrationModal);
+  const backdropProps = useBackdropClose(closeStreakCelebrationModal);
 
   useEffect(() => {
     if (!streakCelebrationData) return;
@@ -29,8 +31,8 @@ export const StreakCelebrationModal: React.FC = () => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.22 }}
-          onClick={closeStreakCelebrationModal}
-          className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[#06141B]/82 backdrop-blur-md"
+          {...backdropProps}
+          className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/55 dark:bg-[#06141B]/82 backdrop-blur-md"
           role="dialog"
           aria-modal="true"
           aria-label="Chúc mừng giữ vững Chuỗi Kỷ Luật"

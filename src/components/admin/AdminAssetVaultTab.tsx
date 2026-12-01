@@ -4,6 +4,9 @@ import { AdminAssetCategory } from '../../types';
 import { uploadImageToCloudinary } from '../../utils/cloudinaryUpload';
 import { localizeError } from '../../utils/errorLocalization';
 import { playSound } from '../../utils/soundEngine';
+import { INPUT_LIMITS } from '../../constants/inputLimits';
+import { useImeLimit } from '../../hooks/useImeLimit';
+import { CharCounter } from '../ui/CharCounter';
 import {
   FolderArchive,
   Upload,
@@ -37,6 +40,15 @@ export const AdminAssetVaultTab: React.FC = () => {
   const [filterCategory, setFilterCategory] = useState<'all' | 'achievement' | 'shop'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+
+  const assetNameIme = useImeLimit({
+    maxLength: INPUT_LIMITS.ADMIN_ITEM_NAME,
+    onChangeValue: (val) => setAssetName(val),
+  });
+  const searchIme = useImeLimit({
+    maxLength: INPUT_LIMITS.ADMIN_USER_SEARCH,
+    onChangeValue: (val) => setSearchQuery(val),
+  });
 
   // Central Image File Processor (handles Local File, Clipboard Paste, Drag & Drop)
   const processImageFile = useCallback(
@@ -173,20 +185,30 @@ export const AdminAssetVaultTab: React.FC = () => {
   // Submit Handler
   const handleSaveAsset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assetName.trim()) {
+    const cleanName = assetName.trim();
+    const cleanUrl = assetUrl.trim();
+    if (!cleanName) {
       addToast('Vui lòng nhập tên tài nguyên!', 'error');
       return;
     }
-    if (!assetUrl.trim()) {
+    if (cleanName.length > INPUT_LIMITS.ADMIN_ITEM_NAME) {
+      addToast(`Tên tài nguyên tối đa ${INPUT_LIMITS.ADMIN_ITEM_NAME} ký tự!`, 'error');
+      return;
+    }
+    if (!cleanUrl) {
       addToast('Vui lòng dán hoặc tải lên đường dẫn ảnh (URL)!', 'error');
+      return;
+    }
+    if (cleanUrl.length > INPUT_LIMITS.ADMIN_URL) {
+      addToast(`Đường dẫn ảnh tối đa ${INPUT_LIMITS.ADMIN_URL} ký tự!`, 'error');
       return;
     }
 
     setIsSubmitting(true);
     try {
       const success = await addAdminAsset({
-        name: assetName.trim(),
-        url: assetUrl.trim(),
+        name: cleanName,
+        url: cleanUrl,
         category: assetCategory,
       });
 
@@ -238,19 +260,19 @@ export const AdminAssetVaultTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Tab Header Banner */}
-      <div className="bg-[#11212D] border border-[#253745] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+      <div className="bg-fq-surface border border-fq-line rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-[#06141B] border border-[#253745] flex items-center justify-center text-cyan-400 shadow-inner">
+          <div className="w-12 h-12 rounded-2xl bg-fq-surface-2 border border-fq-line flex items-center justify-center text-cyan-600 dark:text-cyan-400 shadow-inner">
             <FolderArchive className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-white font-rpg flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-bold text-fq-ink font-rpg flex items-center gap-2">
               <span>Kho Hình Tài Nguyên (Admin Asset Vault)</span>
-              <span className="text-[11px] px-2 py-0.5 rounded-full bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 font-mono">
+              <span className="text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-700 dark:text-cyan-300 font-mono">
                 {countAll} tài nguyên
               </span>
             </h2>
-            <p className="text-xs text-[#9BA8AB] mt-0.5">
+            <p className="text-xs text-fq-ink-2 mt-0.5">
               Lưu sẵn các đường dẫn ảnh để tái sử dụng nhanh trong Thành Tựu & Cửa Hàng Hệ Thống.
             </p>
           </div>
@@ -261,9 +283,9 @@ export const AdminAssetVaultTab: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Form: Thêm Tài Nguyên Mới (lg:col-span-4) */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="bg-[#11212D] border border-[#253745] rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2 pb-3 border-b border-[#253745]">
-              <Sparkles className="w-4 h-4 text-cyan-400" />
+          <div className="bg-fq-surface border border-fq-line rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+            <h3 className="text-sm font-bold text-fq-ink flex items-center gap-2 pb-3 border-b border-fq-line">
+              <Sparkles className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
               <span>Thêm Tài Nguyên Mới</span>
             </h3>
 
@@ -285,11 +307,11 @@ export const AdminAssetVaultTab: React.FC = () => {
                 }}
                 className={`relative flex items-center gap-3.5 p-3 rounded-xl border transition-all ${
                   isDragging
-                    ? 'bg-cyan-950/40 border-cyan-400 border-dashed ring-2 ring-cyan-400/50 scale-[1.02]'
-                    : 'bg-[#06141B] border-[#253745]'
+                    ? 'bg-cyan-500/12 border-cyan-500 border-dashed ring-2 ring-cyan-500/40 scale-[1.02]'
+                    : 'bg-fq-surface-2 border-fq-line'
                 }`}
               >
-                <div className="w-20 h-20 shrink-0 rounded-xl bg-[#11212D] border border-[#253745] flex items-center justify-center overflow-hidden p-1.5 shadow-inner">
+                <div className="w-20 h-20 shrink-0 rounded-xl bg-fq-surface border border-fq-line flex items-center justify-center overflow-hidden p-1.5 shadow-inner">
                   {assetUrl && !hasImageError ? (
                     <img
                       src={assetUrl}
@@ -299,32 +321,32 @@ export const AdminAssetVaultTab: React.FC = () => {
                       onLoad={() => setHasImageError(false)}
                     />
                   ) : (
-                    <ImageIcon className="w-8 h-8 text-[#4A5C6A]" />
+                    <ImageIcon className="w-8 h-8 text-fq-ink-3" />
                   )}
                 </div>
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-[#9BA8AB] block">
+                    <span className="text-[11px] font-semibold text-fq-ink-2 block">
                       Khung Xem Trước
                     </span>
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#253745] text-cyan-300 font-mono">
+                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-fq-surface border border-fq-line text-cyan-700 dark:text-cyan-300 font-mono">
                       Ctrl + V
                     </span>
                   </div>
                   {isDragging ? (
-                    <div className="text-[11px] text-cyan-300 bg-cyan-950/60 border border-cyan-500/40 rounded-lg p-1.5 animate-pulse">
+                    <div className="text-[11px] text-cyan-700 dark:text-cyan-300 bg-cyan-500/15 border border-cyan-500/40 rounded-lg p-1.5 animate-pulse">
                       ✨ Thả ảnh vào đây để tải lên!
                     </div>
                   ) : hasImageError ? (
-                    <div className="text-[11px] text-amber-400 bg-amber-950/40 border border-amber-500/30 rounded-lg p-1.5 leading-tight">
+                    <div className="text-[11px] text-amber-700 dark:text-amber-400 bg-amber-500/12 border border-amber-500/35 rounded-lg p-1.5 leading-tight">
                       ⚠️ Link ảnh không hợp lệ hoặc bị chặn
                     </div>
                   ) : assetUrl ? (
-                    <div className="text-[11px] text-emerald-400 bg-emerald-950/30 border border-emerald-500/30 rounded-lg p-1.5 truncate">
+                    <div className="text-[11px] text-emerald-700 dark:text-emerald-400 bg-emerald-500/12 border border-emerald-500/35 rounded-lg p-1.5 truncate">
                       ✓ Ảnh hợp lệ
                     </div>
                   ) : (
-                    <span className="text-[10px] text-[#4A5C6A] italic block leading-relaxed">
+                    <span className="text-[10px] text-fq-ink-3 italic block leading-relaxed">
                       Dán ảnh từ Clipboard (Ctrl + V) hoặc kéo thả ảnh vào đây
                     </span>
                   )}
@@ -333,17 +355,17 @@ export const AdminAssetVaultTab: React.FC = () => {
 
               {/* Tên tài nguyên */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-[#CCD0CF] flex items-center justify-between">
+                <label className="text-xs font-semibold text-fq-ink flex items-center justify-between">
                   <span>Tên tài nguyên *</span>
-                  <span className="text-[10px] text-[#9BA8AB]">Gợi nhớ ngắn gọn</span>
+                  <CharCounter current={assetName.length} max={INPUT_LIMITS.ADMIN_ITEM_NAME} />
                 </label>
                 <input
                   type="text"
                   data-field="name"
                   value={assetName}
-                  onChange={(e) => setAssetName(e.target.value)}
+                  {...assetNameIme.bind}
                   placeholder="VD: Rương Huyền Thoại, Huy Hiệu Sói Bạc..."
-                  className="w-full px-3 py-2 rounded-xl bg-[#06141B] border border-[#253745] text-xs text-white placeholder-[#4A5C6A] focus:outline-none focus:border-cyan-500/50 transition"
+                  className="w-full px-3 py-2 rounded-xl bg-fq-surface-2 border border-fq-line text-xs text-fq-ink placeholder:text-fq-ink-3 focus:outline-none focus:border-cyan-500/50 transition"
                   required
                 />
               </div>
@@ -351,13 +373,13 @@ export const AdminAssetVaultTab: React.FC = () => {
               {/* Upload & Paste Buttons */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-[#CCD0CF] block">
+                  <label className="text-xs font-semibold text-fq-ink block">
                     Thêm ảnh nhanh
                   </label>
-                  <span className="text-[10px] text-cyan-400 font-mono">Copy rồi Ctrl + V</span>
+                  <span className="text-[10px] text-cyan-700 dark:text-cyan-400 font-mono">Copy rồi Ctrl + V</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="py-2 px-2.5 rounded-xl bg-[#253745] hover:bg-[#4A5C6A] border border-[#4A5C6A] text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer transition">
+                  <label className="py-2 px-2.5 rounded-xl bg-fq-surface-2 hover:bg-fq-surface-3 border border-fq-line-2 text-xs font-semibold text-fq-ink flex items-center justify-center gap-1.5 cursor-pointer transition">
                     <Upload className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">{isUploading ? 'Đang tải...' : 'Tải Từ Máy'}</span>
                     <input
@@ -373,7 +395,7 @@ export const AdminAssetVaultTab: React.FC = () => {
                     type="button"
                     onClick={handlePasteFromClipboardButton}
                     disabled={isUploading}
-                    className="py-2 px-2.5 rounded-xl bg-gradient-to-r from-cyan-950/60 to-blue-950/60 hover:from-cyan-900/60 hover:to-blue-900/60 border border-cyan-500/40 text-xs font-semibold text-cyan-300 flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm"
+                    className="py-2 px-2.5 rounded-xl bg-cyan-500/12 hover:bg-cyan-500/20 border border-cyan-500/40 text-xs font-semibold text-cyan-700 dark:text-cyan-300 flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm"
                     title="Dán ảnh trực tiếp từ bộ nhớ tạm Clipboard (Ctrl + V)"
                   >
                     <ClipboardPaste className="w-3.5 h-3.5 shrink-0" />
@@ -385,27 +407,28 @@ export const AdminAssetVaultTab: React.FC = () => {
               {/* Đường dẫn ảnh (URL) */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-[#CCD0CF] block">
+                  <label className="text-xs font-semibold text-fq-ink block">
                     Đường dẫn ảnh (URL) *
                   </label>
-                  <span className="text-[10px] text-[#4A5C6A]">Tự điền khi dán / tải</span>
+                  <span className="text-[10px] text-fq-ink-3">Tự điền khi dán / tải</span>
                 </div>
                 <input
                   type="text"
+                  maxLength={INPUT_LIMITS.ADMIN_URL}
                   value={assetUrl}
                   onChange={(e) => {
-                    setAssetUrl(e.target.value);
+                    setAssetUrl(e.target.value.slice(0, INPUT_LIMITS.ADMIN_URL));
                     setHasImageError(false);
                   }}
                   placeholder="https://... hoặc /assets/..."
-                  className="w-full px-3 py-2 rounded-xl bg-[#06141B] border border-[#253745] text-xs text-white placeholder-[#4A5C6A] focus:outline-none focus:border-cyan-500/50 transition font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-fq-surface-2 border border-fq-line text-xs text-fq-ink placeholder:text-fq-ink-3 focus:outline-none focus:border-cyan-500/50 transition font-mono"
                   required
                 />
               </div>
 
               {/* Chọn Nhóm Áp Dụng (Category) */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-[#CCD0CF] block">
+                <label className="text-xs font-semibold text-fq-ink block">
                   Chọn Nhóm Áp Dụng
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -417,8 +440,8 @@ export const AdminAssetVaultTab: React.FC = () => {
                     }}
                     className={`py-1.5 px-2 rounded-xl text-[11px] font-semibold border transition text-center cursor-pointer ${
                       assetCategory === 'all'
-                        ? 'bg-[#253745] border-cyan-400 text-cyan-300 shadow-sm'
-                        : 'bg-[#06141B] border-[#253745] text-[#9BA8AB] hover:bg-[#11212D]'
+                        ? 'bg-cyan-500/15 border-cyan-500 text-cyan-700 dark:text-cyan-300 shadow-sm'
+                        : 'bg-fq-surface-2 border-fq-line text-fq-ink-2 hover:bg-fq-surface-3'
                     }`}
                   >
                     Dùng chung
@@ -431,8 +454,8 @@ export const AdminAssetVaultTab: React.FC = () => {
                     }}
                     className={`py-1.5 px-2 rounded-xl text-[11px] font-semibold border transition text-center cursor-pointer ${
                       assetCategory === 'achievement'
-                        ? 'bg-[#253745] border-amber-400 text-amber-300 shadow-sm'
-                        : 'bg-[#06141B] border-[#253745] text-[#9BA8AB] hover:bg-[#11212D]'
+                        ? 'bg-amber-500/15 border-amber-500 text-amber-700 dark:text-amber-300 shadow-sm'
+                        : 'bg-fq-surface-2 border-fq-line text-fq-ink-2 hover:bg-fq-surface-3'
                     }`}
                   >
                     Thành Tựu
@@ -445,8 +468,8 @@ export const AdminAssetVaultTab: React.FC = () => {
                     }}
                     className={`py-1.5 px-2 rounded-xl text-[11px] font-semibold border transition text-center cursor-pointer ${
                       assetCategory === 'shop'
-                        ? 'bg-[#253745] border-emerald-400 text-emerald-300 shadow-sm'
-                        : 'bg-[#06141B] border-[#253745] text-[#9BA8AB] hover:bg-[#11212D]'
+                        ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 shadow-sm'
+                        : 'bg-fq-surface-2 border-fq-line text-fq-ink-2 hover:bg-fq-surface-3'
                     }`}
                   >
                     Cửa Hàng
@@ -458,7 +481,7 @@ export const AdminAssetVaultTab: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting || isUploading || !assetName.trim() || !assetUrl.trim()}
-                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-cyan-950/40 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>{isSubmitting ? 'Đang lưu...' : '💾 Lưu Vào Kho Tài Nguyên'}</span>
@@ -469,9 +492,9 @@ export const AdminAssetVaultTab: React.FC = () => {
 
         {/* Saved Assets Grid (lg:col-span-8) */}
         <div className="lg:col-span-8 space-y-4">
-          <div className="bg-[#11212D] border border-[#253745] rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+          <div className="bg-fq-surface border border-fq-line rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
             {/* Top Toolbar: Search & Category Filters */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-[#253745]">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-fq-line">
               {/* Category Pills */}
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
                 <button
@@ -482,8 +505,8 @@ export const AdminAssetVaultTab: React.FC = () => {
                   }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0 cursor-pointer ${
                     filterCategory === 'all'
-                      ? 'bg-[#253745] border-cyan-400 text-cyan-300'
-                      : 'bg-[#06141B] border-[#253745] text-[#9BA8AB] hover:bg-[#253745]'
+                      ? 'bg-cyan-500/15 border-cyan-500 text-cyan-700 dark:text-cyan-300'
+                      : 'bg-fq-surface-2 border-fq-line text-fq-ink-2 hover:bg-fq-surface-3'
                   }`}
                 >
                   Tất cả ({countAll})
@@ -496,8 +519,8 @@ export const AdminAssetVaultTab: React.FC = () => {
                   }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0 cursor-pointer ${
                     filterCategory === 'achievement'
-                      ? 'bg-[#253745] border-amber-400 text-amber-300'
-                      : 'bg-[#06141B] border-[#253745] text-[#9BA8AB] hover:bg-[#253745]'
+                      ? 'bg-amber-500/15 border-amber-500 text-amber-700 dark:text-amber-300'
+                      : 'bg-fq-surface-2 border-fq-line text-fq-ink-2 hover:bg-fq-surface-3'
                   }`}
                 >
                   Thành Tựu ({countAchievement})
@@ -510,8 +533,8 @@ export const AdminAssetVaultTab: React.FC = () => {
                   }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0 cursor-pointer ${
                     filterCategory === 'shop'
-                      ? 'bg-[#253745] border-emerald-400 text-emerald-300'
-                      : 'bg-[#06141B] border-[#253745] text-[#9BA8AB] hover:bg-[#253745]'
+                      ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-fq-surface-2 border-fq-line text-fq-ink-2 hover:bg-fq-surface-3'
                   }`}
                 >
                   Cửa Hàng ({countShop})
@@ -520,13 +543,13 @@ export const AdminAssetVaultTab: React.FC = () => {
 
               {/* Search Box */}
               <div className="relative sm:w-60">
-                <Search className="w-3.5 h-3.5 text-[#4A5C6A] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-fq-ink-3 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  {...searchIme.bind}
                   placeholder="Tìm theo tên..."
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-[#06141B] border border-[#253745] text-xs text-white placeholder-[#4A5C6A] focus:outline-none focus:border-cyan-500/50 transition"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-fq-surface-2 border border-fq-line text-xs text-fq-ink placeholder:text-fq-ink-3 focus:outline-none focus:border-cyan-500/50 transition"
                 />
               </div>
             </div>
@@ -534,10 +557,10 @@ export const AdminAssetVaultTab: React.FC = () => {
             {/* Assets Grid */}
             {filteredAssets.length === 0 ? (
               <div className="py-14 text-center space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-[#06141B] border border-[#253745] flex items-center justify-center text-[#4A5C6A] mx-auto">
+                <div className="w-12 h-12 rounded-2xl bg-fq-surface-2 border border-fq-line flex items-center justify-center text-fq-ink-3 mx-auto">
                   <FolderArchive className="w-6 h-6" />
                 </div>
-                <p className="text-xs text-[#9BA8AB]">
+                <p className="text-xs text-fq-ink-2">
                   {searchQuery.trim()
                     ? 'Không tìm thấy tài nguyên nào phù hợp với từ khóa.'
                     : 'Kho tài nguyên đang trống. Hãy thêm tài nguyên đầu tiên của bạn!'}
@@ -558,18 +581,18 @@ export const AdminAssetVaultTab: React.FC = () => {
 
                   const categoryBadgeColor =
                     asset.category === 'achievement'
-                      ? 'bg-amber-950/40 border-amber-500/30 text-amber-300'
+                      ? 'bg-amber-500/15 border-amber-500/35 text-amber-700 dark:text-amber-300'
                       : asset.category === 'shop'
-                      ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300'
-                      : 'bg-cyan-950/40 border-cyan-500/30 text-cyan-300';
+                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-cyan-500/15 border-cyan-500/35 text-cyan-700 dark:text-cyan-300';
 
                   return (
                     <div
                       key={asset.id}
-                      className="group relative bg-[#06141B] border border-[#253745] hover:border-[#4A5C6A] rounded-2xl p-2.5 flex flex-col justify-between transition-all duration-200 hover:shadow-md"
+                      className="group relative bg-fq-surface-2 border border-fq-line hover:border-fq-line-2 rounded-2xl p-2.5 flex flex-col justify-between transition-all duration-200 hover:shadow-md"
                     >
                       {/* Image Thumbnail */}
-                      <div className="relative w-full h-24 rounded-xl bg-[#11212D] border border-[#253745]/60 flex items-center justify-center p-2 overflow-hidden">
+                      <div className="relative w-full h-24 rounded-xl bg-fq-surface border border-fq-line flex items-center justify-center p-2 overflow-hidden">
                         <img
                           src={asset.url}
                           alt={asset.name}
@@ -591,18 +614,18 @@ export const AdminAssetVaultTab: React.FC = () => {
                       {/* Info & Title */}
                       <div className="mt-2 space-y-1">
                         <h4
-                          className="text-xs font-bold text-white truncate"
+                          className="text-xs font-bold text-fq-ink truncate"
                           title={asset.name}
                         >
                           {asset.name}
                         </h4>
-                        <p className="text-[10px] text-[#4A5C6A] truncate font-mono" title={asset.url}>
+                        <p className="text-[10px] text-fq-ink-3 truncate font-mono" title={asset.url}>
                           {asset.url}
                         </p>
                       </div>
 
                       {/* Action Buttons */}
-                      <div className="mt-2.5 pt-2 border-t border-[#253745] flex items-center justify-between gap-1">
+                      <div className="mt-2.5 pt-2 border-t border-fq-line flex items-center justify-between gap-1">
                         {/* Copy URL Button */}
                         <button
                           type="button"
@@ -610,7 +633,7 @@ export const AdminAssetVaultTab: React.FC = () => {
                           className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer ${
                             isCopied
                               ? 'bg-emerald-600 text-white'
-                              : 'bg-[#253745] hover:bg-[#4A5C6A] text-[#CCD0CF]'
+                              : 'bg-fq-surface hover:bg-fq-surface-3 border border-fq-line text-fq-ink'
                           }`}
                           title="Sao chép đường dẫn ảnh"
                         >
@@ -641,7 +664,7 @@ export const AdminAssetVaultTab: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setDeleteConfirmId(null)}
-                              className="px-1.5 py-1 rounded-lg bg-[#253745] text-[#9BA8AB] text-[10px] hover:text-white cursor-pointer"
+                              className="px-1.5 py-1 rounded-lg bg-fq-surface border border-fq-line text-fq-ink-2 text-[10px] hover:text-fq-ink cursor-pointer"
                               title="Hủy"
                             >
                               ✕
@@ -654,7 +677,7 @@ export const AdminAssetVaultTab: React.FC = () => {
                               playSound('ui_click', soundEnabled);
                               setDeleteConfirmId(asset.id);
                             }}
-                            className="p-1.5 rounded-lg bg-[#11212D] hover:bg-rose-950/40 border border-[#253745] hover:border-rose-500/40 text-[#9BA8AB] hover:text-rose-400 transition cursor-pointer"
+                            className="p-1.5 rounded-lg bg-fq-surface hover:bg-rose-500/15 border border-fq-line hover:border-rose-500/40 text-fq-ink-2 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
                             title="Xóa tài nguyên khỏi kho"
                           >
                             <Trash2 className="w-3 h-3" />

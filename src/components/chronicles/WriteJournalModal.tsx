@@ -9,6 +9,8 @@ import { uploadImageToCloudinary } from '../../utils/cloudinaryUpload';
 import { deleteCloudinaryImages } from '../../utils/cloudinaryDelete';
 import { playSound } from '../../utils/soundEngine';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useBackdropClose } from '../../hooks/useBackdropClose';
+import { INPUT_LIMITS } from '../../constants/inputLimits';
 import {
   X,
   Calendar,
@@ -20,11 +22,11 @@ import {
 } from 'lucide-react';
 
 const MOOD_OPTIONS: { mood: JournalMood; emoji: string; label: string; activeColor: string }[] = [
-  { mood: 'Tuyệt vời', emoji: '🤩', label: 'Tuyệt vời', activeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50' },
-  { mood: 'Tốt', emoji: '😊', label: 'Tốt', activeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50' },
-  { mood: 'Bình thường', emoji: '😐', label: 'Bình thường', activeColor: 'bg-blue-500/20 text-blue-300 border-blue-500/50' },
-  { mood: 'Căng thẳng', emoji: '😫', label: 'Stress', activeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/50' },
-  { mood: 'Tệ', emoji: '😞', label: 'Tệ', activeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/50' },
+  { mood: 'Tuyệt vời', emoji: '🤩', label: 'Tuyệt vời', activeColor: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/50' },
+  { mood: 'Tốt', emoji: '😊', label: 'Tốt', activeColor: 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-500/50' },
+  { mood: 'Bình thường', emoji: '😐', label: 'Bình thường', activeColor: 'bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-500/50' },
+  { mood: 'Căng thẳng', emoji: '😫', label: 'Stress', activeColor: 'bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-500/50' },
+  { mood: 'Tệ', emoji: '😞', label: 'Tệ', activeColor: 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/50' },
 ];
 
 export const WriteJournalModal: React.FC = () => {
@@ -150,6 +152,10 @@ export const WriteJournalModal: React.FC = () => {
       addToast('Vui lòng viết nội dung hoặc đính kèm ảnh trước khi lưu!', 'error');
       return;
     }
+    if (textOnly.length > INPUT_LIMITS.JOURNAL_CONTENT) {
+      addToast(`Nội dung nhật ký tối đa ${INPUT_LIMITS.JOURNAL_CONTENT} ký tự!`, 'error');
+      return;
+    }
 
     setIsSaving(true);
     const success = await saveJournal({
@@ -166,6 +172,8 @@ export const WriteJournalModal: React.FC = () => {
     }
   };
 
+  const backdropProps = useBackdropClose(() => setWriteJournalOpen(false));
+
   useBodyScrollLock(isWriteJournalOpen);
 
   if (!isWriteJournalOpen || typeof document === 'undefined') return null;
@@ -177,11 +185,11 @@ export const WriteJournalModal: React.FC = () => {
   return createPortal(
     <AnimatePresence>
       <div
-        onClick={() => setWriteJournalOpen(false)}
+        {...backdropProps}
         onTouchMove={(e) => {
           if (e.target === e.currentTarget) e.preventDefault();
         }}
-        className="fixed inset-0 w-screen h-[100dvh] z-[100] bg-[#06141B]/80 backdrop-blur-md touch-none overscroll-none flex items-center justify-center p-3 sm:p-4"
+        className="fixed inset-0 w-screen h-[100dvh] z-[100] bg-black/55 dark:bg-[#06141B]/80 backdrop-blur-md touch-none overscroll-none flex items-center justify-center p-3 sm:p-4"
       >
         <motion.div
           ref={modalScrollRef}
@@ -193,27 +201,27 @@ export const WriteJournalModal: React.FC = () => {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.93, y: 16 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="w-[94vw] max-w-[700px] max-h-[90dvh] overflow-y-auto overscroll-contain touch-pan-y bg-[#11212D] border border-[#253745] rounded-[32px] p-4 sm:p-7 shadow-[0_24px_70px_rgba(0,0,0,0.95)] relative my-auto scroll-smooth no-scrollbar"
+          className="w-[94vw] max-w-[700px] max-h-[90dvh] overflow-y-auto overscroll-contain touch-pan-y bg-fq-surface border border-fq-line-2 rounded-[32px] p-4 sm:p-7 shadow-[0_24px_70px_var(--fq-shadow)] relative my-auto scroll-smooth no-scrollbar"
         >
           {/* Subtle Ambient Light Glow */}
-          <div className="absolute top-0 right-1/4 w-72 h-32 bg-[#4A5C6A]/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-0 right-1/4 w-72 h-32 bg-fq-gold/10 rounded-full blur-3xl pointer-events-none" />
 
           {/* Modal Header */}
-          <div className="flex items-center justify-between pb-4 border-b border-[#253745]">
+          <div className="flex items-center justify-between pb-4 border-b border-fq-line">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#06141B] border border-[#253745] flex items-center justify-center text-[#CCD0CF] shadow-inner">
-                <BookOpen className="w-5 h-5 text-cyan-400" />
+              <div className="w-9 h-9 rounded-xl bg-fq-surface-2 border border-fq-line flex items-center justify-center text-fq-ink shadow-inner">
+                <BookOpen className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-[#CCD0CF] font-rpg tracking-wide flex items-center gap-2">
+                <h3 className="text-lg font-bold text-fq-ink font-rpg tracking-wide flex items-center gap-2">
                   <span>{editingJournal ? 'Chỉnh Sửa Trang Nhật Ký' : 'Ghi Lại Trang Nhật Ký Mới'}</span>
                   {hardCompletedCount >= 3 && (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35 flex items-center gap-1">
                       <Sparkles className="w-3 h-3" /> Chăm chỉ hôm nay
                     </span>
                   )}
                 </h3>
-                <p className="text-xs text-[#9BA8AB]">Nhật ký cá nhân lưu trữ an toàn & riêng tư trên máy chủ</p>
+                <p className="text-xs text-fq-ink-2">Nhật ký cá nhân lưu trữ an toàn & riêng tư trên máy chủ</p>
               </div>
             </div>
 
@@ -222,7 +230,7 @@ export const WriteJournalModal: React.FC = () => {
                 playSound('ui_click');
                 setWriteJournalOpen(false);
               }}
-              className="w-8 h-8 rounded-full bg-[#06141B] border border-[#253745] text-[#9BA8AB] hover:text-white hover:border-[#4A5C6A] flex items-center justify-center transition-all cursor-pointer"
+              className="w-8 h-8 rounded-full bg-fq-surface-2 border border-fq-line text-fq-ink-2 hover:text-fq-ink hover:border-fq-line-2 flex items-center justify-center transition-all cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -230,7 +238,7 @@ export const WriteJournalModal: React.FC = () => {
 
           <div className="space-y-4 pt-4">
             {/* ================= HÀNG 1: NGÀY (IOS WHEEL PICKER) & TÂM TRẠNG (MOOD) ================= */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 rounded-2xl bg-[#06141B]/70 border border-[#253745]">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 rounded-2xl bg-fq-surface-2/70 border border-fq-line">
               {/* iOS Wheel Date Picker */}
               <div className="flex items-center gap-2">
                 <WheelDatePicker value={date} onChange={setDate} />
@@ -251,7 +259,7 @@ export const WriteJournalModal: React.FC = () => {
                       className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                         isSelected
                           ? item.activeColor + ' shadow-md scale-105 border'
-                          : 'bg-[#11212D] text-[#9BA8AB] border border-[#253745] hover:text-[#CCD0CF] hover:border-[#4A5C6A]'
+                          : 'bg-fq-surface text-fq-ink-2 border border-fq-line hover:text-fq-ink hover:border-fq-line-2'
                       }`}
                       title={item.label}
                     >
@@ -269,25 +277,26 @@ export const WriteJournalModal: React.FC = () => {
                 content={content}
                 onChange={setContent}
                 placeholder={placeholderText}
+                maxLength={INPUT_LIMITS.JOURNAL_CONTENT}
               />
             </div>
 
             {/* ================= HÀNG 3: BỘ SƯU TẬP ẢNH ĐÍNH KÈM (CAROUSEL VUỐT NGANG) ================= */}
             {images.length > 0 && (
-              <div className="space-y-2 p-3 rounded-2xl bg-[#06141B]/70 border border-[#253745]">
-                <div className="flex items-center justify-between text-xs text-[#9BA8AB] px-1">
-                  <span className="font-bold flex items-center gap-1.5 text-[#CCD0CF]">
-                    <ImageIcon className="w-3.5 h-3.5 text-cyan-400" />
+              <div className="space-y-2 p-3 rounded-2xl bg-fq-surface-2/70 border border-fq-line">
+                <div className="flex items-center justify-between text-xs text-fq-ink-2 px-1">
+                  <span className="font-bold flex items-center gap-1.5 text-fq-ink">
+                    <ImageIcon className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                     <span>Bộ Sưu Tập Đính Kèm ({images.length} ảnh)</span>
                   </span>
-                  <span className="text-[11px] text-[#4A5C6A] italic">Vuốt ngang để xem toàn bộ</span>
+                  <span className="text-[11px] text-fq-ink-3 italic">Vuốt ngang để xem toàn bộ</span>
                 </div>
 
                 <div className="flex items-center gap-3 overflow-x-auto py-1 px-0.5 no-scrollbar snap-x scroll-smooth">
                   {images.map((imgUrl, idx) => (
                     <div
                       key={idx}
-                      className="w-36 h-28 sm:w-44 sm:h-32 rounded-2xl overflow-hidden relative group border border-[#253745] hover:border-[#4A5C6A] shrink-0 bg-[#06141B] shadow-md snap-start transition-all"
+                      className="w-36 h-28 sm:w-44 sm:h-32 rounded-2xl overflow-hidden relative group border border-fq-line hover:border-fq-line-2 shrink-0 bg-fq-surface shadow-md snap-start transition-all"
                     >
                       <img
                         src={imgUrl}
@@ -333,16 +342,16 @@ export const WriteJournalModal: React.FC = () => {
                   type="button"
                   disabled={isUploading}
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-3.5 py-2 rounded-xl bg-[#06141B] border border-[#253745] hover:border-[#4A5C6A] text-[#CCD0CF] hover:text-white text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-sm disabled:opacity-50"
+                  className="px-3.5 py-2 rounded-xl bg-fq-surface-2 border border-fq-line hover:border-fq-line-2 text-fq-ink text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-sm disabled:opacity-50"
                 >
                   {isUploading ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
+                      <Loader2 className="w-4 h-4 animate-spin text-cyan-600 dark:text-cyan-400" />
                       <span>Đang tải ảnh...</span>
                     </>
                   ) : (
                     <>
-                      <ImageIcon className="w-4 h-4 text-cyan-400" />
+                      <ImageIcon className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
                       <span>🖼️ Đính kèm ảnh ({images.length})</span>
                     </>
                   )}
@@ -357,7 +366,7 @@ export const WriteJournalModal: React.FC = () => {
                     playSound('ui_click');
                     setWriteJournalOpen(false);
                   }}
-                  className="px-4 py-2 rounded-xl bg-[#06141B] border border-[#253745] text-[#9BA8AB] hover:text-[#CCD0CF] hover:border-[#4A5C6A] text-xs font-bold transition-all cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-fq-surface-2 border border-fq-line text-fq-ink-2 hover:text-fq-ink hover:border-fq-line-2 text-xs font-bold transition-all cursor-pointer"
                 >
                   Hủy
                 </button>
@@ -366,7 +375,7 @@ export const WriteJournalModal: React.FC = () => {
                   type="button"
                   disabled={isSaving || isUploading}
                   onClick={handleSave}
-                  className="px-5 py-2 rounded-xl bg-[#CCD0CF] text-[#06141B] hover:bg-white text-xs font-extrabold flex items-center gap-2 shadow-[0_4px_16px_rgba(204,208,207,0.25)] hover:shadow-[0_4px_22px_rgba(204,208,207,0.4)] transition-all cursor-pointer disabled:opacity-50 active:scale-95"
+                  className="px-5 py-2 rounded-xl bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:text-[#06141B] dark:hover:bg-white text-xs font-extrabold flex items-center gap-2 shadow-lg transition-all cursor-pointer disabled:opacity-50 active:scale-95"
                 >
                   {isSaving ? (
                     <>

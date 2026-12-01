@@ -2,18 +2,47 @@ import { ChillyTrack } from '../types';
 import { uploadAudioToCloudinary } from './cloudinaryUpload';
 
 const DB_NAME = 'faequest_chilly_healing_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_PIXEL_ART = 'pixel_art';
 const STORE_TRACKS = 'tracks';
 const STORE_SETTINGS = 'settings';
 
 const CUSTOM_ART_KEY = 'custom_default_art';
 
-// Cache URL.createObjectURL theo track ID để tránh tạo blob URL mới mỗi lần đồng bộ lại danh sách
+// Cache URL.createObjectURL theo (userId:trackId) để cô lập tuyệt đối giữa các tài khoản
 const blobObjectUrlCache = new Map<string, { size: number; type: string; url: string }>();
 
-function getOrCreateCachedBlobUrl(trackId: string, blob: Blob): string {
-  const cached = blobObjectUrlCache.get(trackId);
+let activeChillyUserId: string | null = null;
+
+export function setActiveChillyUserId(userId: string | null): void {
+  activeChillyUserId = userId ? String(userId).trim() || null : null;
+}
+
+export function getActiveChillyUserId(): string | null {
+  return activeChillyUserId;
+}
+
+export function revokeChillyBlobCache(): void {
+  blobObjectUrlCache.forEach((entry) => {
+    try {
+      URL.revokeObjectURL(entry.url);
+    } catch {}
+  });
+  blobObjectUrlCache.clear();
+}
+
+function resolveUserId(userId?: string | null): string | null {
+  const uid = userId ?? activeChillyUserId;
+  return uid ? String(uid).trim() || null : null;
+}
+
+function makeScopedKey(userId: string, key: string): string {
+  return `${userId}:${key}`;
+}
+
+function getOrCreateCachedBlobUrl(userId: string, trackId: string, blob: Blob): string {
+  const cacheKey = makeScopedKey(userId, trackId);
+  const cached = blobObjectUrlCache.get(cacheKey);
   if (cached && cached.size === blob.size && cached.type === blob.type) {
     return cached.url;
   }
@@ -23,7 +52,7 @@ function getOrCreateCachedBlobUrl(trackId: string, blob: Blob): string {
     } catch {}
   }
   const url = URL.createObjectURL(blob);
-  blobObjectUrlCache.set(trackId, { size: blob.size, type: blob.type, url });
+  blobObjectUrlCache.set(cacheKey, { size: blob.size, type: blob.type, url });
   return url;
 }
 
@@ -37,14 +66,36 @@ function openChillyDB(): Promise<IDBDatabase> {
 
     request.onupgradeneeded = (event) => {
       const db = (event.target as IDBOpenDBRequest).result;
+      const oldVersion = event.oldVersion || 0;
+
       if (!db.objectStoreNames.contains(STORE_PIXEL_ART)) {
         db.createObjectStore(STORE_PIXEL_ART, { keyPath: 'key' });
+      } else if (oldVersion < 2) {
+        // Xóa key không gắn userId ở phiên bản cũ để tránh rò rỉ giữa tài khoản
+        try {
+          const tx = (event.target as IDBOpenDBRequest).transaction;
+          tx?.objectStore(STORE_PIXEL_ART).delete(CUSTOM_ART_KEY);
+        } catch {}
+      }
+
+      if (oldVersion < 2 && db.objectStoreNames.contains(STORE_TRACKS)) {
+        // Tái tạo STORE_TRACKS theo storageKey = `${userId}:${id}` để cô lập hoàn toàn theo userId
+        db.deleteObjectStore(STORE_TRACKS);
       }
       if (!db.objectStoreNames.contains(STORE_TRACKS)) {
-        db.createObjectStore(STORE_TRACKS, { keyPath: 'id' });
+        const trackStore = db.createObjectStore(STORE_TRACKS, { keyPath: 'storageKey' });
+        trackStore.createIndex('userId', 'userId', { unique: false });
       }
+
       if (!db.objectStoreNames.contains(STORE_SETTINGS)) {
         db.createObjectStore(STORE_SETTINGS, { keyPath: 'key' });
+      } else if (oldVersion < 2) {
+        try {
+          const tx = (event.target as IDBOpenDBRequest).transaction;
+          const settingsStore = tx?.objectStore(STORE_SETTINGS);
+          settingsStore?.delete('last_sharpness');
+          settingsStore?.delete('last_frame_mode');
+        } catch {}
       }
     };
 
@@ -54,38 +105,48 @@ function openChillyDB(): Promise<IDBDatabase> {
 }
 
 /**
- * Lưu tệp ảnh Pixel Art tùy chỉnh của người dùng vào IndexedDB
+ * Lưu tệp ảnh Pixel Art tùy chỉnh của người dùng vào IndexedDB (gắn theo userId)
  */
-export async function saveCustomPixelArtBlob(file: Blob | File): Promise<string> {
+export async function saveCustomPixelArtBlob(
+  file: Blob | File,
+  userId?: string | null
+): Promise<string> {
+  const uid = resolveUserId(userId);
+  const directUrl = URL.createObjectURL(file);
+  if (!uid) return directUrl;
+
   const db = await openChillyDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_PIXEL_ART, 'readwrite');
     const store = tx.objectStore(STORE_PIXEL_ART);
     const record = {
-      key: CUSTOM_ART_KEY,
+      key: makeScopedKey(uid, CUSTOM_ART_KEY),
+      userId: uid,
       blob: file,
       type: file.type || 'image/png',
       updatedAt: Date.now(),
     };
     const req = store.put(record);
-    req.onsuccess = () => {
-      const url = URL.createObjectURL(file);
-      resolve(url);
-    };
+    req.onsuccess = () => resolve(directUrl);
     req.onerror = () => reject(req.error);
   });
 }
 
 /**
- * Đọc ảnh Pixel Art tùy chỉnh từ IndexedDB
+ * Đọc ảnh Pixel Art tùy chỉnh từ IndexedDB theo đúng userId
  */
-export async function getCustomPixelArtBlob(): Promise<{ blob: Blob; url: string } | null> {
+export async function getCustomPixelArtBlob(
+  userId?: string | null
+): Promise<{ blob: Blob; url: string } | null> {
+  const uid = resolveUserId(userId);
+  if (!uid) return null;
+
   try {
     const db = await openChillyDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_PIXEL_ART, 'readonly');
       const store = tx.objectStore(STORE_PIXEL_ART);
-      const req = store.get(CUSTOM_ART_KEY);
+      const req = store.get(makeScopedKey(uid, CUSTOM_ART_KEY));
       req.onsuccess = () => {
         const record = req.result;
         if (record && record.blob) {
@@ -104,15 +165,18 @@ export async function getCustomPixelArtBlob(): Promise<{ blob: Blob; url: string
 }
 
 /**
- * Xóa ảnh Pixel Art tùy chỉnh
+ * Xóa ảnh Pixel Art tùy chỉnh của userId
  */
-export async function removeCustomPixelArtBlob(): Promise<void> {
+export async function removeCustomPixelArtBlob(userId?: string | null): Promise<void> {
+  const uid = resolveUserId(userId);
+  if (!uid) return;
+
   try {
     const db = await openChillyDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_PIXEL_ART, 'readwrite');
       const store = tx.objectStore(STORE_PIXEL_ART);
-      const req = store.delete(CUSTOM_ART_KEY);
+      const req = store.delete(makeScopedKey(uid, CUSTOM_ART_KEY));
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
     });
@@ -122,9 +186,15 @@ export async function removeCustomPixelArtBlob(): Promise<void> {
 }
 
 /**
- * Lưu danh sách file nhạc người dùng tải từ máy vào IndexedDB + tải lên Cloudinary để đồng bộ đa thiết bị
+ * Lưu danh sách file nhạc người dùng tải từ máy vào IndexedDB + tải lên Cloudinary
  */
-export async function saveCustomTrackFiles(files: File[]): Promise<ChillyTrack[]> {
+export async function saveCustomTrackFiles(
+  files: File[],
+  userId?: string | null
+): Promise<ChillyTrack[]> {
+  const uid = resolveUserId(userId);
+  if (!uid) return [];
+
   const db = await openChillyDB();
   const savedTracks: ChillyTrack[] = [];
 
@@ -143,6 +213,8 @@ export async function saveCustomTrackFiles(files: File[]): Promise<ChillyTrack[]
       const tx = db.transaction(STORE_TRACKS, 'readwrite');
       const store = tx.objectStore(STORE_TRACKS);
       const record = {
+        storageKey: makeScopedKey(uid, id),
+        userId: uid,
         id,
         title: cleanName,
         artist: 'Thư viện của bạn',
@@ -155,7 +227,7 @@ export async function saveCustomTrackFiles(files: File[]): Promise<ChillyTrack[]
       };
       const req = store.put(record);
       req.onsuccess = () => {
-        const objectUrl = URL.createObjectURL(file);
+        const objectUrl = getOrCreateCachedBlobUrl(uid, id, file);
         savedTracks.push({
           id,
           title: cleanName,
@@ -176,18 +248,24 @@ export async function saveCustomTrackFiles(files: File[]): Promise<ChillyTrack[]
 }
 
 /**
- * Đọc Blob gốc của một bài hát trong IndexedDB để đồng bộ lên đám mây nếu chưa có cloudUrl
+ * Đọc Blob gốc của một bài hát trong IndexedDB theo userId
  */
-export async function getStoredTrackBlob(id: string): Promise<{ blob: Blob; title: string } | null> {
+export async function getStoredTrackBlob(
+  id: string,
+  userId?: string | null
+): Promise<{ blob: Blob; title: string } | null> {
+  const uid = resolveUserId(userId);
+  if (!uid) return null;
+
   try {
     const db = await openChillyDB();
     return new Promise((resolve) => {
       const tx = db.transaction(STORE_TRACKS, 'readonly');
       const store = tx.objectStore(STORE_TRACKS);
-      const req = store.get(id);
+      const req = store.get(makeScopedKey(uid, id));
       req.onsuccess = () => {
         const rec = req.result;
-        if (rec && rec.blob) {
+        if (rec && rec.userId === uid && rec.blob) {
           resolve({ blob: rec.blob, title: rec.title || 'track' });
         } else {
           resolve(null);
@@ -201,18 +279,26 @@ export async function getStoredTrackBlob(id: string): Promise<{ blob: Blob; titl
 }
 
 /**
- * Cập nhật cloudUrl cho bài hát đã lưu cục bộ
+ * Cập nhật cloudUrl cho bài hát đã lưu cục bộ theo userId
  */
-export async function updateStoredTrackCloudUrl(id: string, cloudUrl: string): Promise<void> {
+export async function updateStoredTrackCloudUrl(
+  id: string,
+  cloudUrl: string,
+  userId?: string | null
+): Promise<void> {
+  const uid = resolveUserId(userId);
+  if (!uid) return;
+
   try {
     const db = await openChillyDB();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_TRACKS, 'readwrite');
       const store = tx.objectStore(STORE_TRACKS);
-      const getReq = store.get(id);
+      const storageKey = makeScopedKey(uid, id);
+      const getReq = store.get(storageKey);
       getReq.onsuccess = () => {
         const rec = getReq.result;
-        if (!rec) {
+        if (!rec || rec.userId !== uid) {
           resolve();
           return;
         }
@@ -230,16 +316,25 @@ export async function updateStoredTrackCloudUrl(id: string, cloudUrl: string): P
 }
 
 /**
- * Đồng bộ danh sách từ đám mây vào IndexedDB (giữ lại blob cục bộ nếu trùng ID)
+ * Đồng bộ danh sách từ đám mây vào IndexedDB theo đúng userId (tuyệt đối không chạm dữ liệu tài khoản khác)
  */
-export async function syncCloudTracksToIndexedDB(cloudTracks: ChillyTrack[]): Promise<ChillyTrack[]> {
+export async function syncCloudTracksToIndexedDB(
+  cloudTracks: ChillyTrack[],
+  userId?: string | null
+): Promise<ChillyTrack[]> {
+  const uid = resolveUserId(userId);
+  if (!uid) return [];
+
   try {
     const db = await openChillyDB();
     const existingRecords: any[] = await new Promise((resolve) => {
       const tx = db.transaction(STORE_TRACKS, 'readonly');
       const store = tx.objectStore(STORE_TRACKS);
       const req = store.getAll();
-      req.onsuccess = () => resolve(req.result || []);
+      req.onsuccess = () => {
+        const all = req.result || [];
+        resolve(all.filter((r: any) => r.userId === uid));
+      };
       req.onerror = () => resolve([]);
     });
 
@@ -250,20 +345,20 @@ export async function syncCloudTracksToIndexedDB(cloudTracks: ChillyTrack[]): Pr
       const tx = db.transaction(STORE_TRACKS, 'readwrite');
       const store = tx.objectStore(STORE_TRACKS);
 
-      // Xóa các bản ghi cũ đã bị xóa trên đám mây (trừ bản ghi cục bộ chưa tải lên xong)
       for (const oldRec of existingRecords) {
         if (!cloudIdSet.has(oldRec.id)) {
           const hasLocalOnlyBlob = Boolean(oldRec.blob && !oldRec.cloudUrl);
           if (!hasLocalOnlyBlob) {
-            store.delete(oldRec.id);
+            store.delete(makeScopedKey(uid, oldRec.id));
           }
         }
       }
 
-      // Ghi/cập nhật các bài từ đám mây
       for (const track of cloudTracks) {
         const prev = existingMap.get(track.id);
         store.put({
+          storageKey: makeScopedKey(uid, track.id),
+          userId: uid,
           id: track.id,
           title: track.title,
           artist: track.artist,
@@ -284,7 +379,7 @@ export async function syncCloudTracksToIndexedDB(cloudTracks: ChillyTrack[]): Pr
       tx.onerror = () => reject(tx.error);
     });
 
-    return getAllStoredTracks();
+    return getAllStoredTracks(uid);
   } catch (err) {
     console.warn('Lỗi đồng bộ danh sách nhạc vào kho cục bộ:', err);
     return cloudTracks;
@@ -292,23 +387,37 @@ export async function syncCloudTracksToIndexedDB(cloudTracks: ChillyTrack[]): Pr
 }
 
 /**
- * Lưu bài hát dạng Link URL bên ngoài
+ * Lưu bài hát dạng Link URL bên ngoài theo userId
  */
-export async function saveCustomUrlTrack(title: string, artist: string, url: string): Promise<ChillyTrack> {
-  const db = await openChillyDB();
+export async function saveCustomUrlTrack(
+  title: string,
+  artist: string,
+  url: string,
+  userId?: string | null
+): Promise<ChillyTrack> {
+  const uid = resolveUserId(userId);
   const id = `track_url_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   const cleanTitle = title.trim() || 'Nhạc Trực Tuyến';
   const cleanArtist = artist.trim() || 'Fae Stream';
+  const cleanUrl = url.trim();
+  const addedAt = Date.now();
 
+  if (!uid) {
+    return { id, title: cleanTitle, artist: cleanArtist, src: cleanUrl, addedAt };
+  }
+
+  const db = await openChillyDB();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE_TRACKS, 'readwrite');
     const store = tx.objectStore(STORE_TRACKS);
     const record = {
+      storageKey: makeScopedKey(uid, id),
+      userId: uid,
       id,
       title: cleanTitle,
       artist: cleanArtist,
-      url: url.trim(),
-      addedAt: Date.now(),
+      url: cleanUrl,
+      addedAt,
     };
     const req = store.put(record);
     req.onsuccess = () => resolve();
@@ -319,20 +428,27 @@ export async function saveCustomUrlTrack(title: string, artist: string, url: str
     id,
     title: cleanTitle,
     artist: cleanArtist,
-    src: url.trim(),
-    addedAt: Date.now(),
+    src: cleanUrl,
+    addedAt,
   };
 }
 
 /**
- * Lưu một bài hát bất kỳ (Audius, YouTube, URL, Local) vào IndexedDB (giữ nguyên blob nếu đã có)
+ * Lưu một bài hát bất kỳ vào IndexedDB gắn với userId hiện tại
  */
-export async function saveTrackToStorage(track: ChillyTrack): Promise<void> {
+export async function saveTrackToStorage(
+  track: ChillyTrack,
+  userId?: string | null
+): Promise<void> {
+  const uid = resolveUserId(userId);
+  if (!uid) return;
+
   const db = await openChillyDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_TRACKS, 'readwrite');
     const store = tx.objectStore(STORE_TRACKS);
-    const getReq = store.get(track.id);
+    const storageKey = makeScopedKey(uid, track.id);
+    const getReq = store.get(storageKey);
     getReq.onsuccess = () => {
       const prev = getReq.result;
       const remoteUrl =
@@ -341,6 +457,8 @@ export async function saveTrackToStorage(track: ChillyTrack): Promise<void> {
         prev?.cloudUrl ||
         '';
       const record = {
+        storageKey,
+        userId: uid,
         id: track.id,
         title: track.title,
         artist: track.artist,
@@ -364,9 +482,12 @@ export async function saveTrackToStorage(track: ChillyTrack): Promise<void> {
 }
 
 /**
- * Đọc tất cả bài hát lưu trữ trong IndexedDB
+ * Đọc tất cả bài hát của đúng userId lưu trữ trong IndexedDB
  */
-export async function getAllStoredTracks(): Promise<ChillyTrack[]> {
+export async function getAllStoredTracks(userId?: string | null): Promise<ChillyTrack[]> {
+  const uid = resolveUserId(userId);
+  if (!uid) return [];
+
   try {
     const db = await openChillyDB();
     return new Promise((resolve, reject) => {
@@ -374,12 +495,15 @@ export async function getAllStoredTracks(): Promise<ChillyTrack[]> {
       const store = tx.objectStore(STORE_TRACKS);
       const req = store.getAll();
       req.onsuccess = () => {
-        const records = req.result || [];
+        const records = (req.result || []).filter((r: any) => r.userId === uid);
         const tracks: ChillyTrack[] = records.map((rec: any) => {
-          const remoteUrl = rec.cloudUrl || (typeof rec.url === 'string' && rec.url.startsWith('http') ? rec.url : '') || (typeof rec.src === 'string' && rec.src.startsWith('http') ? rec.src : '');
+          const remoteUrl =
+            rec.cloudUrl ||
+            (typeof rec.url === 'string' && rec.url.startsWith('http') ? rec.url : '') ||
+            (typeof rec.src === 'string' && rec.src.startsWith('http') ? rec.src : '');
           let src = remoteUrl || rec.src || rec.url;
           if (rec.blob) {
-            src = getOrCreateCachedBlobUrl(rec.id, rec.blob);
+            src = getOrCreateCachedBlobUrl(uid, rec.id, rec.blob);
           }
           return {
             id: rec.id,
@@ -389,7 +513,9 @@ export async function getAllStoredTracks(): Promise<ChillyTrack[]> {
             cloudUrl: remoteUrl || undefined,
             blobId: rec.blob ? rec.id : undefined,
             coverUrl: rec.coverUrl,
-            sourceType: rec.sourceType || (rec.blob ? 'local' : rec.youtubeVideoId ? 'youtube' : 'url'),
+            sourceType:
+              rec.sourceType ||
+              (rec.blob ? 'local' : rec.youtubeVideoId ? 'youtube' : 'url'),
             youtubeVideoId: rec.youtubeVideoId,
             audiusTrackId: rec.audiusTrackId,
             duration: rec.duration,
@@ -407,22 +533,29 @@ export async function getAllStoredTracks(): Promise<ChillyTrack[]> {
 }
 
 /**
- * Xóa một bài hát theo ID
+ * Xóa một bài hát theo ID của userId hiện tại
  */
-export async function deleteStoredTrack(id: string): Promise<void> {
-  const cached = blobObjectUrlCache.get(id);
+export async function deleteStoredTrack(
+  id: string,
+  userId?: string | null
+): Promise<void> {
+  const uid = resolveUserId(userId);
+  if (!uid) return;
+
+  const cacheKey = makeScopedKey(uid, id);
+  const cached = blobObjectUrlCache.get(cacheKey);
   if (cached) {
     try {
       URL.revokeObjectURL(cached.url);
     } catch {}
-    blobObjectUrlCache.delete(id);
+    blobObjectUrlCache.delete(cacheKey);
   }
   try {
     const db = await openChillyDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_TRACKS, 'readwrite');
       const store = tx.objectStore(STORE_TRACKS);
-      const req = store.delete(id);
+      const req = store.delete(makeScopedKey(uid, id));
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
     });
@@ -432,15 +565,22 @@ export async function deleteStoredTrack(id: string): Promise<void> {
 }
 
 /**
- * Lưu cài đặt cá nhân (cảnh đã chọn, v.v.)
+ * Lưu cài đặt cá nhân gắn theo userId
  */
-export async function saveChillySetting(key: string, value: any): Promise<void> {
+export async function saveChillySetting(
+  key: string,
+  value: any,
+  userId?: string | null
+): Promise<void> {
+  const uid = resolveUserId(userId);
+  if (!uid) return;
+
   try {
     const db = await openChillyDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_SETTINGS, 'readwrite');
       const store = tx.objectStore(STORE_SETTINGS);
-      const req = store.put({ key, value });
+      const req = store.put({ key: makeScopedKey(uid, key), userId: uid, value });
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
     });
@@ -450,15 +590,22 @@ export async function saveChillySetting(key: string, value: any): Promise<void> 
 }
 
 /**
- * Lấy cài đặt cá nhân
+ * Lấy cài đặt cá nhân gắn theo userId
  */
-export async function getChillySetting<T>(key: string, defaultValue: T): Promise<T> {
+export async function getChillySetting<T>(
+  key: string,
+  defaultValue: T,
+  userId?: string | null
+): Promise<T> {
+  const uid = resolveUserId(userId);
+  if (!uid) return defaultValue;
+
   try {
     const db = await openChillyDB();
     return new Promise((resolve) => {
       const tx = db.transaction(STORE_SETTINGS, 'readonly');
       const store = tx.objectStore(STORE_SETTINGS);
-      const req = store.get(key);
+      const req = store.get(makeScopedKey(uid, key));
       req.onsuccess = () => {
         if (req.result && req.result.value !== undefined) {
           resolve(req.result.value as T);

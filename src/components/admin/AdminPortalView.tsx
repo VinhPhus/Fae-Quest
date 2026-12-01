@@ -64,16 +64,16 @@ export const AdminPortalHeader: React.FC = () => {
   return (
     <div className="space-y-3">
       {/* Top Main Admin Header Banner */}
-      <div className="bg-[#11212D] border border-[#253745] rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xl">
+      <div className="bg-fq-surface border border-fq-line rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xl">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-xs font-bold text-amber-300">
+          <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-xs font-bold text-amber-700 dark:text-amber-300">
             <ShieldAlert className="w-3.5 h-3.5" />
             <span>FaeQuest Live-Ops Master Portal</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-white font-rpg tracking-wide">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-fq-ink font-rpg tracking-wide">
             🛡️ Trung Tâm Quản Trị Hệ Thống
           </h1>
-          <p className="text-xs text-[#9BA8AB] max-w-2xl leading-relaxed hidden sm:block">
+          <p className="text-xs text-fq-ink-2 max-w-2xl leading-relaxed hidden sm:block">
             Hạ tầng giám sát an ninh chống gian lận, điều phối Cửa Hàng toàn cầu, tạo lập Thành Tựu và gửi quà thư Thợ Săn.
           </p>
         </div>
@@ -93,7 +93,7 @@ export const AdminPortalHeader: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('quests')}
-            className="px-3.5 py-2 rounded-xl bg-[#06141B] hover:bg-[#253745] text-[#CCD0CF] text-xs font-semibold flex items-center gap-1.5 border border-[#253745] hover:border-[#4A5C6A] transition cursor-pointer shadow"
+            className="px-3.5 py-2 rounded-xl bg-fq-surface-2 hover:bg-fq-surface-3 text-fq-ink text-xs font-semibold flex items-center gap-1.5 border border-fq-line hover:border-fq-line-2 transition cursor-pointer shadow-sm"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Về Sảnh Đấu Trường</span>
@@ -112,8 +112,8 @@ export const AdminPortalHeader: React.FC = () => {
               onClick={() => setAdminPortalTab(tab.id)}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer border ${
                 isActive
-                  ? 'bg-[#CCD0CF] text-[#06141B] border-white shadow-md'
-                  : 'bg-[#11212D] text-[#9BA8AB] border-[#253745] hover:text-[#CCD0CF] hover:bg-[#253745]'
+                  ? 'bg-[#0F1F29] text-[#FCFBF8] border-[#0F1F29] dark:bg-[#CCD0CF] dark:text-[#06141B] dark:border-white shadow-md'
+                  : 'bg-fq-surface text-fq-ink-2 border-fq-line hover:text-fq-ink hover:bg-fq-surface-2'
               }`}
             >
               {tab.icon}
@@ -131,14 +131,14 @@ export const AdminPortalView: React.FC = () => {
 
   if (userRole !== 'admin') {
     return (
-      <div className="py-20 text-center space-y-4 bg-[#11212D] border border-rose-500/30 rounded-3xl p-8">
-        <div className="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/40 flex items-center justify-center text-rose-500 mx-auto">
+      <div className="py-20 text-center space-y-4 bg-fq-surface border border-rose-500/30 rounded-3xl p-8">
+        <div className="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/40 flex items-center justify-center text-rose-600 dark:text-rose-500 mx-auto">
           <Lock className="w-8 h-8" />
         </div>
-        <h2 className="text-xl font-bold text-white font-rpg">
+        <h2 className="text-xl font-bold text-fq-ink font-rpg">
           Khu Vực Hạn Chế — Dành Riêng Cho Quản Trị Viên
         </h2>
-        <p className="text-xs sm:text-sm text-[#9BA8AB] max-w-md mx-auto">
+        <p className="text-xs sm:text-sm text-fq-ink-2 max-w-md mx-auto">
           Tài khoản của bạn không có đặc quyền Admin (`role = 'admin'`). Vui lòng quay lại giao diện Thợ Săn.
         </p>
       </div>

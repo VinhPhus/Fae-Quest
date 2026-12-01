@@ -5,6 +5,7 @@ import { useFaeQuestStore } from '../../store/useFaeQuestStore';
 import { SeasonAnnouncement } from '../../types';
 import { playSound } from '../../utils/soundEngine';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useBackdropClose } from '../../hooks/useBackdropClose';
 import {
   X,
   Megaphone,
@@ -28,6 +29,13 @@ export const SeasonAnnouncementsModal: React.FC = () => {
 
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
+  const handleClose = () => {
+    playSound('ui_click', soundEnabled);
+    setSeasonAnnouncementsModalOpen(false);
+  };
+  const backdropProps = useBackdropClose(handleClose);
+  const lightboxBackdropProps = useBackdropClose(() => setSelectedImage(null));
+
   useEffect(() => {
     if (isSeasonAnnouncementsModalOpen) {
       fetchSeasonAnnouncements();
@@ -38,11 +46,6 @@ export const SeasonAnnouncementsModal: React.FC = () => {
   useBodyScrollLock(isSeasonAnnouncementsModalOpen);
 
   if (!isSeasonAnnouncementsModalOpen || typeof document === 'undefined') return null;
-
-  const handleClose = () => {
-    playSound('ui_click', soundEnabled);
-    setSeasonAnnouncementsModalOpen(false);
-  };
 
   const formatAnnouncementDate = (dateStr: string) => {
     try {
@@ -57,11 +60,11 @@ export const SeasonAnnouncementsModal: React.FC = () => {
     <>
       <AnimatePresence>
         <div
-          onClick={handleClose}
+          {...backdropProps}
           onTouchMove={(e) => {
             if (e.target === e.currentTarget) e.preventDefault();
           }}
-          className="fixed inset-0 w-screen h-[100dvh] z-[100] bg-[#06141B]/80 backdrop-blur-md touch-none overscroll-none flex items-center justify-center p-3 sm:p-5"
+          className="fixed inset-0 w-screen h-[100dvh] z-[100] bg-black/55 dark:bg-[#06141B]/80 backdrop-blur-md touch-none overscroll-none flex items-center justify-center p-3 sm:p-5"
         >
           <motion.div
             onClick={(e) => e.stopPropagation()}
@@ -69,22 +72,22 @@ export const SeasonAnnouncementsModal: React.FC = () => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
             transition={{ duration: 0.2 }}
-            className="relative w-full max-w-2xl bg-[#11212D] border border-[#4A5C6A] rounded-3xl p-5 sm:p-7 shadow-[0_25px_70px_rgba(0,0,0,0.85)] my-auto max-h-[90dvh] flex flex-col text-[#CCD0CF] overflow-hidden overscroll-contain touch-pan-y"
+            className="relative w-full max-w-2xl bg-fq-surface border border-fq-line-2 rounded-3xl p-5 sm:p-7 shadow-[0_25px_70px_var(--fq-shadow)] my-auto max-h-[90dvh] flex flex-col text-fq-ink overflow-hidden overscroll-contain touch-pan-y"
           >
             {/* Top Accent Strip */}
             <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-cyan-500 via-amber-400 to-cyan-500" />
 
             {/* Header */}
-            <div className="flex items-start justify-between gap-4 mb-5 pb-4 border-b border-[#253745] shrink-0">
+            <div className="flex items-start justify-between gap-4 mb-5 pb-4 border-b border-fq-line shrink-0">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-bold">
+                <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-700 dark:text-cyan-300 text-xs font-bold">
                   <Megaphone className="w-3.5 h-3.5" />
                   <span>BẢNG TIN ĐẤU TRƯỜNG</span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-black text-white font-rpg tracking-wide flex items-center gap-2">
+                <h2 className="text-xl sm:text-2xl font-black text-fq-ink font-rpg tracking-wide flex items-center gap-2">
                   <span>📢 Thông Báo Mùa Giải & Sự Kiện</span>
                 </h2>
-                <p className="text-xs text-[#9BA8AB]">
+                <p className="text-xs text-fq-ink-2">
                   Cập nhật tin tức chính thức, sự kiện đua Top và điều lệ Mùa Giải từ Ban Quản Trị FaeQuest.
                 </p>
               </div>
@@ -92,7 +95,7 @@ export const SeasonAnnouncementsModal: React.FC = () => {
               <button
                 type="button"
                 onClick={handleClose}
-                className="p-2 rounded-xl text-[#9BA8AB] hover:text-white hover:bg-[#253745] transition cursor-pointer shrink-0"
+                className="p-2 rounded-xl text-fq-ink-2 hover:text-fq-ink hover:bg-fq-surface-2 transition cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -101,14 +104,14 @@ export const SeasonAnnouncementsModal: React.FC = () => {
             {/* Announcements List Container */}
             <div className="flex-1 overflow-y-auto space-y-4 pr-1 no-scrollbar">
               {seasonAnnouncements.length === 0 ? (
-                <div className="py-16 text-center space-y-3 bg-[#06141B]/60 border border-[#253745] rounded-2xl p-6">
-                  <div className="w-12 h-12 rounded-full bg-[#11212D] border border-[#253745] flex items-center justify-center text-[#4A5C6A] mx-auto">
+                <div className="py-16 text-center space-y-3 bg-fq-surface-2/70 border border-fq-line rounded-2xl p-6">
+                  <div className="w-12 h-12 rounded-full bg-fq-surface border border-fq-line flex items-center justify-center text-fq-ink-3 mx-auto">
                     <Megaphone className="w-6 h-6" />
                   </div>
-                  <h3 className="text-sm font-bold text-[#CCD0CF]">
+                  <h3 className="text-sm font-bold text-fq-ink">
                     Chưa có thông báo nào được đăng
                   </h3>
-                  <p className="text-xs text-[#9BA8AB] max-w-sm mx-auto">
+                  <p className="text-xs text-fq-ink-2 max-w-sm mx-auto">
                     Ban Quản Trị sẽ sớm cập nhật thông tin về các Mùa Giải mới và sự kiện hấp dẫn tại đây.
                   </p>
                 </div>
@@ -118,8 +121,8 @@ export const SeasonAnnouncementsModal: React.FC = () => {
                     key={a.id}
                     className={`relative rounded-2xl p-4 sm:p-5 transition-all ${
                       a.is_pinned
-                        ? 'bg-gradient-to-br from-[#162938] via-[#11212D] to-[#0d1c26] border-2 border-amber-400/60 shadow-[0_4px_20px_rgba(245,158,11,0.1)]'
-                        : 'bg-[#06141B]/90 border border-[#253745] hover:border-[#4A5C6A]'
+                        ? 'bg-gradient-to-br from-amber-500/12 via-fq-surface to-fq-surface-2 border-2 border-amber-500/55 shadow-[0_4px_20px_rgba(245,158,11,0.12)]'
+                        : 'bg-fq-surface-2/80 border border-fq-line hover:border-fq-line-2'
                     }`}
                   >
                     {/* Header Badges */}
@@ -134,38 +137,38 @@ export const SeasonAnnouncementsModal: React.FC = () => {
                         )}
 
                         {/* Season Tag Badge */}
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#253745] text-cyan-300 border border-cyan-500/30 text-[11px] font-bold">
-                          <Sparkles className="w-3 h-3 text-cyan-400" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-fq-surface text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 text-[11px] font-bold">
+                          <Sparkles className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
                           {a.season_tag}
                         </span>
 
                         {/* Author Badge */}
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px] font-bold">
-                          <ShieldCheck className="w-3 h-3 text-amber-400" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/12 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+                          <ShieldCheck className="w-3 h-3 text-amber-600 dark:text-amber-400" />
                           {a.created_by || 'Quản Trị Viên'}
                         </span>
                       </div>
 
                       {/* Timestamp */}
-                      <div className="flex items-center gap-1 text-[11px] text-[#9BA8AB]">
+                      <div className="flex items-center gap-1 text-[11px] text-fq-ink-2">
                         <Calendar className="w-3.5 h-3.5" />
                         <span>{formatAnnouncementDate(a.created_at)}</span>
                       </div>
                     </div>
 
                     {/* Announcement Title */}
-                    <h3 className="text-base sm:text-lg font-black text-white font-rpg mb-2 leading-snug">
+                    <h3 className="text-base sm:text-lg font-black text-fq-ink font-rpg mb-2 leading-snug">
                       {a.title}
                     </h3>
 
                     {/* Announcement Content */}
-                    <p className="text-xs sm:text-sm text-[#CCD0CF] leading-relaxed whitespace-pre-line mb-3">
+                    <p className="text-xs sm:text-sm text-fq-ink leading-relaxed whitespace-pre-line mb-3">
                       {a.content}
                     </p>
 
                     {/* Attached Image (if any) */}
                     {a.image_url && (
-                      <div className="mt-3 relative rounded-xl overflow-hidden border border-[#253745] bg-[#06141B] group">
+                      <div className="mt-3 relative rounded-xl overflow-hidden border border-fq-line bg-fq-surface group">
                         <img
                           src={a.image_url}
                           alt={a.title}
@@ -189,12 +192,12 @@ export const SeasonAnnouncementsModal: React.FC = () => {
             </div>
 
             {/* Footer */}
-            <div className="mt-4 pt-3 border-t border-[#253745] flex items-center justify-between text-xs text-[#9BA8AB] shrink-0">
+            <div className="mt-4 pt-3 border-t border-fq-line flex items-center justify-between text-xs text-fq-ink-2 shrink-0">
               <span>FaeQuest Season Announcement Engine</span>
               <button
                 type="button"
                 onClick={handleClose}
-                className="px-4 py-2 rounded-xl bg-[#253745] hover:bg-[#4A5C6A] text-[#CCD0CF] font-bold transition cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-fq-surface-2 hover:bg-fq-surface-3 border border-fq-line text-fq-ink font-bold transition cursor-pointer"
               >
                 Đóng
               </button>
@@ -208,7 +211,7 @@ export const SeasonAnnouncementsModal: React.FC = () => {
         {selectedImage && (
           <div
             className="fixed inset-0 z-[60] flex items-center justify-center p-3 bg-black/90 backdrop-blur-lg cursor-zoom-out"
-            onClick={() => setSelectedImage(null)}
+            {...lightboxBackdropProps}
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}

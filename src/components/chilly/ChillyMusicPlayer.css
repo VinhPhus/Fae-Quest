@@ -432,3 +432,134 @@
   will-change: transform, opacity;
   animation: chilly-mote-float var(--mote-duration, 14s) ease-in-out var(--mote-delay, 0s) infinite;
 }
+
+/* ============================================================================
+   Ivory Sanctuary (Light Mode) Overrides — #474 Chilly Music Player
+   Fullscreen Portal (.fq-chilly-fs) vẫn giữ Dark Glass Obsidian
+   ============================================================================ */
+:root[data-theme="light"] .u474-c {
+  background: rgba(252, 251, 248, 0.88);
+  box-shadow:
+    inset 0 0 0 1px rgba(15, 31, 41, 0.12),
+    0 18px 36px -14px rgba(15, 31, 41, 0.15);
+}
+
+:root[data-theme="light"] .u474-gl {
+  opacity: 0.20;
+}
+
+:root[data-theme="light"] .u474-wrap.is-play .u474-gl {
+  opacity: 0.32;
+}
+
+:root[data-theme="light"] .u474-art {
+  background: #EAE5DC;
+  border-color: rgba(15, 31, 41, 0.14);
+  box-shadow: 0 6px 16px -4px rgba(15, 31, 41, 0.16);
+}
+
+:root[data-theme="light"] .u474-tit {
+  color: #0F1F29;
+}
+
+:root[data-theme="light"] .u474-art-name,
+:root[data-theme="light"] .u474-tm,
+:root[data-theme="light"] .u474-btn-sub {
+  color: #4B5B66;
+}
+
+:root[data-theme="light"] .u474-eq span {
+  background: #0E8A5F;
+}
+
+:root[data-theme="light"] .u474-pl {
+  border-color: rgba(15, 31, 41, 0.18);
+  background: linear-gradient(135deg, #FCFBF8 0%, #EAE5DC 100%);
+  box-shadow:
+    0 4px 12px rgba(15, 31, 41, 0.12),
+    inset 0 1px 0 #FFFFFF;
+}
+
+:root[data-theme="light"] .u474-pl:hover {
+  background: linear-gradient(135deg, #FFFFFF 0%, #DFD8CC 100%);
+  box-shadow: 0 6px 16px rgba(14, 138, 95, 0.24);
+}
+
+:root[data-theme="light"] .u474-ic i {
+  background: #0F1F29;
+}
+
+:root[data-theme="light"] .u474-pl:hover .u474-ic i {
+  background: #0E8A5F;
+}
+
+:root[data-theme="light"] .u474-tr {
+  background: rgba(15, 31, 41, 0.14);
+}
+
+:root[data-theme="light"] .u474-sk:hover .u474-tr {
+  background: rgba(15, 31, 41, 0.22);
+}
+
+:root[data-theme="light"] .u474-sk.is-dragging .u474-tr {
+  background: rgba(15, 31, 41, 0.28);
+}
+
+:root[data-theme="light"] .u474-th {
+  background: #0F1F29;
+  border-color: #FCFBF8;
+  box-shadow: 0 2px 8px rgba(15, 31, 41, 0.28), 0 0 8px rgba(14, 138, 95, 0.45);
+}
+
+:root[data-theme="light"] .u474-subcontrols {
+  border-top-color: rgba(15, 31, 41, 0.08);
+}
+
+:root[data-theme="light"] .u474-btn-sub:hover {
+  color: #0F1F29;
+  background-color: rgba(15, 31, 41, 0.06);
+}
+
+:root[data-theme="light"] .u474-btn-sub.is-active {
+  color: #0E8A5F;
+  background-color: rgba(14, 138, 95, 0.12);
+}
+
+:root[data-theme="light"] .u474-drawer {
+  background: rgba(252, 251, 248, 0.96);
+  border-color: rgba(15, 31, 41, 0.12);
+  box-shadow: 0 16px 32px rgba(15, 31, 41, 0.16);
+}
+
+/* Chế độ Toàn Màn Hình (.fq-chilly-fs) giữ nguyên Dark Glass */
+:root[data-theme="light"] .fq-chilly-fs .u474-c {
+  background: rgba(11, 23, 32, 0.82);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    0 20px 40px -15px rgba(0, 0, 0, 0.75);
+}
+
+:root[data-theme="light"] .fq-chilly-fs .u474-gl { opacity: 0.45; }
+:root[data-theme="light"] .fq-chilly-fs .u474-wrap.is-play .u474-gl { opacity: 0.65; }
+:root[data-theme="light"] .fq-chilly-fs .u474-art { background: #06141B; border-color: rgba(255, 255, 255, 0.15); }
+:root[data-theme="light"] .fq-chilly-fs .u474-tit { color: #CCD0CF; }
+:root[data-theme="light"] .fq-chilly-fs .u474-art-name,
+:root[data-theme="light"] .fq-chilly-fs .u474-tm,
+:root[data-theme="light"] .fq-chilly-fs .u474-btn-sub { color: #9BA8AB; }
+:root[data-theme="light"] .fq-chilly-fs .u474-eq span { background: #7EE8C0; }
+:root[data-theme="light"] .fq-chilly-fs .u474-pl {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+:root[data-theme="light"] .fq-chilly-fs .u474-ic i { background: #CCD0CF; }
+:root[data-theme="light"] .fq-chilly-fs .u474-pl:hover .u474-ic i { background: #7EE8C0; }
+:root[data-theme="light"] .fq-chilly-fs .u474-tr { background: rgba(255, 255, 255, 0.15); }
+:root[data-theme="light"] .fq-chilly-fs .u474-th { background: #FFFFFF; border-color: #06141B; }
+:root[data-theme="light"] .fq-chilly-fs .u474-subcontrols { border-top-color: rgba(255, 255, 255, 0.08); }
+:root[data-theme="light"] .fq-chilly-fs .u474-btn-sub:hover { color: #CCD0CF; background-color: rgba(255, 255, 255, 0.08); }
+:root[data-theme="light"] .fq-chilly-fs .u474-btn-sub.is-active { color: #7EE8C0; background-color: rgba(126, 232, 192, 0.14); }
+:root[data-theme="light"] .fq-chilly-fs .u474-drawer {
+  background: rgba(11, 23, 32, 0.92);
+  border-color: rgba(255, 255, 255, 0.12);
+}

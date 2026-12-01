@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useFaeQuestStore } from '../../store/useFaeQuestStore';
+import { getUserScopedLocalItem } from '../../utils/userStorage';
 import { CoinIcon } from '../ui/CoinIcon';
 import { playSoundEffect } from '../../utils/soundEffects';
 import confetti from 'canvas-confetti';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useBackdropClose } from '../../hooks/useBackdropClose';
 import {
   Scroll,
   Swords,
@@ -18,7 +20,7 @@ import {
 } from 'lucide-react';
 
 export const HuntersOathModal: React.FC = () => {
-  const { isOathOpen, setOathOpen, acceptOath, soundEnabled, userRole } = useFaeQuestStore();
+  const { isOathOpen, setOathOpen, acceptOath, soundEnabled, userRole, currentUser } = useFaeQuestStore();
 
   const [isScrollOpen, setIsScrollOpen] = useState(false);
   const [isBreakingSeal, setIsBreakingSeal] = useState(false);
@@ -28,11 +30,9 @@ export const HuntersOathModal: React.FC = () => {
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Check if oath was previously accepted in localStorage
+  // Check if oath was previously accepted for this specific userId
   const isPreviouslyAccepted =
-    typeof window !== 'undefined'
-      ? localStorage.getItem('faequest_oath_accepted') === 'true'
-      : false;
+    getUserScopedLocalItem(currentUser?.id, 'oath_accepted') === 'true';
 
   // Reset internal states whenever modal opens
   useEffect(() => {
@@ -46,6 +46,7 @@ export const HuntersOathModal: React.FC = () => {
 
   const isOpen = Boolean(isOathOpen && userRole !== 'admin');
   useBodyScrollLock(isOpen);
+  const backdropProps = useBackdropClose(() => setOathOpen(false));
 
   // Tài khoản Admin được bỏ qua hoàn toàn bước tuyên thệ Cuộn Khế Ước 3D
   if (!isOpen || typeof document === 'undefined') return null;
@@ -118,23 +119,21 @@ export const HuntersOathModal: React.FC = () => {
 
   return createPortal(
     <div
-      onClick={(e) => {
-        if (e.target === e.currentTarget) setOathOpen(false);
-      }}
+      {...backdropProps}
       onTouchMove={(e) => {
         if (e.target === e.currentTarget) e.preventDefault();
       }}
-      className="fixed inset-0 w-screen h-[100dvh] z-[100] bg-[#06141B]/85 backdrop-blur-md touch-none overscroll-none flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain touch-pan-y"
+      className="fixed inset-0 w-screen h-[100dvh] z-[100] bg-black/60 dark:bg-[#06141B]/85 backdrop-blur-md touch-none overscroll-none flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain touch-pan-y"
     >
       {/* Background ambient lighting */}
       <div className="fixed inset-0 pointer-events-none flex items-center justify-center">
-        <div className="w-[500px] h-[500px] bg-gradient-to-r from-[#253745]/30 via-[#4A5C6A]/20 to-transparent rounded-full blur-[100px] opacity-70 animate-pulse" />
+        <div className="w-[500px] h-[500px] bg-gradient-to-r from-fq-gold/15 via-fq-surface-3/25 to-transparent rounded-full blur-[100px] opacity-70 animate-pulse" />
       </div>
 
       {/* Close button at top right */}
       <button
         onClick={() => setOathOpen(false)}
-        className="fixed top-4 right-4 text-[#CCD0CF]/60 hover:text-[#CCD0CF] p-2 rounded-full bg-[#11212D]/80 border border-[#253745] hover:border-[#4A5C6A] transition z-50 backdrop-blur-sm cursor-pointer"
+        className="fixed top-4 right-4 text-fq-ink-2 hover:text-fq-ink p-2 rounded-full bg-fq-surface/90 border border-fq-line-2 hover:border-fq-gold/50 transition z-50 backdrop-blur-sm cursor-pointer shadow-lg"
         title="Đóng khế ước"
       >
         <X className="w-5 h-5" />
@@ -221,12 +220,12 @@ export const HuntersOathModal: React.FC = () => {
 
             {/* Pulsing Guide Text */}
             <div className="mt-8 text-center space-y-1.5 transition-transform duration-300 group-hover:scale-105">
-              <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#11212D] border border-[#4A5C6A] shadow-lg">
-                <span className="text-xs sm:text-sm font-extrabold tracking-wider text-[#CCD0CF] uppercase">
+              <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-fq-surface border border-fq-line-2 shadow-lg">
+                <span className="text-xs sm:text-sm font-extrabold tracking-wider text-fq-ink uppercase">
                   📜 NHẤN VÀO CUỘN KHẾ ƯỚC ĐỂ KHAI MỞ
                 </span>
               </div>
-              <p className="text-xs text-[#9BA8AB] italic">
+              <p className="text-xs text-white/85 dark:text-[#9BA8AB] italic drop-shadow-sm">
                 Bản tuyên ngôn kỷ luật dành cho Thợ Săn FaeQuest
               </p>
             </div>
@@ -259,31 +258,31 @@ export const HuntersOathModal: React.FC = () => {
               <div className="absolute inset-2 border border-dashed border-[#4A5C6A]/40 rounded-lg pointer-events-none" />
 
               {/* Corners */}
-              <div className="absolute top-3 left-3 text-[#9BA8AB]/40 text-xs select-none">❖</div>
-              <div className="absolute top-3 right-3 text-[#9BA8AB]/40 text-xs select-none">❖</div>
-              <div className="absolute bottom-3 left-3 text-[#9BA8AB]/40 text-xs select-none">❖</div>
-              <div className="absolute bottom-3 right-3 text-[#9BA8AB]/40 text-xs select-none">❖</div>
+              <div className="absolute top-3 left-3 text-fq-gold/50 text-xs select-none">❖</div>
+              <div className="absolute top-3 right-3 text-fq-gold/50 text-xs select-none">❖</div>
+              <div className="absolute bottom-3 left-3 text-fq-gold/50 text-xs select-none">❖</div>
+              <div className="absolute bottom-3 right-3 text-fq-gold/50 text-xs select-none">❖</div>
 
               {/* Scroll Content */}
               <div className="relative z-10 space-y-4 max-h-[68vh] overflow-y-auto pr-1 custom-scrollbar">
                 {/* Header Badge & Title */}
                 <div className="text-center space-y-1.5">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#06141B] border border-[#253745] shadow-inner">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fq-surface-2 border border-fq-line-2 shadow-inner">
                     <CoinIcon size="sm" />
-                    <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-[#CCD0CF]">
+                    <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-fq-ink">
                       Bản Tuyên Ngôn Kỷ Luật Thợ Săn
                     </span>
-                    <Sparkles className="w-3.5 h-3.5 text-[#CCD0CF]" />
+                    <Sparkles className="w-3.5 h-3.5 text-fq-gold" />
                   </div>
 
                   <div className="flex items-center justify-center gap-2 pt-1">
-                    <Scroll className="w-6 h-6 text-[#CCD0CF] shrink-0" />
-                    <h3 className="font-rpg font-extrabold text-2xl sm:text-3xl text-[#CCD0CF] tracking-wide drop-shadow">
+                    <Scroll className="w-6 h-6 text-fq-gold shrink-0" />
+                    <h3 className="font-rpg font-extrabold text-2xl sm:text-3xl text-fq-ink tracking-wide drop-shadow-sm">
                       KHẾ ƯỚC THỢ SĂN FAEQUEST
                     </h3>
                   </div>
 
-                  <p className="text-xs sm:text-sm text-[#9BA8AB] max-w-md mx-auto italic font-sans font-medium">
+                  <p className="text-xs sm:text-sm text-fq-ink-2 max-w-md mx-auto italic font-sans font-medium">
                     "Nơi danh dự và kỷ luật rèn nên bậc Thách Đấu thực thụ"
                   </p>
                 </div>
@@ -291,45 +290,45 @@ export const HuntersOathModal: React.FC = () => {
                 {/* 3 Honor Oaths */}
                 <div className="space-y-2.5">
                   {/* Oath 1: Danh Dự Thực Chiến */}
-                  <div className="rounded-xl p-3.5 bg-[#11212D] border border-[#253745] shadow-md flex items-start gap-3 transition hover:border-[#4A5C6A]">
-                    <div className="w-9 h-9 rounded-lg bg-[#253745] border border-[#4A5C6A] flex items-center justify-center text-[#CCD0CF] shrink-0 shadow-inner">
-                      <Swords className="w-5 h-5" />
+                  <div className="rounded-xl p-3.5 bg-fq-surface/95 border border-fq-line shadow-sm flex items-start gap-3 transition hover:border-fq-line-2">
+                    <div className="w-9 h-9 rounded-lg bg-fq-surface-2 border border-fq-line-2 flex items-center justify-center text-fq-ink shrink-0 shadow-inner">
+                      <Swords className="w-5 h-5 text-fq-gold" />
                     </div>
                     <div className="space-y-0.5 min-w-0">
-                      <h4 className="text-xs sm:text-sm font-extrabold text-[#CCD0CF] flex items-center gap-1.5">
+                      <h4 className="text-xs sm:text-sm font-extrabold text-fq-ink flex items-center gap-1.5">
                         <span> Danh Dự Thực Chiến</span>
                       </h4>
-                      <p className="text-xs text-[#9BA8AB] leading-relaxed">
+                      <p className="text-xs text-fq-ink-2 leading-relaxed">
                         Chỉ tích hoàn thành khi bạn đã thực sự làm xong công việc đó ngoài đời thực. Gian lận điểm EXP chỉ đánh lừa chính bản thân bạn.
                       </p>
                     </div>
                   </div>
 
                   {/* Oath 2: Phân Định Công Tâm */}
-                  <div className="rounded-xl p-3.5 bg-[#11212D] border border-[#253745] shadow-md flex items-start gap-3 transition hover:border-[#4A5C6A]">
-                    <div className="w-9 h-9 rounded-lg bg-[#253745] border border-[#4A5C6A] flex items-center justify-center text-[#CCD0CF] shrink-0 shadow-inner">
-                      <Scale className="w-5 h-5" />
+                  <div className="rounded-xl p-3.5 bg-fq-surface/95 border border-fq-line shadow-sm flex items-start gap-3 transition hover:border-fq-line-2">
+                    <div className="w-9 h-9 rounded-lg bg-fq-surface-2 border border-fq-line-2 flex items-center justify-center text-fq-ink shrink-0 shadow-inner">
+                      <Scale className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
                     </div>
                     <div className="space-y-0.5 min-w-0">
-                      <h4 className="text-xs sm:text-sm font-extrabold text-[#CCD0CF] flex items-center gap-1.5">
+                      <h4 className="text-xs sm:text-sm font-extrabold text-fq-ink flex items-center gap-1.5">
                         <span> Phân Định Công Tâm</span>
                       </h4>
-                      <p className="text-xs text-[#9BA8AB] leading-relaxed">
+                      <p className="text-xs text-fq-ink-2 leading-relaxed">
                         Nhiệm vụ được thực hiện một cách công bằng, chủ yếu tự dựa vào ý thức, tinh thần của người chơi thì FaeQuest mới có ý nghĩa
                       </p>
                     </div>
                   </div>
 
                   {/* Oath 3: Kỷ Luật Tự Thưởng */}
-                  <div className="rounded-xl p-3.5 bg-[#11212D] border border-[#253745] shadow-md flex items-start gap-3 transition hover:border-[#4A5C6A]">
-                    <div className="w-9 h-9 rounded-lg bg-[#253745] border border-[#4A5C6A] flex items-center justify-center text-[#CCD0CF] shrink-0 shadow-inner">
-                      <Shield className="w-5 h-5" />
+                  <div className="rounded-xl p-3.5 bg-fq-surface/95 border border-fq-line shadow-sm flex items-start gap-3 transition hover:border-fq-line-2">
+                    <div className="w-9 h-9 rounded-lg bg-fq-surface-2 border border-fq-line-2 flex items-center justify-center text-fq-ink shrink-0 shadow-inner">
+                      <Shield className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                     </div>
                     <div className="space-y-0.5 min-w-0">
-                      <h4 className="text-xs sm:text-sm font-extrabold text-[#CCD0CF] flex items-center gap-1.5">
+                      <h4 className="text-xs sm:text-sm font-extrabold text-fq-ink flex items-center gap-1.5">
                         <span> Kỷ Luật Tự Thưởng</span>
                       </h4>
-                      <p className="text-xs text-[#9BA8AB] leading-relaxed">
+                      <p className="text-xs text-fq-ink-2 leading-relaxed">
                         Mỗi đồng Xu Vàng là mồ hôi và sự kiên trì. Hãy chi tiêu xứng đáng trong Cửa Hàng Tự Thưởng.
                       </p>
                     </div>
@@ -337,10 +336,10 @@ export const HuntersOathModal: React.FC = () => {
                 </div>
 
                 {/* Soft Anti-Cheat Notice */}
-                <div className="px-3.5 py-2.5 rounded-xl bg-[#06141B] border border-[#253745] flex items-center gap-2.5 text-xs text-[#9BA8AB]">
-                  <AlertCircle className="w-4 h-4 text-[#CCD0CF] shrink-0" />
+                <div className="px-3.5 py-2.5 rounded-xl bg-fq-surface-2 border border-fq-line flex items-center gap-2.5 text-xs text-fq-ink-2">
+                  <AlertCircle className="w-4 h-4 text-fq-gold shrink-0" />
                   <p className="leading-tight">
-                    <strong className="text-[#CCD0CF] font-semibold">Quy tắc hệ thống:</strong> Áp dụng cơ chế chống spam: Nhiệm vụ cần thời gian ủ tối thiểu 1 phút, trần 15 nhiệm vụ & 2 Trùm Cuối/ngày; Đồng hồ Fae Focus chỉ mở Xong Sớm khi tập trung từ 50% thời gian.
+                    <strong className="text-fq-ink font-semibold">Quy tắc hệ thống:</strong> Áp dụng cơ chế chống spam: Nhiệm vụ cần thời gian ủ tối thiểu 1 phút, trần 15 nhiệm vụ & 2 Trùm Cuối/ngày; Đồng hồ Fae Focus chỉ mở Xong Sớm khi tập trung từ 50% thời gian.
                   </p>
                 </div>
 
@@ -350,9 +349,9 @@ export const HuntersOathModal: React.FC = () => {
                   <button
                     onClick={handleSignOath}
                     disabled={isStamped}
-                    className="flex-1 w-full py-3.5 px-5 rounded-xl bg-[#CCD0CF] hover:bg-white text-[#06141B] font-bold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-xl hover:shadow-[0_4px_20px_rgba(204,208,207,0.3)] transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] border border-white/40 cursor-pointer"
+                    className="flex-1 w-full py-3.5 px-5 rounded-xl bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B] font-bold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-xl transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] border border-fq-line-2 cursor-pointer"
                   >
-                    <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-[#06141B]" />
+                    <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5" />
                     <span>
                       {isPreviouslyAccepted
                         ? '✔ ĐÃ HIỂU VÀ XÁC NHẬN LẠI KHẾ ƯỚC'
@@ -363,7 +362,7 @@ export const HuntersOathModal: React.FC = () => {
                   {/* Roll up / Close button */}
                   <button
                     onClick={handleRollUp}
-                    className="w-full sm:w-auto py-3 px-4 rounded-xl bg-[#11212D] hover:bg-[#253745] text-[#9BA8AB] hover:text-[#CCD0CF] text-xs font-semibold flex items-center justify-center gap-1.5 border border-[#253745] hover:border-[#4A5C6A] transition cursor-pointer"
+                    className="w-full sm:w-auto py-3 px-4 rounded-xl bg-fq-surface hover:bg-fq-surface-2 text-fq-ink-2 hover:text-fq-ink text-xs font-semibold flex items-center justify-center gap-1.5 border border-fq-line hover:border-fq-line-2 transition cursor-pointer"
                     title="Cuộn lại cuộn giấy"
                   >
                     <ChevronUp className="w-4 h-4" />

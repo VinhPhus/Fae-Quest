@@ -2,6 +2,252 @@
 @tailwind components;
 @tailwind utilities;
 
+:root,
+:root[data-theme="dark"] {
+  --fq-page: #06141B;
+  --fq-surface: #0B1922;
+  --fq-surface-2: #10222E;
+  --fq-surface-3: #162633;
+  --fq-ink: #F4F0E8;
+  --fq-ink-2: rgba(244, 240, 232, 0.68);
+  --fq-ink-3: rgba(244, 240, 232, 0.45);
+  --fq-line: rgba(255, 255, 255, 0.09);
+  --fq-line-2: rgba(255, 255, 255, 0.16);
+  --fq-gold: #F5B942;
+  --fq-gold-soft: rgba(245, 185, 66, 0.16);
+  --fq-mint: #34D399;
+  --fq-danger: #FB7185;
+  --fq-shadow: rgba(0, 0, 0, 0.55);
+  --fq-shadow-strong: rgba(0, 0, 0, 0.85);
+
+  --fq-page-rgb: 6 20 27;
+  --fq-surface-rgb: 11 25 34;
+  --fq-surface-2-rgb: 16 34 46;
+  --fq-surface-3-rgb: 22 38 51;
+  --fq-ink-rgb: 244 240 232;
+  --fq-ink-muted-rgb: 155 168 171;
+  --fq-line-rgb: 255 255 255;
+  --fq-gold-rgb: 245 185 66;
+  --fq-mint-rgb: 52 211 153;
+  --fq-danger-rgb: 251 113 133;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --fq-page: #F2EFE9;
+  --fq-surface: #FCFBF8;
+  --fq-surface-2: #E8E3DA;
+  --fq-surface-3: #DDD6CA;
+  --fq-ink: #0F1F29;
+  --fq-ink-2: #475569;
+  --fq-ink-3: #64748B;
+  --fq-line: rgba(15, 31, 41, 0.12);
+  --fq-line-2: rgba(15, 31, 41, 0.22);
+  --fq-gold: #B45309;
+  --fq-gold-soft: rgba(217, 119, 6, 0.12);
+  --fq-mint: #0E8A5F;
+  --fq-danger: #D13452;
+  --fq-shadow: rgba(15, 31, 41, 0.08);
+  --fq-shadow-strong: rgba(15, 31, 41, 0.20);
+
+  --fq-page-rgb: 242 239 233;
+  --fq-surface-rgb: 252 251 248;
+  --fq-surface-2-rgb: 232 227 218;
+  --fq-surface-3-rgb: 221 214 202;
+  --fq-ink-rgb: 15 31 41;
+  --fq-ink-muted-rgb: 71 85 105;
+  --fq-line-rgb: 15 31 41;
+  --fq-gold-rgb: 180 83 9;
+  --fq-mint-rgb: 14 138 95;
+  --fq-danger-rgb: 209 52 82;
+}
+
+/* View Transitions circular theme reveal */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Force explicit dark scope (used by Chilly Healing fullscreen & metal Black Card faces) */
+[data-theme="dark"],
+.fq-dark-scope {
+  --fq-page: #06141B;
+  --fq-surface: #0B1922;
+  --fq-surface-2: #10222E;
+  --fq-surface-3: #162633;
+  --fq-ink: #F4F0E8;
+  --fq-ink-2: rgba(244, 240, 232, 0.68);
+  --fq-ink-3: rgba(244, 240, 232, 0.45);
+  --fq-line: rgba(255, 255, 255, 0.09);
+  --fq-line-2: rgba(255, 255, 255, 0.16);
+  --fq-gold: #F5B942;
+  --fq-gold-soft: rgba(245, 185, 66, 0.16);
+  --fq-mint: #34D399;
+  --fq-danger: #FB7185;
+  --fq-shadow: rgba(0, 0, 0, 0.55);
+  --fq-shadow-strong: rgba(0, 0, 0, 0.85);
+
+  --fq-page-rgb: 6 20 27;
+  --fq-surface-rgb: 11 25 34;
+  --fq-surface-2-rgb: 16 34 46;
+  --fq-surface-3-rgb: 22 38 51;
+  --fq-ink-rgb: 244 240 232;
+  --fq-ink-muted-rgb: 155 168 171;
+  --fq-line-rgb: 255 255 255;
+  --fq-gold-rgb: 245 185 66;
+  --fq-mint-rgb: 52 211 153;
+  --fq-danger-rgb: 251 113 133;
+  color: var(--fq-ink);
+  color-scheme: dark;
+}
+
+/* Ivory Sanctuary (Light Mode) global overrides for base surfaces, cards, scrollbars & driver.js tour */
+:root[data-theme="light"] body {
+  background-color: #F2EFE9 !important;
+  color: #0F1F29 !important;
+  background-image: none !important;
+}
+
+:root[data-theme="light"] .rpg-card {
+  background: #FCFBF8 !important;
+  border: 1px solid rgba(15, 31, 41, 0.12) !important;
+  color: #0F1F29 !important;
+  box-shadow: 0 2px 10px rgba(15, 31, 41, 0.06) !important;
+  backdrop-filter: none !important;
+}
+
+:root[data-theme="light"] .rpg-card-opal {
+  background: linear-gradient(145deg, #FFFFFF 0%, #F2EFE9 100%) !important;
+  border-color: rgba(15, 31, 41, 0.14) !important;
+  color: #0F1F29 !important;
+  box-shadow: 0 4px 16px -4px rgba(15, 31, 41, 0.08) !important;
+}
+
+:root[data-theme="light"] .rpg-btn-primary {
+  background: #0F1F29;
+  color: #FCFBF8 !important;
+  border-color: rgba(15, 31, 41, 0.25);
+  box-shadow: 0 6px 18px rgba(15, 31, 41, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+:root[data-theme="light"] .rpg-btn-primary:hover {
+  background: #1B303E;
+  box-shadow: 0 10px 24px rgba(15, 31, 41, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  filter: none;
+}
+
+:root[data-theme="light"] .rpg-btn-opal {
+  background: #FCFBF8;
+  border-color: rgba(15, 31, 41, 0.18);
+  color: #0F1F29;
+  box-shadow: 0 2px 8px rgba(15, 31, 41, 0.07);
+}
+
+:root[data-theme="light"] .rpg-btn-opal:hover {
+  background: #E8E3DA;
+  border-color: rgba(15, 31, 41, 0.35);
+  box-shadow: 0 4px 12px rgba(15, 31, 41, 0.11);
+  filter: none;
+}
+
+:root[data-theme="light"] .exp-bar-fill {
+  background: linear-gradient(90deg, #0F1F29 0%, #314C5E 50%, #B45309 100%);
+}
+
+:root[data-theme="light"] .thorn-pattern {
+  background-image: radial-gradient(rgba(15, 31, 41, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+:root[data-theme="light"] ::-webkit-scrollbar-track {
+  background: #E8E3DA;
+}
+
+:root[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: rgba(15, 31, 41, 0.22);
+}
+
+:root[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 31, 41, 0.36);
+}
+
+/* Tour popover in Ivory Sanctuary */
+:root[data-theme="light"] .driver-popover.faequest-tour-popover {
+  background: rgba(252, 251, 248, 0.96) !important;
+  color: #0F1F29 !important;
+  border: 1px solid rgba(184, 122, 20, 0.35) !important;
+  box-shadow: 0 18px 48px rgba(15, 31, 41, 0.22), 0 0 0 1px rgba(15, 31, 41, 0.06) !important;
+}
+
+:root[data-theme="light"] .driver-popover.faequest-tour-popover .driver-popover-title {
+  color: #0F1F29 !important;
+}
+
+:root[data-theme="light"] .driver-popover.faequest-tour-popover .driver-popover-description {
+  color: #4B5B66 !important;
+}
+
+:root[data-theme="light"] .driver-popover.faequest-tour-popover .driver-popover-progress-text {
+  color: #788691 !important;
+}
+
+:root[data-theme="light"] .driver-popover.faequest-tour-popover .driver-popover-close-btn {
+  color: #4B5B66 !important;
+  background: rgba(15, 31, 41, 0.05) !important;
+}
+
+:root[data-theme="light"] .driver-popover.faequest-tour-popover .driver-popover-close-btn:hover {
+  color: #0F1F29 !important;
+  background: rgba(15, 31, 41, 0.1) !important;
+}
+
+:root[data-theme="light"] .driver-popover.faequest-tour-popover .driver-popover-footer-btn {
+  background: #EAE5DC !important;
+  color: #0F1F29 !important;
+  border-color: rgba(15, 31, 41, 0.15) !important;
+}
+
+:root[data-theme="light"] .driver-popover.faequest-tour-popover .driver-popover-next-btn {
+  background: #0F1F29 !important;
+  color: #FCFBF8 !important;
+  border-color: #0F1F29 !important;
+}
+
+:root[data-theme="light"] .driver-active-element:not(#driver-dummy-element) {
+  box-shadow:
+    0 0 0 2px #B45309,
+    0 0 22px rgba(180, 83, 9, 0.32),
+    0 8px 28px rgba(15, 31, 41, 0.18) !important;
+  filter: none !important;
+}
+
+:root[data-theme="light"] .driver-popover.faequest-tour-popover .driver-popover-arrow-side-left {
+  border-left-color: #FCFBF8 !important;
+}
+
+:root[data-theme="light"] .driver-popover.faequest-tour-popover .driver-popover-arrow-side-right {
+  border-right-color: #FCFBF8 !important;
+}
+
+:root[data-theme="light"] .driver-popover.faequest-tour-popover .driver-popover-arrow-side-top {
+  border-top-color: #FCFBF8 !important;
+}
+
+:root[data-theme="light"] .driver-popover.faequest-tour-popover .driver-popover-arrow-side-bottom {
+  border-bottom-color: #FCFBF8 !important;
+}
+
 :root {
   --obsidian-deep: #06141B;
   --obsidian-surface: #11212D;
@@ -16,7 +262,8 @@
   --thorn-crown: #11212D;
 }
 
-html, body {
+html,
+body {
   overflow-x: hidden;
   max-width: 100vw;
 }
@@ -424,6 +671,29 @@ button:hover .coin-interactive-fx,
     inset 0 0 35px rgba(0, 0, 0, 0.65);
 }
 
+:root[data-theme="light"] .parchment-gold-border {
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(184, 122, 20, 0.12) 0%, transparent 60%),
+    radial-gradient(ellipse at 50% 100%, rgba(184, 122, 20, 0.14) 0%, transparent 65%),
+    linear-gradient(180deg, #FCFBF8 0%, #F4EFE4 50%, #EFE7D8 100%);
+  border-color: rgba(184, 122, 20, 0.48) !important;
+  box-shadow:
+    0 25px 60px -10px rgba(15, 31, 41, 0.25),
+    inset 0 0 32px rgba(184, 122, 20, 0.12);
+}
+
+:root[data-theme="light"] .scroll-roller-wood {
+  background: linear-gradient(180deg,
+      #785218 0%,
+      #9E7227 20%,
+      #C9963B 42%,
+      #F5D28A 51%,
+      #B87A14 64%,
+      #7E581A 86%,
+      #593C0F 100%);
+  border-color: rgba(184, 122, 20, 0.65) !important;
+}
+
 /* Hide number input spinners / up-down arrows */
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button {
@@ -449,8 +719,8 @@ input[type='number'] {
   position: relative !important;
   z-index: 100000 !important;
   box-shadow: 0 0 0 2px #CCD0CF,
-              0 0 25px rgba(204, 208, 207, 0.6),
-              0 0 50px rgba(74, 92, 106, 0.4) !important;
+    0 0 25px rgba(204, 208, 207, 0.6),
+    0 0 50px rgba(74, 92, 106, 0.4) !important;
   filter: brightness(1.15) !important;
   transition: box-shadow 0.25s ease, filter 0.25s ease !important;
 }

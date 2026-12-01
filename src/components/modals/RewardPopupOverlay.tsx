@@ -6,12 +6,14 @@ import { RANK_TIERS, getRankIndexByExp } from '../../constants/ranks';
 import { CoinIcon } from '../ui/CoinIcon';
 import { Sparkles, X, Shield, Swords } from 'lucide-react';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useBackdropClose } from '../../hooks/useBackdropClose';
 
 export const RewardPopupOverlay: React.FC = () => {
   const { rewardPopup, closeRewardPopup } = useFaeQuestStore();
 
   const isOpen = Boolean(rewardPopup?.isOpen);
   useBodyScrollLock(isOpen);
+  const backdropProps = useBackdropClose(closeRewardPopup);
 
   // Safety fallback timer (3 seconds) in component as well
   useEffect(() => {
@@ -64,11 +66,11 @@ export const RewardPopupOverlay: React.FC = () => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
-          onClick={closeRewardPopup}
+          {...backdropProps}
           onTouchMove={(e) => {
             if (e.target === e.currentTarget) e.preventDefault();
           }}
-          className="fixed inset-0 w-screen h-[100dvh] z-[100] flex items-center justify-center p-4 bg-[#06141B]/80 backdrop-blur-md touch-none overscroll-none select-none"
+          className="fixed inset-0 w-screen h-[100dvh] z-[100] flex items-center justify-center p-4 bg-black/55 dark:bg-[#06141B]/80 backdrop-blur-md touch-none overscroll-none select-none"
         >
           {/* Main Card Modal */}
           <motion.div
@@ -78,14 +80,14 @@ export const RewardPopupOverlay: React.FC = () => {
             exit={{ scale: 0.85, opacity: 0, y: 15 }}
             transition={{ type: 'spring', damping: 20, stiffness: 300 }}
             onClick={(e) => e.stopPropagation()}
-            className={`relative max-w-sm w-full bg-[#11212D] border rounded-[28px] p-6 sm:p-7 shadow-[0_20px_60px_rgba(0,0,0,0.85)] text-center flex flex-col items-center overflow-hidden transition-all ${
-              isLevelUp ? 'border-yellow-500/60 shadow-[0_0_50px_rgba(250,204,21,0.2)]' : 'border-[#4A5C6A]/60'
+            className={`relative max-w-sm w-full bg-fq-surface border rounded-[28px] p-6 sm:p-7 shadow-[0_20px_60px_var(--fq-shadow)] text-center flex flex-col items-center overflow-hidden transition-all ${
+              isLevelUp ? 'border-amber-500/60 shadow-[0_0_50px_rgba(245,158,11,0.22)]' : 'border-fq-line-2'
             }`}
           >
             {/* Ambient Background Aura */}
             <div
               className={`absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full blur-3xl pointer-events-none transition-colors ${
-                isLevelUp ? 'bg-yellow-500/25' : 'bg-[#253745]/40'
+                isLevelUp ? 'bg-amber-500/20' : 'bg-fq-surface-2'
               }`}
             />
 
@@ -93,7 +95,7 @@ export const RewardPopupOverlay: React.FC = () => {
             <button
               type="button"
               onClick={closeRewardPopup}
-              className="absolute top-4 right-4 p-1.5 rounded-full text-[#4A5C6A] hover:text-[#CCD0CF] hover:bg-[#253745]/60 transition cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-full text-fq-ink-3 hover:text-fq-ink hover:bg-fq-surface-2 transition cursor-pointer"
               title="Đóng sớm (Esc)"
             >
               <X className="w-4 h-4" />
@@ -108,11 +110,11 @@ export const RewardPopupOverlay: React.FC = () => {
                   transition={{ delay: 0.1, type: 'spring', stiffness: 350 }}
                   className="space-y-1"
                 >
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-500/30 text-yellow-300 font-extrabold text-[11px] uppercase tracking-wider shadow-sm">
-                    <Sparkles className="w-3.5 h-3.5 animate-pulse text-yellow-400" />
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-yellow-300 font-extrabold text-[11px] uppercase tracking-wider shadow-sm">
+                    <Sparkles className="w-3.5 h-3.5 animate-pulse text-amber-600 dark:text-yellow-400" />
                     <span>Thăng Cấp Thành Công!</span>
                   </div>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-yellow-400 tracking-wider drop-shadow-[0_0_15px_rgba(250,204,21,0.55)] uppercase">
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-yellow-400 tracking-wider drop-shadow-[0_0_12px_rgba(245,158,11,0.35)] uppercase">
                     🎉 THĂNG BẬC RANK!
                   </h2>
                 </motion.div>
@@ -122,10 +124,10 @@ export const RewardPopupOverlay: React.FC = () => {
                   animate={{ opacity: 1, y: 0 }}
                   className="space-y-0.5"
                 >
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-[#9BA8AB]">
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-fq-ink-2">
                     Chiến Lợi Phẩm Nhiệm Vụ
                   </span>
-                  <h3 className="text-lg sm:text-xl font-black text-[#CCD0CF] tracking-wide">
+                  <h3 className="text-lg sm:text-xl font-black text-fq-ink tracking-wide">
                     Hoàn Thành Mục Tiêu
                   </h3>
                 </motion.div>
@@ -137,14 +139,14 @@ export const RewardPopupOverlay: React.FC = () => {
               initial={{ opacity: 0, y: 15, scale: 0.9 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ delay: 0.15, duration: 0.45, ease: 'easeOut' }}
-              className="relative z-10 my-3 inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#06141B] border border-[#253745] shadow-inner"
+              className="relative z-10 my-3 inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-fq-surface-2 border border-fq-line shadow-inner"
             >
-              <span className="text-emerald-400 font-extrabold text-sm flex items-center gap-1">
-                +{addedExp} <span className="text-[11px] font-semibold text-emerald-300/80">EXP</span>
+              <span className="text-emerald-700 dark:text-emerald-400 font-extrabold text-sm flex items-center gap-1">
+                +{addedExp} <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-300/80">EXP</span>
               </span>
-              <span className="text-[#4A5C6A] font-bold">•</span>
-              <span className="text-yellow-400 font-extrabold text-sm flex items-center gap-1">
-                +{addedCoins} <span className="text-[11px] font-semibold text-yellow-300/80">Xu</span>
+              <span className="text-fq-ink-3 font-bold">•</span>
+              <span className="text-amber-700 dark:text-yellow-400 font-extrabold text-sm flex items-center gap-1">
+                +{addedCoins} <span className="text-[11px] font-semibold text-amber-600 dark:text-yellow-300/80">Xu</span>
                 <CoinIcon size="sm" />
               </span>
             </motion.div>
@@ -173,7 +175,7 @@ export const RewardPopupOverlay: React.FC = () => {
                   cx="80"
                   cy="80"
                   r={radius}
-                  stroke="#253745"
+                  stroke="var(--fq-surface-3)"
                   strokeWidth="7"
                   fill="none"
                 />
@@ -183,7 +185,7 @@ export const RewardPopupOverlay: React.FC = () => {
                   cx="80"
                   cy="80"
                   r={radius}
-                  stroke={isLevelUp ? '#FBBF24' : '#CCD0CF'}
+                  stroke={isLevelUp ? 'var(--fq-gold)' : 'var(--fq-ink)'}
                   strokeWidth="7"
                   fill="none"
                   strokeLinecap="round"
@@ -191,8 +193,8 @@ export const RewardPopupOverlay: React.FC = () => {
                   transform="rotate(-90 80 80)"
                   style={{
                     filter: isLevelUp
-                      ? 'drop-shadow(0 0 10px rgba(251, 191, 36, 0.7))'
-                      : 'drop-shadow(0 0 6px rgba(204, 208, 207, 0.5))',
+                      ? 'drop-shadow(0 0 10px rgba(var(--fq-gold-rgb), 0.65))'
+                      : 'drop-shadow(0 0 6px rgba(var(--fq-ink-rgb), 0.35))',
                   }}
                   initial={{ strokeDashoffset: initialOffset }}
                   animate={
@@ -221,7 +223,7 @@ export const RewardPopupOverlay: React.FC = () => {
               </svg>
 
               {/* Avatar Image w-32 h-32 */}
-              <div className="w-32 h-32 rounded-full overflow-hidden border-2 border-[#253745] bg-[#06141B] shadow-[inset_0_2px_10px_rgba(0,0,0,0.7)] flex items-center justify-center relative">
+              <div className="w-32 h-32 rounded-full overflow-hidden border-2 border-fq-line-2 bg-fq-surface-2 shadow-inner flex items-center justify-center relative">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
@@ -233,8 +235,8 @@ export const RewardPopupOverlay: React.FC = () => {
                     }}
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#11212D] to-[#06141B] text-[#CCD0CF]">
-                    <Shield className="w-12 h-12 text-[#4A5C6A]" />
+                  <div className="w-full h-full flex flex-col items-center justify-center bg-fq-surface-2 text-fq-ink">
+                    <Shield className="w-12 h-12 text-fq-ink-3" />
                   </div>
                 )}
               </div>
@@ -249,17 +251,17 @@ export const RewardPopupOverlay: React.FC = () => {
                   transition={{ delay: 0.5 }}
                   className="space-y-1"
                 >
-                  <p className="text-[11px] uppercase tracking-widest text-[#9BA8AB]">
+                  <p className="text-[11px] uppercase tracking-widest text-fq-ink-2">
                     Đã Khai Mở Cảnh Giới Mới
                   </p>
-                  <p className="text-xl sm:text-2xl font-black text-[#CCD0CF] flex items-center justify-center gap-2">
-                    <Swords className="w-5 h-5 text-yellow-400" />
-                    <span className="text-yellow-400 drop-shadow-[0_0_12px_rgba(250,204,21,0.5)]">
+                  <p className="text-xl sm:text-2xl font-black text-fq-ink flex items-center justify-center gap-2">
+                    <Swords className="w-5 h-5 text-fq-gold" />
+                    <span className="text-fq-gold drop-shadow-[0_0_12px_rgba(245,158,11,0.35)]">
                       Bậc {newRankName || newTier.name}
                     </span>
                   </p>
                   {newTier.quote && (
-                    <p className="text-xs text-[#9BA8AB] italic max-w-xs mx-auto mt-1 px-3">
+                    <p className="text-xs text-fq-ink-2 italic max-w-xs mx-auto mt-1 px-3">
                       "{newTier.quote}"
                     </p>
                   )}
@@ -271,10 +273,10 @@ export const RewardPopupOverlay: React.FC = () => {
                   transition={{ delay: 0.3 }}
                   className="space-y-1"
                 >
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#06141B] border border-[#253745] text-xs font-bold text-[#CCD0CF]">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-fq-surface-2 border border-fq-line text-xs font-bold text-fq-ink">
                     <span>Bậc {newTier.name}</span>
-                    <span className="text-[#4A5C6A]">•</span>
-                    <span className="text-emerald-400 font-mono font-bold">
+                    <span className="text-fq-ink-3">•</span>
+                    <span className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">
                       {newExp} {nextNewTier ? `/ ${nextNewTier.minExp}` : ''} EXP
                     </span>
                   </div>
@@ -283,7 +285,7 @@ export const RewardPopupOverlay: React.FC = () => {
             </div>
 
             {/* Bottom Auto-Close Notice */}
-            <div className="relative z-10 mt-4 text-[11px] text-[#4A5C6A] flex items-center justify-center gap-1.5 font-medium">
+            <div className="relative z-10 mt-4 text-[11px] text-fq-ink-3 flex items-center justify-center gap-1.5 font-medium">
               <span>Bấm ra ngoài để đóng</span>
               <span>•</span>
               <span>Tự động đóng sau 3s</span>

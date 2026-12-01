@@ -1,6 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 export default {
+  darkMode: ['selector', '.dark'],
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -8,6 +9,22 @@ export default {
   theme: {
     extend: {
       colors: {
+        fq: {
+          page: 'rgb(var(--fq-page-rgb) / <alpha-value>)',
+          surface: 'rgb(var(--fq-surface-rgb) / <alpha-value>)',
+          'surface-2': 'rgb(var(--fq-surface-2-rgb) / <alpha-value>)',
+          'surface-3': 'rgb(var(--fq-surface-3-rgb) / <alpha-value>)',
+          ink: 'rgb(var(--fq-ink-rgb) / <alpha-value>)',
+          'ink-muted': 'rgb(var(--fq-ink-muted-rgb) / <alpha-value>)',
+          'ink-2': 'var(--fq-ink-2)',
+          'ink-3': 'var(--fq-ink-3)',
+          line: 'var(--fq-line)',
+          'line-2': 'var(--fq-line-2)',
+          gold: 'rgb(var(--fq-gold-rgb) / <alpha-value>)',
+          'gold-soft': 'var(--fq-gold-soft)',
+          mint: 'rgb(var(--fq-mint-rgb) / <alpha-value>)',
+          danger: 'rgb(var(--fq-danger-rgb) / <alpha-value>)',
+        },
         // Obsidian & Steel Monochrome (6 Tiers)
         obsidian: {
           deep: '#06141B',      // Tier 1: Deepest Background
