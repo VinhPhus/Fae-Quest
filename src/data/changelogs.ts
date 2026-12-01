@@ -19,6 +19,15 @@ export interface ChangelogEntry {
  */
 export const CHANGELOGS: ChangelogEntry[] = [
   {
+    id: 'changelog-v2-5-2',
+    version: 'v2.5.2',
+    date: '01/12/2026',
+    type: 'fixed',
+    title: 'Tối ưu Chế Độ Sáng cho trình phát nhạc Chilly Healing',
+    description:
+      'Gỡ bỏ ép nền tối trên trình phát nhạc Chilly Healing ở chế độ thường để đồng bộ hoàn toàn bảng màu Ngà Cổ Điển cho khung tìm nhạc, tải file/YouTube và danh sách Yêu Thích (giữ nguyên Dark Glass khi mở Toàn màn hình).',
+  },
+  {
     id: 'changelog-v2-5-1',
     version: 'v2.5.1',
     date: '01/12/2026',

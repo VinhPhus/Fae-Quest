@@ -380,7 +380,7 @@ export const ChillyMusicPlayer: React.FC<ChillyMusicPlayerProps> = ({
   return (
     <div
       className={`u474-wrap ${isPlaying ? 'is-play' : ''} ${isCompact ? 'u474-compact' : ''}`}
-      data-theme="dark"
+      data-theme={isCompact ? 'dark' : undefined}
     >
       {/* Ẩn file input upload nhạc */}
       <input
@@ -565,13 +565,13 @@ export const ChillyMusicPlayer: React.FC<ChillyMusicPlayerProps> = ({
       {isDrawerOpen && (
         <div className="u474-drawer animate-in fade-in slide-in-from-top-2 duration-200">
           {/* Thanh chuyển đổi 3 Tab */}
-          <div className="flex items-center p-1 rounded-xl bg-fq-page border border-fq-line mb-3 gap-1">
+          <div className="flex items-center p-1 rounded-xl bg-fq-surface-2 border border-fq-line mb-3 gap-1">
             <button
               type="button"
               onClick={() => setActiveDrawerTab('search')}
               className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${activeDrawerTab === 'search'
-                ? 'bg-fq-surface-3 text-fq-mint shadow-sm'
-                : 'text-fq-ink-2 hover:text-fq-ink'
+                ? 'bg-fq-surface text-fq-mint border border-fq-line shadow-sm'
+                : 'text-fq-ink-2 hover:text-fq-ink border border-transparent'
                 }`}
             >
               <Search className="w-3.5 h-3.5" />
@@ -582,11 +582,11 @@ export const ChillyMusicPlayer: React.FC<ChillyMusicPlayerProps> = ({
               type="button"
               onClick={() => setActiveDrawerTab('youtube')}
               className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${activeDrawerTab === 'youtube'
-                ? 'bg-fq-surface-3 text-fq-mint shadow-sm'
-                : 'text-fq-ink-2 hover:text-fq-ink'
+                ? 'bg-fq-surface text-fq-mint border border-fq-line shadow-sm'
+                : 'text-fq-ink-2 hover:text-fq-ink border border-transparent'
                 }`}
             >
-              <YouTubeIcon className="w-3.5 h-3.5 text-rose-500" />
+              <YouTubeIcon className="w-3.5 h-3.5 text-rose-600 dark:text-rose-500" />
               <span>YouTube / File</span>
             </button>
 
@@ -594,11 +594,11 @@ export const ChillyMusicPlayer: React.FC<ChillyMusicPlayerProps> = ({
               type="button"
               onClick={() => setActiveDrawerTab('playlist')}
               className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${activeDrawerTab === 'playlist'
-                ? 'bg-fq-surface-3 text-fq-mint shadow-sm'
-                : 'text-fq-ink-2 hover:text-fq-ink'
+                ? 'bg-fq-surface text-fq-mint border border-fq-line shadow-sm'
+                : 'text-fq-ink-2 hover:text-fq-ink border border-transparent'
                 }`}
             >
-              <Heart className="w-3.5 h-3.5 text-pink-500" />
+              <Heart className="w-3.5 h-3.5 text-pink-600 dark:text-pink-500" />
               <span>Yêu Thích ({playlist.length})</span>
             </button>
           </div>
@@ -806,8 +806,8 @@ export const ChillyMusicPlayer: React.FC<ChillyMusicPlayerProps> = ({
                     key={t.id}
                     onClick={() => playTrack(idx)}
                     className={`w-full flex items-center justify-between p-2 rounded-xl text-left text-xs transition cursor-pointer group ${isSelected
-                      ? 'bg-fq-surface-3 text-fq-ink font-bold border border-fq-mint/45 shadow-sm'
-                      : 'text-fq-ink-2 hover:bg-fq-surface-2 hover:text-fq-ink'
+                      ? 'bg-fq-mint/10 text-fq-ink font-bold border border-fq-mint/45 shadow-sm'
+                      : 'text-fq-ink-2 hover:bg-fq-surface-2 hover:text-fq-ink border border-transparent'
                       }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
