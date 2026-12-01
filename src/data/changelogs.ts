@@ -19,6 +19,21 @@ export interface ChangelogEntry {
  */
 export const CHANGELOGS: ChangelogEntry[] = [
   {
+    id: 'changelog-v2-5-1',
+    version: 'v2.5.1',
+    date: '01/12/2026',
+    type: 'improved',
+    title: 'Hiệu ứng tải Bảng Xếp Hạng #439 & Pop-up Có Gì Mới',
+    description:
+      'Làm mới hiệu ứng tải dữ liệu Bảng Xếp Hạng với khung Skeleton Shimmer hai chế độ Sáng/Tối, mở lệch tầng mượt mà không giật khung và đồng bộ nút Làm Mới lò xo kết nối Supabase.',
+    highlights: [
+      'Chuyển cảnh chồng lớp Zero Layout Shift kèm hiệu ứng mở lệch tầng cho Top 1–3, Hạng 4–50 và Thanh thứ hạng cá nhân',
+      'Nút Làm Mới đàn hồi vật lý, khóa chống bấm lặp và đồng bộ thông báo Toast #070',
+      'Thu gọn mục Có Gì Mới trong Cài Đặt thành nút mở pop-up riêng tránh cuộn lồng',
+    ],
+    previewTheme: 'emerald',
+  },
+  {
     id: 'changelog-v2-5',
     version: 'v2.5',
     date: '01/12/2026',

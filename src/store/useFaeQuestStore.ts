@@ -4231,13 +4231,14 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           const res = await fetchCommunityLeaderboard(50);
           if (res.error) {
             console.error('Leaderboard fetch error:', res.error);
+            return get().communityProfiles;
           }
           const list = res.profiles || [];
           set({ communityProfiles: list });
           return list;
         } catch (error) {
           console.error('Leaderboard fetch error:', error);
-          return [];
+          return get().communityProfiles;
         }
       },
 
@@ -5085,6 +5086,9 @@ export const useFaeQuestStore = create<FaeQuestState>()(
         setActiveChillyUserId(nextUserId || null);
         revokeChillyBlobCache();
         purgeLegacyUserStorage(prevUserId);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('faequest:reset_leaderboard_ui'));
+        }
 
         set({
           ...focusState(null),

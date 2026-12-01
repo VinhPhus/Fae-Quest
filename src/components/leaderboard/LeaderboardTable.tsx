@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useFaeQuestStore } from '../../store/useFaeQuestStore';
-import { toast } from '../../store/useToastStore';
+import { useLeaderboardUIStore } from '../../store/useLeaderboardUIStore';
 import { RANK_TIERS, getRankIndexByExp } from '../../constants/ranks';
 import { SYSTEM_TITLES, resolveTitleObject } from '../../constants/systemQuests';
 import { playSound } from '../../utils/soundEngine';
+import './Leaderboard439.css';
 import {
   RefreshCw,
   Swords,
@@ -66,43 +67,118 @@ const renderTitlePill = (titleName?: string, inverted = false) => {
   );
 };
 
+const Top1Skeleton: React.FC = () => (
+  <div
+    aria-hidden="true"
+    className="relative overflow-hidden rounded-2xl border border-amber-400/35 bg-[#11212D] p-4 sm:p-6 shadow-[0_12px_40px_rgba(245,158,11,0.08)]"
+  >
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
+      <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+        <div className="w-[72px] h-[72px] sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-full fq-sk-podium shrink-0" />
+        <div className="min-w-0 flex-1 space-y-2.5">
+          <div className="h-2.5 w-36 sm:w-44 rounded-full fq-sk-podium" />
+          <div className="flex items-center gap-2">
+            <div className="h-5 sm:h-6 w-28 sm:w-40 rounded-lg fq-sk-podium" />
+            <div className="h-4 w-14 rounded-full fq-sk-podium" />
+          </div>
+          <div className="h-3 w-40 sm:w-52 rounded-full fq-sk-podium" />
+        </div>
+      </div>
+      <div className="w-full sm:w-32 h-11 sm:h-16 rounded-xl fq-sk-podium shrink-0" />
+    </div>
+  </div>
+);
+
+const GuardSkeleton: React.FC<{ rankPos: 2 | 3 }> = ({ rankPos }) => (
+  <div
+    aria-hidden="true"
+    className={`relative overflow-hidden rounded-2xl bg-[#11212D] border border-[#253745] ${
+      rankPos === 2 ? 'border-l-4 border-l-slate-300/60' : 'border-l-4 border-l-amber-600/60'
+    } p-3.5 sm:p-4 flex items-center justify-between gap-3`}
+  >
+    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+      <div className="w-[52px] h-[52px] sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-full fq-sk-podium shrink-0" />
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="h-4 w-24 sm:w-32 rounded-md fq-sk-podium" />
+        <div className="h-2.5 w-20 sm:w-28 rounded-full fq-sk-podium" />
+        <div className="h-2.5 w-16 sm:w-24 rounded-full fq-sk-podium" />
+      </div>
+    </div>
+    <div className="w-20 sm:w-24 h-11 rounded-xl fq-sk-podium shrink-0" />
+  </div>
+);
+
+const RowSkeleton: React.FC = () => (
+  <div
+    aria-hidden="true"
+    className="bg-fq-surface border border-fq-line rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-2.5 sm:gap-3 shadow-sm"
+  >
+    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+      <div className="w-7 sm:w-10 h-4 rounded-md fq-sk-surface shrink-0" />
+      <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full fq-sk-surface shrink-0" />
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="h-3.5 w-24 sm:w-36 rounded-md fq-sk-surface" />
+        <div className="h-2.5 w-20 sm:w-28 rounded-full fq-sk-surface" />
+      </div>
+    </div>
+    <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+      <div className="hidden sm:block w-20 h-7 rounded-xl fq-sk-surface" />
+      <div className="w-20 sm:w-24 h-7 sm:h-8 rounded-xl fq-sk-surface" />
+    </div>
+  </div>
+);
+
+const StickyBarSkeleton: React.FC = () => (
+  <div
+    aria-hidden="true"
+    className="bg-fq-surface/95 backdrop-blur-md border-2 border-fq-line-2 rounded-2xl px-3 sm:px-5 py-2 sm:py-2.5 shadow-[0_-10px_28px_var(--fq-shadow)] flex items-center justify-between gap-2.5 sm:gap-3 w-full"
+  >
+    <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="w-[50px] md:w-[58px] h-10 md:h-12 rounded-xl fq-sk-surface" />
+        <div className="w-9 h-9 md:w-11 md:h-11 rounded-full fq-sk-surface shrink-0" />
+      </div>
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="h-3.5 w-24 sm:w-36 rounded-md fq-sk-surface" />
+        <div className="h-2.5 w-32 sm:w-48 rounded-full fq-sk-surface" />
+      </div>
+    </div>
+    <div className="flex items-center gap-2 shrink-0">
+      <div className="w-20 sm:w-24 h-8 rounded-xl fq-sk-surface" />
+      <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full fq-sk-surface shrink-0" />
+    </div>
+  </div>
+);
+
 export const LeaderboardHeader: React.FC = () => {
   const {
     userRole,
-    syncToCloud,
     communityProfiles,
-    fetchCommunityProfiles,
     hunterId,
     unreadAnnouncementsCount,
     setSeasonAnnouncementsModalOpen,
     setSeasonResetModalOpen,
     soundEnabled,
   } = useFaeQuestStore();
-  const [isLoading, setIsLoading] = useState(false);
+  const { isLoading, totalHuntersCount, statusMessage, refreshLeaderboard } =
+    useLeaderboardUIStore();
 
-  const handleRefresh = async () => {
+  const handleRefresh = () => {
+    if (isLoading) return;
     playSound('ui_click', soundEnabled);
-    setIsLoading(true);
-    try {
-      await fetchCommunityProfiles();
-      syncToCloud(true).catch((e) => console.warn('Background sync error in leaderboard:', e));
-      window.dispatchEvent(new CustomEvent('faequest:reload_leaderboard'));
-      toast.info('Đã làm mới Đấu Trường', 'Bảng xếp hạng Thợ Săn đã được cập nhật');
-    } catch (err) {
-      console.error('Leaderboard refresh error:', err);
-    } finally {
-      setTimeout(() => setIsLoading(false), 600);
-    }
+    void refreshLeaderboard({ manual: true });
   };
 
-  // Tính số lượng người chơi thật đang thi đấu
+  // Tính số lượng người chơi thật đang thi đấu (ưu tiên tổng trực tiếp từ Supabase)
   const isIncluded = (communityProfiles || []).some((p) => p.id === hunterId);
-  const totalRealHunters =
+  const fallbackTotalHunters =
     userRole === 'admin'
       ? (communityProfiles || []).length
       : isIncluded
         ? (communityProfiles || []).length
         : (communityProfiles || []).length + 1;
+  const totalRealHunters =
+    typeof totalHuntersCount === 'number' ? totalHuntersCount : fallbackTotalHunters;
 
   return (
     <div className="space-y-3">
@@ -177,17 +253,23 @@ export const LeaderboardHeader: React.FC = () => {
               )}
             </button>
 
-            {/* Nút Làm Mới */}
+            {/* Nút Làm Mới chuẩn vật lý #439 */}
             <button
               type="button"
               onClick={handleRefresh}
               disabled={isLoading}
-              className="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B] text-xs font-extrabold flex items-center gap-1.5 shadow active:scale-95 transition cursor-pointer disabled:opacity-50 shrink-0"
+              aria-busy={isLoading}
+              className={`u439-rl ${
+                isLoading ? 'is-spin' : ''
+              } px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B] text-xs font-extrabold flex items-center gap-1.5 shadow transition cursor-pointer disabled:opacity-75 disabled:cursor-wait shrink-0`}
               title="Tải lại bảng xếp hạng người chơi"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className="w-3.5 h-3.5 shrink-0" />
               <span>{isLoading ? 'Đang tải...' : 'Làm Mới'}</span>
             </button>
+            <p role="status" aria-live="polite" className="sr-only">
+              {statusMessage}
+            </p>
           </div>
         </div>
       </div>
@@ -206,38 +288,24 @@ export const LeaderboardTable: React.FC = () => {
     stars,
     equippedTitleId,
     hunterId,
-    syncToCloud,
     communityProfiles,
-    fetchCommunityProfiles,
     userRole,
     openRivalModal,
   } = useFaeQuestStore();
+  const { isLoading, lastRefreshed, refreshLeaderboard } = useLeaderboardUIStore();
 
-  const [isLoading, setIsLoading] = useState(false);
-  const [lastRefreshed, setLastRefreshed] = useState<string>('');
   const [highlightMyCard, setHighlightMyCard] = useState(false);
 
   const playerTitle = resolveTitleObject(equippedTitleId).name;
 
-  const loadLeaderboard = async () => {
-    setIsLoading(true);
-    try {
-      await fetchCommunityProfiles();
-      syncToCloud(true).catch((e) => console.warn('Background sync error in leaderboard:', e));
-    } catch (err) {
-      console.error('Leaderboard load error:', err);
-    } finally {
-      setIsLoading(false);
-      setLastRefreshed(new Date().toLocaleTimeString('vi-VN'));
-    }
-  };
-
   useEffect(() => {
-    loadLeaderboard();
-    const handleReload = () => loadLeaderboard();
+    void refreshLeaderboard({ manual: false });
+    const handleReload = () => {
+      void refreshLeaderboard({ manual: false });
+    };
     window.addEventListener('faequest:reload_leaderboard', handleReload);
     return () => window.removeEventListener('faequest:reload_leaderboard', handleReload);
-  }, []);
+  }, [refreshLeaderboard]);
 
   // 1. Dữ liệu của người dùng hiện tại (useMemo)
   const myCombatant: Combatant = useMemo(
@@ -417,7 +485,10 @@ export const LeaderboardTable: React.FC = () => {
           {/* Cụm Trái + Cụm Giữa */}
           <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
             {/* Avatar & Huy Hiệu #1 */}
-            <div className="relative shrink-0">
+            <div
+              className="fq-lb-stagger relative shrink-0"
+              style={{ '--d': '0s' } as React.CSSProperties}
+            >
               <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 min-w-[64px] min-h-[64px] rounded-full ring-2 ring-amber-400/80 shadow-[0_0_25px_rgba(245,158,11,0.3)] bg-[#06141B] flex items-center justify-center shrink-0 aspect-square overflow-hidden">
                 {isAvatarUrl(c.avatar) ? (
                   <img
@@ -452,28 +523,36 @@ export const LeaderboardTable: React.FC = () => {
 
             {/* Cụm Giữa: Danh Tính & Chỉ Số Thực Lực */}
             <div className="min-w-0 flex-1">
-              <div className="text-[9px] sm:text-[10px] font-bold tracking-widest text-amber-400/90 uppercase mb-0.5 sm:mb-1 flex items-center gap-1 truncate">
-                <span>👑 ĐƯƠNG KIM VÔ ĐỊCH ĐẤU TRƯỜNG</span>
-              </div>
+              <div
+                className="fq-lb-stagger"
+                style={{ '--d': '0s' } as React.CSSProperties}
+              >
+                <div className="text-[9px] sm:text-[10px] font-bold tracking-widest text-amber-400/90 uppercase mb-0.5 sm:mb-1 flex items-center gap-1 truncate">
+                  <span>👑 ĐƯƠNG KIM VÔ ĐỊCH ĐẤU TRƯỜNG</span>
+                </div>
 
-              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                <h3 className="text-base sm:text-xl md:text-2xl font-black text-[#CCD0CF] truncate group-hover:text-white transition max-w-[130px] sm:max-w-none">
-                  {c.name}
-                </h3>
-                {isPlayer && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[8px] sm:text-[9px] font-black bg-amber-400 text-[#06141B] shadow shrink-0">
-                    BẠN
-                  </span>
-                )}
-                {c.title && (
-                  <span className="text-[10px] sm:text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-400/30 px-2 py-0.5 rounded-full inline-flex items-center gap-1 shrink-0">
-                    {renderTitlePill(c.title, true)}
-                  </span>
-                )}
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                  <h3 className="text-base sm:text-xl md:text-2xl font-black text-[#CCD0CF] truncate group-hover:text-white transition max-w-[130px] sm:max-w-none">
+                    {c.name}
+                  </h3>
+                  {isPlayer && (
+                    <span className="px-1.5 py-0.5 rounded-full text-[8px] sm:text-[9px] font-black bg-amber-400 text-[#06141B] shadow shrink-0">
+                      BẠN
+                    </span>
+                  )}
+                  {c.title && (
+                    <span className="text-[10px] sm:text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-400/30 px-2 py-0.5 rounded-full inline-flex items-center gap-1 shrink-0">
+                      {renderTitlePill(c.title, true)}
+                    </span>
+                  )}
+                </div>
               </div>
 
               {/* Dải Chỉ Số Thực Lực */}
-              <div className="flex flex-wrap items-center gap-2 sm:gap-4 mt-1 sm:mt-1.5 text-[11px] sm:text-xs md:text-sm text-[#9BA8AB]">
+              <div
+                className="fq-lb-stagger flex flex-wrap items-center gap-2 sm:gap-4 mt-1 sm:mt-1.5 text-[11px] sm:text-xs md:text-sm text-[#9BA8AB]"
+                style={{ '--d': '0.08s' } as React.CSSProperties}
+              >
                 <span className="inline-flex items-center gap-1">
                   🔥 Chuỗi: <strong className="text-[#CCD0CF] font-bold">{c.streak || 0}N</strong>
                 </span>
@@ -485,7 +564,10 @@ export const LeaderboardTable: React.FC = () => {
           </div>
 
           {/* Cụm Phải: Khung Điểm EXP */}
-          <div className="w-full sm:w-auto px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-[#06141B]/90 border border-amber-400/40 flex sm:flex-col items-center sm:items-end justify-between shrink-0 shadow-inner backdrop-blur-sm">
+          <div
+            className="fq-lb-stagger w-full sm:w-auto px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-[#06141B]/90 border border-amber-400/40 flex sm:flex-col items-center sm:items-end justify-between shrink-0 shadow-inner backdrop-blur-sm"
+            style={{ '--d': '0.14s' } as React.CSSProperties}
+          >
             <span className="text-[9px] sm:text-[10px] text-[#9BA8AB] font-bold tracking-wider uppercase">
               TỔNG ĐIỂM EXP
             </span>
@@ -638,8 +720,13 @@ export const LeaderboardTable: React.FC = () => {
 
 
 
+  const showInitialListSkeleton = isLoading && listPlayers.length === 0;
+  const displayRows: Array<Combatant | null> = showInitialListSkeleton
+    ? [null, null, null, null, null]
+    : listPlayers;
+
   return (
-    <div className="space-y-4">
+    <div className={`fq-lb-wrap space-y-4 ${isLoading ? 'is-loading' : ''}`}>
       {/* Helper Banner */}
       <div className="flex items-center justify-between text-xs text-fq-ink-2 px-1 gap-2">
         <span className="flex items-center gap-1.5 min-w-0">
@@ -655,13 +742,38 @@ export const LeaderboardTable: React.FC = () => {
 
       {/* Ngai Vàng Độc Tôn (Sovereign Throne Layout: Top 1 Hero Banner & Top 2-3 Guards) */}
       <div className="space-y-3.5 mb-6">
-        {/* Tầng 1: Đỉnh Ngai Vàng (Top 1) */}
-        {renderTop1HeroCard(podiumPlayers[0])}
+        {/* Tầng 1: Đỉnh Ngai Vàng (Top 1) — Chồng lớp zero layout shift */}
+        <div
+          className="fq-lb-slot"
+          style={{ '--d': '0s' } as React.CSSProperties}
+        >
+          <div className="fq-lb-real">{renderTop1HeroCard(podiumPlayers[0])}</div>
+          <div className="fq-lb-sk">
+            <Top1Skeleton />
+          </div>
+        </div>
 
-        {/* Tầng 2: Hai Cận Vệ (Top 2 & Top 3) */}
+        {/* Tầng 2: Hai Cận Vệ (Top 2 & Top 3) — Staggered reveal 0.1s & 0.16s */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {renderGuardCard(podiumPlayers[1], 2)}
-          {renderGuardCard(podiumPlayers[2], 3)}
+          <div
+            className="fq-lb-slot"
+            style={{ '--d': '0.1s' } as React.CSSProperties}
+          >
+            <div className="fq-lb-real">{renderGuardCard(podiumPlayers[1], 2)}</div>
+            <div className="fq-lb-sk">
+              <GuardSkeleton rankPos={2} />
+            </div>
+          </div>
+
+          <div
+            className="fq-lb-slot"
+            style={{ '--d': '0.16s' } as React.CSSProperties}
+          >
+            <div className="fq-lb-real">{renderGuardCard(podiumPlayers[2], 3)}</div>
+            <div className="fq-lb-sk">
+              <GuardSkeleton rankPos={3} />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -672,92 +784,124 @@ export const LeaderboardTable: React.FC = () => {
           <span>Điểm EXP</span>
         </div>
 
-        {listPlayers.length === 0 ? (
+        {displayRows.length === 0 ? (
           <div className="rounded-2xl p-6 bg-fq-surface border border-fq-line text-center text-xs text-fq-ink-2">
             Chưa có thêm Thợ Săn nào khác ngoài Bục Top 3. Hãy mời bạn bè tham gia Đấu Trường!
           </div>
         ) : (
-          listPlayers.map((c, idx) => {
+          displayRows.map((c, idx) => {
             const rankPos = idx + 4;
+            const slotDelay = `calc(0.2s + ${Math.min(idx, 8)} * 0.04s)`;
+
+            if (!c) {
+              return (
+                <div
+                  key={`rank-slot-${idx}`}
+                  className="fq-lb-slot"
+                  style={{ '--d': slotDelay } as React.CSSProperties}
+                >
+                  <div className="fq-lb-real">
+                    <div className="min-h-[58px] sm:min-h-[70px]" aria-hidden="true" />
+                  </div>
+                  <div className="fq-lb-sk">
+                    <RowSkeleton />
+                  </div>
+                </div>
+              );
+            }
+
             const rankIdx = getRankIndexByExp(c.exp);
             const tier = RANK_TIERS[rankIdx];
             const isUser = c.isPlayer;
 
             return (
               <div
-                key={c.id}
-                id={isUser ? 'my-rank-card' : undefined}
-                onClick={() => handleSelectHunter(c, rankPos)}
-                className={`bg-fq-surface hover:bg-fq-surface-2 border rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-2.5 sm:gap-3 transition-all cursor-pointer group shadow-sm ${isUser
-                  ? `border-fq-gold/60 bg-fq-surface-2 ring-1 ring-fq-gold/35 ${highlightMyCard ? 'ring-2 ring-fq-gold scale-[1.01]' : ''}`
-                  : 'border-fq-line hover:border-fq-line-2'
-                  }`}
+                key={`rank-slot-${idx}`}
+                className="fq-lb-slot"
+                style={{ '--d': slotDelay } as React.CSSProperties}
               >
-                {/* Left: Rank pos + Avatar + Name + Title */}
-                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                  <div className="w-7 sm:w-10 text-center text-sm sm:text-lg font-extrabold text-fq-ink-2 shrink-0 font-mono">
-                    #{rankPos}
-                  </div>
+                <div className="fq-lb-real">
+                  <div
+                    id={isUser ? 'my-rank-card' : undefined}
+                    onClick={() => handleSelectHunter(c, rankPos)}
+                    className={`bg-fq-surface hover:bg-fq-surface-2 border rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-2.5 sm:gap-3 transition-all cursor-pointer group shadow-sm ${
+                      isUser
+                        ? `border-fq-gold/60 bg-fq-surface-2 ring-1 ring-fq-gold/35 ${
+                            highlightMyCard ? 'ring-2 ring-fq-gold scale-[1.01]' : ''
+                          }`
+                        : 'border-fq-line hover:border-fq-line-2'
+                    }`}
+                  >
+                    {/* Left: Rank pos + Avatar + Name + Title */}
+                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                      <div className="w-7 sm:w-10 text-center text-sm sm:text-lg font-extrabold text-fq-ink-2 shrink-0 font-mono">
+                        #{rankPos}
+                      </div>
 
-                  <div className="relative shrink-0">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full overflow-hidden border border-fq-line-2 bg-fq-page flex items-center justify-center">
-                      {isAvatarUrl(c.avatar) ? (
+                      <div className="relative shrink-0">
+                        <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full overflow-hidden border border-fq-line-2 bg-fq-page flex items-center justify-center">
+                          {isAvatarUrl(c.avatar) ? (
+                            <img
+                              src={c.avatar}
+                              alt={c.name}
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <span className="text-base sm:text-xl font-black text-fq-ink">
+                              {(c.name || 'T').charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        {/* Rank tier icon badge on top-left of avatar */}
+                        <div className="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-fq-surface border border-fq-line-2 p-0.5 flex items-center justify-center shadow z-10">
+                          <img
+                            src={tier.iconUrl}
+                            alt={tier.name}
+                            className="w-full h-full object-contain [image-rendering:pixelated]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-xs sm:text-sm font-bold text-fq-ink truncate max-w-[130px] sm:max-w-none transition">
+                            {c.name}
+                          </span>
+                          {isUser && (
+                            <span className="px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded-full text-[8px] sm:text-[9px] font-black bg-sky-600 dark:bg-cyan-400 text-white dark:text-[#06141B]">
+                              BẠN
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5">{renderTitlePill(c.title)}</div>
+                      </div>
+                    </div>
+
+                    {/* Right: Tier Badge (Desktop only) + EXP frame */}
+                    <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                      <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-fq-line bg-fq-page text-xs font-semibold text-fq-ink">
                         <img
-                          src={c.avatar}
-                          alt={c.name}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
+                          src={tier.iconUrl}
+                          alt={tier.name}
+                          className="w-4 h-4 object-contain [image-rendering:pixelated]"
                         />
-                      ) : (
-                        <span className="text-base sm:text-xl font-black text-fq-ink">
-                          {(c.name || 'T').charAt(0).toUpperCase()}
-                        </span>
-                      )}
-                    </div>
-                    {/* Rank tier icon badge on top-left of avatar */}
-                    <div className="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-fq-surface border border-fq-line-2 p-0.5 flex items-center justify-center shadow z-10">
-                      <img
-                        src={tier.iconUrl}
-                        alt={tier.name}
-                        className="w-full h-full object-contain [image-rendering:pixelated]"
-                      />
-                    </div>
-                  </div>
+                        <span>{tier.name}</span>
+                      </div>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs sm:text-sm font-bold text-fq-ink truncate max-w-[130px] sm:max-w-none transition">
-                        {c.name}
-                      </span>
-                      {isUser && (
-                        <span className="px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded-full text-[8px] sm:text-[9px] font-black bg-sky-600 dark:bg-cyan-400 text-white dark:text-[#06141B]">
-                          BẠN
+                      <div className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-fq-page border border-fq-line text-right">
+                        <span className="text-xs sm:text-sm font-extrabold text-fq-ink font-mono">
+                          ✨ {c.exp.toLocaleString('vi-VN')}
                         </span>
-                      )}
+                        <span className="text-[10px] text-fq-ink-2 ml-1 hidden xs:inline">
+                          EXP
+                        </span>
+                      </div>
                     </div>
-                    <div className="mt-0.5">{renderTitlePill(c.title)}</div>
                   </div>
                 </div>
-
-                {/* Right: Tier Badge (Desktop only) + EXP frame */}
-                <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-                  <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-fq-line bg-fq-page text-xs font-semibold text-fq-ink">
-                    <img
-                      src={tier.iconUrl}
-                      alt={tier.name}
-                      className="w-4 h-4 object-contain [image-rendering:pixelated]"
-                    />
-                    <span>{tier.name}</span>
-                  </div>
-
-                  <div className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-fq-page border border-fq-line text-right">
-                    <span className="text-xs sm:text-sm font-extrabold text-fq-ink font-mono">
-                      ✨ {c.exp.toLocaleString('vi-VN')}
-                    </span>
-                    <span className="text-[10px] text-fq-ink-2 ml-1 hidden xs:inline">
-                      EXP
-                    </span>
-                  </div>
+                <div className="fq-lb-sk">
+                  <RowSkeleton />
                 </div>
               </div>
             );
@@ -765,12 +909,17 @@ export const LeaderboardTable: React.FC = () => {
         )}
       </div>
 
-      {/* Thanh "HẠNG CỦA BẠN" Ghim Cố Định Ở Đáy (Sticky My Rank Bar) */}
+      {/* Thanh "HẠNG CỦA BẠN" Ghim Cố Định Ở Đáy (Sticky My Rank Bar) — Chồng lớp chuẩn #439 */}
       <div
-        onClick={handleScrollToMyRank}
-        title="Bấm để cuộn đến vị trí của bạn trên BXH"
-        className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px)+8px)] inset-x-2.5 sm:inset-x-4 md:sticky md:bottom-3 md:inset-x-auto md:w-full z-30 bg-fq-surface/95 backdrop-blur-md border-2 border-fq-line-2 hover:border-fq-gold rounded-2xl px-3 sm:px-5 py-2 sm:py-2.5 shadow-[0_-10px_28px_var(--fq-shadow)] flex items-center justify-between gap-2.5 sm:gap-3 transition-all cursor-pointer group select-none max-w-7xl mx-auto"
+        className="fq-lb-slot fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px)+8px)] inset-x-2.5 sm:inset-x-4 md:sticky md:bottom-3 md:inset-x-auto md:w-full z-30 max-w-7xl mx-auto"
+        style={{ '--d': '0.12s' } as React.CSSProperties}
       >
+        <div className="fq-lb-real">
+          <div
+            onClick={handleScrollToMyRank}
+            title="Bấm để cuộn đến vị trí của bạn trên BXH"
+            className="bg-fq-surface/95 backdrop-blur-md border-2 border-fq-line-2 hover:border-fq-gold rounded-2xl px-3 sm:px-5 py-2 sm:py-2.5 shadow-[0_-10px_28px_var(--fq-shadow)] flex items-center justify-between gap-2.5 sm:gap-3 transition-all cursor-pointer group select-none w-full"
+          >
         <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
           {/* Cụm 1: Ô Hạng vuông bo góc + Avatar thật */}
           <div className="flex items-center gap-2 shrink-0">
@@ -886,6 +1035,11 @@ export const LeaderboardTable: React.FC = () => {
           >
             <ChevronUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
+            </div>
+          </div>
+        </div>
+        <div className="fq-lb-sk">
+          <StickyBarSkeleton />
         </div>
       </div>
     </div>
