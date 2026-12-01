@@ -32,6 +32,11 @@
     0 14px 32px -12px rgba(0, 0, 0, 0.72);
 }
 
+.u255-col.is-over-same {
+  background: rgba(16, 34, 46, 0.9);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
 /* Đầu cột + số đếm bật nảy */
 .u255-ch {
   display: flex;
@@ -75,8 +80,8 @@
 /* Khung giữ chỗ nét đứt khi kéo qua */
 .u255-ph {
   border-radius: 14px;
-  border: 1.5px dashed rgba(245, 185, 66, 0.45);
-  background: rgba(245, 185, 66, 0.06);
+  border: 1.5px dashed var(--fq-gold);
+  background: var(--fq-gold-soft);
   box-sizing: border-box;
   pointer-events: none;
   transition: height 0.18s ease, opacity 0.18s ease;
@@ -90,12 +95,42 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   padding: 12px 13px;
   color: #F4F0E8;
+  touch-action: pan-y;
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,
     transform 0.2s ease,
     box-shadow 0.2s ease;
   outline: none;
+}
+
+.u255-cd.is-top-priority {
+  border-color: rgba(245, 185, 66, 0.34);
+}
+
+/* Tay cầm kéo ⋮⋮ (khóa touch-action: none riêng cho cảm ứng di động) */
+.u255-grip {
+  touch-action: none;
+  cursor: grab;
+  color: var(--fq-ink-3);
+  opacity: 0.7;
+  transition:
+    color 0.18s ease,
+    opacity 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.u255-cd:hover .u255-grip,
+.u255-grip:hover {
+  opacity: 1;
+  color: var(--fq-ink);
+}
+
+.u255-cd.is-lift .u255-grip,
+.u255-grip:active {
+  cursor: grabbing;
+  opacity: 1;
+  color: var(--fq-gold);
 }
 
 .u255-cd:hover {
@@ -206,7 +241,18 @@ body.u255-grabbing * {
 
 :root[data-theme="light"] .u255-col.is-over {
   background: rgba(223, 216, 204, 0.92);
-  box-shadow: 0 12px 26px -12px rgba(15, 31, 41, 0.18);
+  box-shadow:
+    inset 0 0 0 1.5px var(--col-glow),
+    0 12px 26px -12px rgba(15, 31, 41, 0.18);
+}
+
+:root[data-theme="light"] .u255-col.is-over-same {
+  background: rgba(232, 227, 218, 0.88);
+  border-color: rgba(15, 31, 41, 0.22);
+}
+
+:root[data-theme="light"] .u255-cd.is-top-priority {
+  border-color: rgba(180, 83, 9, 0.36);
 }
 
 :root[data-theme="light"] .u255-ch b {

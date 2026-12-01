@@ -31,6 +31,7 @@ export const CreateQuestDrawer: React.FC = () => {
   const [category, setCategory] = useState<TaskCategory>('hoc-tap');
   const [difficulty, setDifficulty] = useState<TaskDifficulty>('medium');
   const [focusDuration, setFocusDuration] = useState<number | null>(null);
+  const [isPriorityTop, setIsPriorityTop] = useState(false);
 
   const titleInputRef = useRef<HTMLInputElement>(null);
   const formScrollRef = useRef<HTMLFormElement>(null);
@@ -124,7 +125,8 @@ export const CreateQuestDrawer: React.FC = () => {
       false, // Không dùng lặp lại hằng ngày
       focusDuration,
       cleanDesc,
-      assignedDate
+      assignedDate,
+      isPriorityTop
     );
 
     // Reset form
@@ -132,6 +134,7 @@ export const CreateQuestDrawer: React.FC = () => {
     setDescription('');
     setTargetDateType('today');
     setFocusDuration(null);
+    setIsPriorityTop(false);
     setCreateQuestOpen(false);
   };
 
@@ -388,6 +391,28 @@ export const CreateQuestDrawer: React.FC = () => {
                     phút
                   </span>
                 </div>
+              </div>
+
+              {/* Đánh dấu ưu tiên lên đầu danh sách (#1) */}
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => setIsPriorityTop((prev) => !prev)}
+                  aria-pressed={isPriorityTop}
+                  className={`w-full px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition cursor-pointer ${
+                    isPriorityTop
+                      ? 'bg-fq-gold-soft border-fq-gold/50 text-fq-gold shadow-sm'
+                      : 'bg-fq-surface-2 border-fq-line text-fq-ink-2 hover:text-fq-ink'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span>Đánh dấu ưu tiên hàng đầu (#1)</span>
+                  </span>
+                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-fq-surface border border-fq-line">
+                    {isPriorityTop ? 'Đang bật' : 'Mặc định cuối cột'}
+                  </span>
+                </button>
               </div>
 
               {/* Phần Thưởng Dự Kiến Preview */}

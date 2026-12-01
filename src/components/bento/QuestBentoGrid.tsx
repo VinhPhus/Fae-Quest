@@ -7,6 +7,7 @@ import { CoinIcon } from '../ui/CoinIcon';
 import { toast } from '../../store/useToastStore';
 import { Task, TaskCategory, TaskDifficulty, TaskStatus } from '../../types';
 import { getTodayString } from '../../utils/dateUtils';
+import { compareTasksPriority, getEffectiveTaskStatus } from '../../utils/taskOrder';
 import './QuestKanban.css';
 import {
   Check,
@@ -31,6 +32,9 @@ import {
   Palette,
   Flame,
   Zap,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 
 interface ColumnDef {
@@ -87,14 +91,11 @@ const DIFFICULTY_DOT_COLORS: Record<TaskDifficulty, string> = {
   boss: 'bg-rose-500',
 };
 
-const getEffectiveStatus = (task: Task): TaskStatus => {
-  if (task.completed || task.is_completed || task.status === 'done') return 'done';
-  if (task.status === 'in_progress') return 'in_progress';
-  return 'todo';
-};
+const getEffectiveStatus = getEffectiveTaskStatus;
 
 interface DragState {
   task: Task;
+  mode: 'mobile' | 'desktop';
   sourceStatus: TaskStatus;
   hoverStatus: TaskStatus;
   pointerX: number;
@@ -124,6 +125,7 @@ export const QuestBentoGrid: React.FC = () => {
     activeDayTab,
     setActiveDayTab,
     moveTaskStatus,
+    reorderTaskPosition,
     deleteTask,
     setActivePomodoroTaskId,
     activeFocusTaskId,
@@ -152,8 +154,11 @@ export const QuestBentoGrid: React.FC = () => {
     in_progress: null,
     done: null,
   });
+  const mobileColRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const mobileCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const placeholderRef = useRef<HTMLDivElement | null>(null);
+  const justDraggedRef = useRef(false);
   const dragStateRef = useRef<DragState | null>(null);
   dragStateRef.current = dragState;
 
@@ -255,10 +260,12 @@ export const QuestBentoGrid: React.FC = () => {
       in_progress: [],
       done: [],
     };
-    const sorted = [...filteredTasks].sort((a, b) => b.createdAt - a.createdAt);
-    for (const t of sorted) {
+    for (const t of filteredTasks) {
       groups[getEffectiveStatus(t)].push(t);
     }
+    groups.todo.sort(compareTasksPriority);
+    groups.in_progress.sort(compareTasksPriority);
+    groups.done.sort((a, b) => (b.completedAt || b.createdAt) - (a.completedAt || a.createdAt));
     return groups;
   }, [filteredTasks]);
 
@@ -299,29 +306,40 @@ export const QuestBentoGrid: React.FC = () => {
     }
   }, [columnsMap.todo.length, columnsMap.in_progress.length, columnsMap.done.length]);
 
-  // ================= POINTER DRAG & DROP CHO DESKTOP (>= 1024px) =================
+  // ================= POINTER DRAG & DROP (DESKTOP & MOBILE GRIP) =================
+  const getCardElement = (taskId: string, mode: 'mobile' | 'desktop'): HTMLDivElement | null =>
+    mode === 'mobile' ? mobileCardRefs.current[taskId] : cardRefs.current[taskId];
+
   const computeColumnAndIndex = (
     clientX: number,
     clientY: number,
     draggedId: string,
-    fallbackStatus: TaskStatus
+    fallbackStatus: TaskStatus,
+    mode: 'mobile' | 'desktop'
   ): { hoverStatus: TaskStatus; insertIndex: number } => {
     let hoverStatus: TaskStatus = fallbackStatus;
-    const statuses: TaskStatus[] = ['todo', 'in_progress', 'done'];
-    for (const st of statuses) {
-      const colEl = colRefs.current[st];
-      if (!colEl) continue;
-      const rect = colEl.getBoundingClientRect();
-      if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
-        hoverStatus = st;
-        break;
+    if (mode === 'desktop') {
+      const statuses: TaskStatus[] = ['todo', 'in_progress', 'done'];
+      for (const st of statuses) {
+        const colEl = colRefs.current[st];
+        if (!colEl) continue;
+        const rect = colEl.getBoundingClientRect();
+        if (
+          clientX >= rect.left - 16 &&
+          clientX <= rect.right + 16 &&
+          clientY >= rect.top - 16 &&
+          clientY <= rect.bottom + 16
+        ) {
+          hoverStatus = st;
+          break;
+        }
       }
     }
 
     const colTasks = columnsMap[hoverStatus].filter((t) => t.id !== draggedId);
     let insertIndex = colTasks.length;
     for (let i = 0; i < colTasks.length; i++) {
-      const cardEl = cardRefs.current[colTasks[i].id];
+      const cardEl = getCardElement(colTasks[i].id, mode);
       if (!cardEl) continue;
       const r = cardEl.getBoundingClientRect();
       if (clientY < r.top + r.height / 2) {
@@ -332,20 +350,21 @@ export const QuestBentoGrid: React.FC = () => {
     return { hoverStatus, insertIndex };
   };
 
-  const handleCardPointerDown = (task: Task, e: React.PointerEvent<HTMLDivElement>) => {
-    if (typeof window === 'undefined' || window.innerWidth < 1024) return;
-    if (e.button !== 0 || e.pointerType === 'touch') return;
-    const target = e.target as HTMLElement;
-    if (target.closest('button, a, input, select, textarea')) return;
-
+  const startCardDrag = (
+    task: Task,
+    startX: number,
+    startY: number,
+    mode: 'mobile' | 'desktop',
+    cardEl: HTMLDivElement,
+    activateThresholdPx: number
+  ) => {
     const sourceStatus = getEffectiveStatus(task);
     // Khóa thẻ ở cột Đã Nghiệm Thu khỏi thao tác kéo ngược
     if (sourceStatus === 'done') return;
+    if (processingTaskIds?.includes(task.id)) return;
+    if (taskLocks?.[task.id] && taskLocks[task.id] > Date.now()) return;
 
-    const cardEl = e.currentTarget;
     const cardRect = cardEl.getBoundingClientRect();
-    const startX = e.clientX;
-    const startY = e.clientY;
     const offsetX = startX - cardRect.left;
     const offsetY = startY - cardRect.top;
 
@@ -356,8 +375,9 @@ export const QuestBentoGrid: React.FC = () => {
       const dy = moveEvt.clientY - startY;
 
       if (!draggingActivated) {
-        if (Math.hypot(dx, dy) < 5) return;
+        if (Math.hypot(dx, dy) < activateThresholdPx) return;
         draggingActivated = true;
+        justDraggedRef.current = true;
         document.body.classList.add('u255-grabbing');
       }
 
@@ -365,11 +385,13 @@ export const QuestBentoGrid: React.FC = () => {
         moveEvt.clientX,
         moveEvt.clientY,
         task.id,
-        sourceStatus
+        sourceStatus,
+        mode
       );
 
       setDragState({
         task,
+        mode,
         sourceStatus,
         hoverStatus,
         pointerX: moveEvt.clientX,
@@ -393,6 +415,13 @@ export const QuestBentoGrid: React.FC = () => {
 
       const latest = dragStateRef.current;
       const targetStatus = latest ? latest.hoverStatus : sourceStatus;
+      const dropIndex = latest ? latest.insertIndex : 0;
+      const visibleTargetIds = columnsMap[targetStatus].map((t) => t.id);
+      const sourceList = columnsMap[sourceStatus];
+      const originalIndex = sourceList.findIndex((t) => t.id === task.id);
+      const didMovePosition =
+        targetStatus !== sourceStatus || (originalIndex !== -1 && dropIndex !== originalIndex);
+
       const releaseLeft = upEvt.clientX - offsetX;
       const releaseTop = upEvt.clientY - offsetY;
       const phRect = placeholderRef.current?.getBoundingClientRect();
@@ -420,12 +449,22 @@ export const QuestBentoGrid: React.FC = () => {
       });
 
       let moveSucceeded = true;
-      if (targetStatus !== sourceStatus) {
-        moveSucceeded = await moveTaskStatus(task.id, targetStatus, commitCoords);
+      if (didMovePosition) {
+        if (targetStatus === 'done') {
+          moveSucceeded = await moveTaskStatus(task.id, 'done', commitCoords);
+        } else {
+          moveSucceeded = await reorderTaskPosition(
+            task.id,
+            targetStatus,
+            visibleTargetIds,
+            dropIndex,
+            commitCoords
+          );
+        }
       }
 
       if (!moveSucceeded) {
-        // Bật ngược thẻ mượt về vị trí cũ nếu bị Anti-Cheat từ chối
+        // Bật ngược thẻ mượt về vị trí cũ nếu bị Anti-Cheat hoặc lỗi mạng từ chối
         setLandingState({
           task,
           left: phRect ? phRect.left : releaseLeft,
@@ -447,9 +486,13 @@ export const QuestBentoGrid: React.FC = () => {
         });
       }
 
-      setTimeout(() => {
+      window.setTimeout(() => {
         setLandingState(null);
       }, 290);
+
+      window.setTimeout(() => {
+        justDraggedRef.current = false;
+      }, 90);
     };
 
     window.addEventListener('pointermove', onPointerMove);
@@ -457,12 +500,74 @@ export const QuestBentoGrid: React.FC = () => {
     window.addEventListener('pointercancel', onPointerUp);
   };
 
-  // ================= ĐIỀU HƯỚNG BÀN PHÍM (ArrowLeft / ArrowRight) =================
-  const handleCardKeyDown = async (task: Task, e: React.KeyboardEvent<HTMLDivElement>) => {
+  const handleCardPointerDown = (task: Task, e: React.PointerEvent<HTMLDivElement>) => {
+    if (typeof window === 'undefined' || window.innerWidth < 1024) return;
+    if (e.button !== 0 || e.pointerType === 'touch') return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button, a, input, select, textarea, [data-no-drag="true"]')) return;
+    startCardDrag(task, e.clientX, e.clientY, 'desktop', e.currentTarget, 5);
+  };
+
+  const handleGripPointerDown = (
+    task: Task,
+    mode: 'mobile' | 'desktop',
+    e: React.PointerEvent<HTMLButtonElement>
+  ) => {
+    if (e.button !== 0 && e.pointerType !== 'touch') return;
+    e.stopPropagation();
+    e.preventDefault();
+    const cardEl =
+      (e.currentTarget.closest('[data-task-card="true"]') as HTMLDivElement | null) ||
+      getCardElement(task.id, mode);
+    if (!cardEl) return;
+    startCardDrag(task, e.clientX, e.clientY, mode, cardEl, e.pointerType === 'touch' ? 2 : 3);
+  };
+
+  const handleNudgePriority = async (
+    task: Task,
+    status: TaskStatus,
+    delta: -1 | 1,
+    restoreFocusMode?: 'mobile' | 'desktop'
+  ) => {
+    if (status === 'done') return;
+    if (processingTaskIds?.includes(task.id)) return;
+    if (taskLocks?.[task.id] && taskLocks[task.id] > Date.now()) return;
+
+    const colTasks = columnsMap[status];
+    const currentIndex = colTasks.findIndex((t) => t.id === task.id);
+    if (currentIndex === -1) return;
+
+    const nextIndex = currentIndex + delta;
+    if (nextIndex < 0 || nextIndex >= colTasks.length) return;
+
+    const visibleTargetIds = colTasks.map((t) => t.id);
+    await reorderTaskPosition(task.id, status, visibleTargetIds, nextIndex);
+
+    if (restoreFocusMode) {
+      requestAnimationFrame(() => {
+        getCardElement(task.id, restoreFocusMode)?.focus();
+      });
+    }
+  };
+
+  // ================= ĐIỀU HƯỚNG BÀN PHÍM (ArrowLeft / ArrowRight & ArrowUp / ArrowDown) =================
+  const handleCardKeyDown = async (
+    task: Task,
+    mode: 'mobile' | 'desktop',
+    e: React.KeyboardEvent<HTMLDivElement>
+  ) => {
     if ((e.target as HTMLElement).closest('button')) return;
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
 
     const currentStatus = getEffectiveStatus(task);
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      if (currentStatus === 'done') return;
+      e.preventDefault();
+      await handleNudgePriority(task, currentStatus, e.key === 'ArrowUp' ? -1 : 1, mode);
+      return;
+    }
+
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+
     if (currentStatus === 'done' && e.key === 'ArrowLeft') {
       e.preventDefault();
       toast.info('Lệnh đã được nghiệm thu', 'Không thể kéo ngược nhiệm vụ đã hoàn thành');
@@ -481,7 +586,16 @@ export const QuestBentoGrid: React.FC = () => {
   };
 
   // Render nội dung 1 thẻ nhiệm vụ Dark Fantasy
-  const renderCardInner = (task: Task, status: TaskStatus) => {
+  const renderCardInner = (
+    task: Task,
+    status: TaskStatus,
+    options?: {
+      rankIndex?: number;
+      totalInCol?: number;
+      mode?: 'mobile' | 'desktop';
+      isPortal?: boolean;
+    }
+  ) => {
     const diff = DIFFICULTIES[task.difficulty] || DIFFICULTIES.medium;
     const cat = CATEGORIES[task.category] || CATEGORIES['ca-nhan'];
     const isTomorrow = isTomorrowTask(task);
@@ -489,67 +603,144 @@ export const QuestBentoGrid: React.FC = () => {
     const isLocked = Boolean(taskLocks?.[task.id] && taskLocks[task.id] > Date.now());
     const isFocusingThis = activeFocusTaskId === task.id && status !== 'done';
     const isDone = status === 'done';
+    const rankIndex = options?.rankIndex ?? -1;
+    const totalInCol = options?.totalInCol ?? 0;
+    const mode = options?.mode ?? 'desktop';
+    const isPortal = Boolean(options?.isPortal);
+    const isTopTodo = status === 'todo' && rankIndex === 0;
 
     return (
       <>
-        {/* Dòng trên: Tiêu đề nhiệm vụ + nút Sửa / Xóa */}
+        {/* Dòng trên: Tay cầm kéo + Thẻ ưu tiên + Tiêu đề + Nút Đẩy Ưu Tiên / Sửa / Xóa */}
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {isFocusingThis && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/50 text-[10px] font-extrabold text-fq-gold animate-pulse">
-                  <Timer className="w-2.5 h-2.5" />
-                  <span>Đang Focus</span>
-                </span>
-              )}
-              {isTomorrow && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 dark:bg-amber-950/70 border border-amber-500/40 text-[10px] font-bold text-fq-gold">
-                  <Sunrise className="w-2.5 h-2.5" />
-                  <span>Ngày mai</span>
-                </span>
-              )}
-              {task.isDailyRecurring && (
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-fq-surface-2 border border-fq-line text-[9px] font-bold text-fq-ink-2">
-                  <Repeat className="w-2.5 h-2.5" />
-                  <span>Hằng ngày</span>
-                </span>
-              )}
+          <div className="flex items-start gap-1.5 min-w-0 flex-1">
+            {!isDone && !isPortal && (
+              <button
+                type="button"
+                data-no-drag="true"
+                onPointerDown={(e) => handleGripPointerDown(task, mode, e)}
+                onClick={(e) => e.stopPropagation()}
+                className="u255-grip mt-0.5 -ml-1 w-6 h-7 lg:w-5 lg:h-6 rounded-md text-fq-ink-3 hover:text-fq-ink hover:bg-fq-surface-2/80 flex items-center justify-center shrink-0 transition-colors cursor-grab active:cursor-grabbing"
+                title="Kéo để sắp xếp ưu tiên"
+                aria-label="Kéo để sắp xếp ưu tiên"
+              >
+                <GripVertical className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {!isDone && rankIndex >= 0 && (
+                  <span
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] tabular-nums leading-none ${
+                      isTopTodo
+                        ? 'font-extrabold bg-[var(--fq-gold-soft)] border-[var(--fq-gold)]/45 text-[var(--fq-gold)] shadow-sm'
+                        : 'font-bold bg-fq-surface-2/90 border-fq-line text-fq-ink-3'
+                    }`}
+                  >
+                    <span>#{rankIndex + 1}</span>
+                    {isTopTodo && <span>Ưu tiên</span>}
+                  </span>
+                )}
+                {isFocusingThis && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/50 text-[10px] font-extrabold text-fq-gold animate-pulse">
+                    <Timer className="w-2.5 h-2.5" />
+                    <span>Đang Focus</span>
+                  </span>
+                )}
+                {isTomorrow && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 dark:bg-amber-950/70 border border-amber-500/40 text-[10px] font-bold text-fq-gold">
+                    <Sunrise className="w-2.5 h-2.5" />
+                    <span>Ngày mai</span>
+                  </span>
+                )}
+                {task.isDailyRecurring && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-fq-surface-2 border border-fq-line text-[9px] font-bold text-fq-ink-2">
+                    <Repeat className="w-2.5 h-2.5" />
+                    <span>Hằng ngày</span>
+                  </span>
+                )}
+              </div>
+
+              <h4
+                className={`text-sm font-bold leading-snug break-words [overflow-wrap:anywhere] ${
+                  isDone ? 'line-through text-fq-ink-3' : 'text-fq-ink'
+                }`}
+              >
+                {task.title}
+              </h4>
             </div>
-
-            <h4
-              className={`text-sm font-bold leading-snug break-words [overflow-wrap:anywhere] ${
-                isDone ? 'line-through text-fq-ink-3' : 'text-fq-ink'
-              }`}
-            >
-              {task.title}
-            </h4>
           </div>
 
-          {/* Nút Sửa & Xóa gọn khi hover trên Desktop, vùng chạm thoải mái trên Mobile */}
-          <div className="flex items-center gap-1.5 sm:gap-1 shrink-0 opacity-95 lg:opacity-0 lg:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setEditingTask(task);
-              }}
-              className="w-9 h-9 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-fq-surface-2 hover:bg-fq-surface-3 border border-fq-line text-fq-ink-2 hover:text-fq-ink flex items-center justify-center transition cursor-pointer"
-              title="Chỉnh sửa lệnh"
-            >
-              <Pencil className="w-3.5 h-3.5 lg:w-3 lg:h-3" />
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                deleteTask(task.id);
-              }}
-              className="w-9 h-9 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-fq-surface-2 hover:bg-rose-500/15 border border-fq-line hover:border-rose-500/50 text-fq-ink-2 hover:text-fq-danger flex items-center justify-center transition cursor-pointer"
-              title="Xóa nhiệm vụ"
-            >
-              <Trash2 className="w-3.5 h-3.5 lg:w-3 lg:h-3" />
-            </button>
-          </div>
+          {/* Nút Đổi Ưu Tiên (↑/↓) + Sửa & Xóa gọn khi hover trên Desktop, 1 chạm trên Mobile */}
+          {!isPortal && (
+            <div className="flex items-center gap-1 shrink-0 opacity-95 lg:opacity-0 lg:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+              {!isDone && totalInCol > 1 && (
+                <>
+                  <button
+                    type="button"
+                    disabled={rankIndex <= 0}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void handleNudgePriority(task, status, -1);
+                    }}
+                    className={`w-8 h-8 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-fq-surface-2 border border-fq-line flex items-center justify-center transition ${
+                      rankIndex <= 0
+                        ? 'opacity-35 cursor-not-allowed text-fq-ink-3'
+                        : 'hover:bg-fq-surface-3 text-fq-ink-2 hover:text-fq-ink cursor-pointer'
+                    }`}
+                    title="Đẩy lên ưu tiên cao hơn"
+                    aria-label="Đẩy lên ưu tiên cao hơn"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5 lg:w-3 lg:h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={rankIndex >= totalInCol - 1}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void handleNudgePriority(task, status, 1);
+                    }}
+                    className={`w-8 h-8 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-fq-surface-2 border border-fq-line flex items-center justify-center transition ${
+                      rankIndex >= totalInCol - 1
+                        ? 'opacity-35 cursor-not-allowed text-fq-ink-3'
+                        : 'hover:bg-fq-surface-3 text-fq-ink-2 hover:text-fq-ink cursor-pointer'
+                    }`}
+                    title="Hạ xuống ưu tiên thấp hơn"
+                    aria-label="Hạ xuống ưu tiên thấp hơn"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5 lg:w-3 lg:h-3" />
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setEditingTask(task);
+                }}
+                className="w-8 h-8 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-fq-surface-2 hover:bg-fq-surface-3 border border-fq-line text-fq-ink-2 hover:text-fq-ink flex items-center justify-center transition cursor-pointer"
+                title="Chỉnh sửa lệnh"
+              >
+                <Pencil className="w-3.5 h-3.5 lg:w-3 lg:h-3" />
+              </button>
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  deleteTask(task.id);
+                }}
+                className="w-8 h-8 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-fq-surface-2 hover:bg-rose-500/15 border border-fq-line hover:border-rose-500/50 text-fq-ink-2 hover:text-fq-danger flex items-center justify-center transition cursor-pointer"
+                title="Xóa nhiệm vụ"
+              >
+                <Trash2 className="w-3.5 h-3.5 lg:w-3 lg:h-3" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Mô tả ngắn nếu có */}
@@ -677,12 +868,15 @@ export const QuestBentoGrid: React.FC = () => {
   };
 
   // Render danh sách thẻ của 1 cột (hỗ trợ chèn khung giữ chỗ .u255-ph)
-  const renderColumnList = (col: ColumnDef, enableDragOnDesktop: boolean) => {
+  const renderColumnList = (col: ColumnDef, mode: 'mobile' | 'desktop') => {
     const colTasks = columnsMap[col.id];
-    const isDraggingHere = Boolean(dragState && dragState.hoverStatus === col.id);
-    const listWithoutDragged = dragState
-      ? colTasks.filter((t) => t.id !== dragState.task.id)
-      : colTasks;
+    const isDraggingHere = Boolean(
+      dragState && dragState.mode === mode && dragState.hoverStatus === col.id
+    );
+    const listWithoutDragged =
+      dragState && dragState.mode === mode
+        ? colTasks.filter((t) => t.id !== dragState.task.id)
+        : colTasks;
 
     if (listWithoutDragged.length === 0 && !isDraggingHere) {
       return (
@@ -693,6 +887,7 @@ export const QuestBentoGrid: React.FC = () => {
     }
 
     const elements: React.ReactNode[] = [];
+    const enableDragOnDesktop = mode === 'desktop';
 
     listWithoutDragged.forEach((task, idx) => {
       if (isDraggingHere && dragState && dragState.insertIndex === idx) {
@@ -709,25 +904,38 @@ export const QuestBentoGrid: React.FC = () => {
       const isBeingLanded = Boolean(
         landingState && landingState.task.id === task.id && landingState.targetStatus === col.id
       );
+      const rankIndex = colTasks.findIndex((t) => t.id === task.id);
+      const isTopPriority = col.id === 'todo' && rankIndex === 0;
 
       elements.push(
         <div
           key={task.id}
           ref={(el) => {
-            cardRefs.current[task.id] = el;
+            if (mode === 'mobile') {
+              mobileCardRefs.current[task.id] = el;
+            } else {
+              cardRefs.current[task.id] = el;
+            }
           }}
+          data-task-card="true"
           tabIndex={0}
-          onKeyDown={(e) => void handleCardKeyDown(task, e)}
+          onKeyDown={(e) => void handleCardKeyDown(task, mode, e)}
           onPointerDown={
             enableDragOnDesktop ? (e) => handleCardPointerDown(task, e) : undefined
           }
           onClick={() => {
-            if (!dragState) setEditingTask(task);
+            if (!dragState && !justDraggedRef.current) setEditingTask(task);
           }}
           style={isBeingLanded ? { opacity: 0 } : undefined}
-          className={`u255-cd group ${col.id !== 'done' ? 'is-draggable' : 'is-done'}`}
+          className={`u255-cd group ${col.id !== 'done' ? 'is-draggable' : 'is-done'} ${
+            isTopPriority ? 'is-top-priority' : ''
+          }`}
         >
-          {renderCardInner(task, col.id)}
+          {renderCardInner(task, col.id, {
+            rankIndex,
+            totalInCol: colTasks.length,
+            mode,
+          })}
         </div>
       );
     });
@@ -1198,10 +1406,18 @@ export const QuestBentoGrid: React.FC = () => {
             </div>
 
             {/* Danh sách thẻ thuộc cột đang chọn trên Mobile (cuộn dọc mượt 100%) */}
-            <div className="u255-col p-2.5 sm:p-3.5" data-status={mobileColumnTab}>
+            <div
+              ref={mobileColRef}
+              className={`u255-col p-2.5 sm:p-3.5 ${
+                dragState && dragState.mode === 'mobile' && dragState.hoverStatus === mobileColumnTab
+                  ? 'is-over-same'
+                  : ''
+              }`}
+              data-status={mobileColumnTab}
+            >
               {renderColumnList(
                 KANBAN_COLUMNS.find((c) => c.id === mobileColumnTab) || KANBAN_COLUMNS[0],
-                false
+                'mobile'
               )}
             </div>
           </div>
@@ -1210,7 +1426,11 @@ export const QuestBentoGrid: React.FC = () => {
           <div className="hidden lg:grid lg:grid-cols-3 gap-4 items-start">
             {KANBAN_COLUMNS.map((col) => {
               const count = columnsMap[col.id].length;
-              const isOver = Boolean(dragState && dragState.hoverStatus === col.id);
+              const isHoveringThis = Boolean(
+                dragState && dragState.mode === 'desktop' && dragState.hoverStatus === col.id
+              );
+              const isOverDifferent = isHoveringThis && dragState?.sourceStatus !== col.id;
+              const isOverSame = isHoveringThis && dragState?.sourceStatus === col.id;
 
               return (
                 <div
@@ -1219,7 +1439,9 @@ export const QuestBentoGrid: React.FC = () => {
                     colRefs.current[col.id] = el;
                   }}
                   data-status={col.id}
-                  className={`u255-col flex flex-col p-3.5 ${isOver ? 'is-over' : ''}`}
+                  className={`u255-col flex flex-col p-3.5 ${
+                    isOverDifferent ? 'is-over' : isOverSame ? 'is-over-same' : ''
+                  }`}
                 >
                   {/* Đầu cột: Chấm màu + Tên cột + Số đếm bật nảy */}
                   <div className="u255-ch pb-3 mb-3 border-b border-fq-line shrink-0">
@@ -1238,7 +1460,7 @@ export const QuestBentoGrid: React.FC = () => {
 
                   {/* Khu vực thẻ cuộn độc lập mượt mà */}
                   <div className="max-h-[calc(100vh-300px)] min-h-[340px] overflow-y-auto pr-1 space-y-2.5 overscroll-contain [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-fq-line hover:[&::-webkit-scrollbar-thumb]:bg-fq-line-2 [&::-webkit-scrollbar-thumb]:rounded-full">
-                    {renderColumnList(col, true)}
+                    {renderColumnList(col, 'desktop')}
                   </div>
                 </div>
               );
@@ -1259,7 +1481,12 @@ export const QuestBentoGrid: React.FC = () => {
             }}
             className="u255-cd is-lift"
           >
-            {renderCardInner(dragState.task, dragState.sourceStatus)}
+            {renderCardInner(dragState.task, dragState.sourceStatus, {
+              rankIndex: columnsMap[dragState.sourceStatus].findIndex(
+                (t) => t.id === dragState.task.id
+              ),
+              isPortal: true,
+            })}
           </div>,
           document.body
         )}
@@ -1275,7 +1502,12 @@ export const QuestBentoGrid: React.FC = () => {
             }}
             className={`u255-cd is-land ${landingState.targetStatus === 'done' ? 'is-done' : ''}`}
           >
-            {renderCardInner(landingState.task, landingState.targetStatus)}
+            {renderCardInner(landingState.task, landingState.targetStatus, {
+              rankIndex: columnsMap[landingState.targetStatus].findIndex(
+                (t) => t.id === landingState.task.id
+              ),
+              isPortal: true,
+            })}
           </div>,
           document.body
         )}

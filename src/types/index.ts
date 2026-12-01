@@ -29,6 +29,7 @@ export interface Task {
   lastAwardedCoins?: number;
   lastRankUpBonus?: number;
   target_date?: string; // Mốc ngày thực hiện YYYY-MM-DD theo múi giờ địa phương
+  sort_order?: number; // Thứ tự ưu tiên trong cột Kanban (số nhỏ nằm trên)
 }
 
 export interface Rank {

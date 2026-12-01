@@ -4,6 +4,13 @@ import confetti from 'canvas-confetti';
 import { toast } from './useToastStore';
 import { useChillyAudioStore } from './useChillyAudioStore';
 import {
+  applyMidpointReorder,
+  compareTasksPriority,
+  computeNewTaskOrder,
+  getEffectiveTaskStatus,
+  isTaskInTomorrowBucket,
+} from '../utils/taskOrder';
+import {
   Task,
   TaskCategory,
   TaskDifficulty,
@@ -573,11 +580,19 @@ interface FaeQuestState {
     isDailyRecurring?: boolean,
     focusDuration?: number | null,
     description?: string,
-    target_date?: string
+    target_date?: string,
+    isPriorityTop?: boolean
   ) => void;
   updateTaskFocusDuration: (taskId: string, duration: number) => void;
   toggleTask: (id: string, coords?: { x: number; y: number }, forceSkipAgeCheck?: boolean) => Promise<void> | void;
   moveTaskStatus: (id: string, nextStatus: TaskStatus, coords?: { x: number; y: number }) => Promise<boolean>;
+  reorderTaskPosition: (
+    id: string,
+    targetStatus: TaskStatus,
+    visibleTargetIds: string[],
+    insertIndex: number,
+    coords?: { x: number; y: number }
+  ) => Promise<boolean>;
   completeQuest: (id: string, options?: { completedViaFocus?: boolean; coords?: { x: number; y: number }; forceSkipAgeCheck?: boolean }) => Promise<boolean>;
   confirmEarlyTaskCompletion: () => void;
   cancelEarlyTaskConfirmation: () => void;
@@ -2324,7 +2339,8 @@ export const useFaeQuestStore = create<FaeQuestState>()(
         isDailyRecurring = false,
         focusDuration = null,
         description = '',
-        target_date
+        target_date,
+        isPriorityTop = false
       ) => {
         const trimmed = title.trim();
         if (!trimmed) return;
@@ -2332,6 +2348,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
         const duration = focusDuration ? Math.min(180, Math.max(5, Number(focusDuration))) : null;
         const assignedTargetDate = target_date || getTodayString();
         const isTargetToday = assignedTargetDate === getTodayString();
+        const initialOrder = computeNewTaskOrder(get().tasks, assignedTargetDate, isPriorityTop);
 
         const newTask: Task = {
           id: 'task_' + Date.now(),
@@ -2349,6 +2366,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           focusRewardClaimed: false,
           createdAt: Date.now(),
           target_date: assignedTargetDate,
+          sort_order: initialOrder,
         };
 
         set((state) => ({
@@ -2433,12 +2451,7 @@ export const useFaeQuestStore = create<FaeQuestState>()(
         const task = state.tasks.find((t) => t.id === id);
         if (!task || state.authLoading || state.processingTaskIds.includes(id)) return false;
 
-        const currentStatus: TaskStatus =
-          task.completed || task.is_completed || task.status === 'done'
-            ? 'done'
-            : task.status === 'in_progress'
-              ? 'in_progress'
-              : 'todo';
+        const currentStatus = getEffectiveTaskStatus(task);
 
         // Khóa chống kéo ngược từ Đã Nghiệm Thu để nhận thưởng lần 2
         if (currentStatus === 'done' && nextStatus !== 'done') {
@@ -2453,21 +2466,77 @@ export const useFaeQuestStore = create<FaeQuestState>()(
           return await get().completeQuest(id, { coords });
         }
 
-        // Chuyển giữa Chờ Thực Hiện <-> Đang Rèn Luyện
-        set((prev) => ({
-          tasks: prev.tasks.map((t) =>
-            t.id === id
-              ? {
-                ...t,
-                status: nextStatus,
-                completed: false,
-                is_completed: false,
-              }
-              : t
-          ),
-        }));
+        const todayStr = getTodayString();
+        const isTomorrow = isTaskInTomorrowBucket(task, todayStr);
+        const targetColIds = state.tasks
+          .filter(
+            (t) =>
+              t.id !== id &&
+              getEffectiveTaskStatus(t) === nextStatus &&
+              isTaskInTomorrowBucket(t, todayStr) === isTomorrow
+          )
+          .sort(compareTasksPriority)
+          .map((t) => t.id);
+
+        return await get().reorderTaskPosition(
+          id,
+          nextStatus,
+          targetColIds,
+          targetColIds.length,
+          coords
+        );
+      },
+
+      reorderTaskPosition: async (
+        id,
+        targetStatus,
+        visibleTargetIds,
+        insertIndex,
+        coords
+      ) => {
+        const state = get();
+        const task = state.tasks.find((t) => t.id === id);
+        if (!task || state.authLoading || state.processingTaskIds.includes(id)) return false;
+
+        const currentStatus = getEffectiveTaskStatus(task);
+
+        // Khóa chống kéo ngược từ Đã Nghiệm Thu
+        if (currentStatus === 'done' && targetStatus !== 'done') {
+          toast.info('Lệnh đã được nghiệm thu', 'Không thể kéo ngược nhiệm vụ đã hoàn thành');
+          return false;
+        }
+
+        // Kéo sang Đã Nghiệm Thu -> Bắt buộc chạy qua completeQuest (Anti-Cheat + EXP/Xu + Toast)
+        if (targetStatus === 'done') {
+          return await get().completeQuest(id, { coords });
+        }
+
+        const prevTasks = state.tasks;
+        const owner = focusOwner(state);
+        const updatedTasks = applyMidpointReorder(
+          prevTasks,
+          id,
+          targetStatus,
+          visibleTargetIds,
+          insertIndex
+        );
+
+        // Cập nhật Optimistic UI ngay lập tức để thẻ đứng yên ở vị trí mới
+        set({ tasks: updatedTasks });
         playSound('ui_click', state.soundEnabled);
-        debouncedAutoSync(get());
+
+        if (state.currentUser && owner) {
+          const synced = await get().syncToCloud(true);
+          if (!synced && focusOwner(get()) === owner) {
+            set({ tasks: prevTasks });
+            toast.err(
+              'Không thể lưu thứ tự ưu tiên',
+              'Kết nối máy chủ bị gián đoạn, đã hoàn tác về thứ tự cũ'
+            );
+            return false;
+          }
+        }
+
         return true;
       },
 

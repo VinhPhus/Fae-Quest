@@ -19,6 +19,21 @@ export interface ChangelogEntry {
  */
 export const CHANGELOGS: ChangelogEntry[] = [
   {
+    id: 'changelog-v2-5-3',
+    version: 'v2.5.3',
+    date: '01/12/2026',
+    type: 'new',
+    previewTheme: 'gold',
+    title: 'Kéo-thả sắp xếp thứ tự ưu tiên trên Bảng Lệnh Rèn Luyện',
+    description:
+      'Bổ sung tính năng kéo-thả sắp xếp mức độ ưu tiên ngay trong cùng cột hoặc chọn đúng vị trí khi chuyển cột trên Bảng Lệnh (Kanban #255), tự động lưu bền vững lên đám mây.',
+    highlights: [
+      'Kéo-thả mượt trong cùng cột Chờ Thực Hiện & Đang Rèn Luyện, gắn huy hiệu #1 Ưu tiên nổi bật',
+      'Hỗ trợ tay cầm kéo cảm ứng (⋮⋮) trên Mobile, nút đẩy nhanh ↑ / ↓ và phím mũi tên Lên/Xuống',
+      'Lưu thứ tự tức thì qua thuật toán trung điểm, giữ nguyên đồng bộ Focus Timer & Anti-Cheat',
+    ],
+  },
+  {
     id: 'changelog-v2-5-2',
     version: 'v2.5.2',
     date: '01/12/2026',
