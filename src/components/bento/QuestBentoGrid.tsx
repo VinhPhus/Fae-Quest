@@ -416,7 +416,9 @@ export const QuestBentoGrid: React.FC = () => {
       const latest = dragStateRef.current;
       const targetStatus = latest ? latest.hoverStatus : sourceStatus;
       const dropIndex = latest ? latest.insertIndex : 0;
-      const visibleTargetIds = columnsMap[targetStatus].map((t) => t.id);
+      const visibleTargetIds = columnsMap[targetStatus]
+        .filter((t) => t.id !== task.id)
+        .map((t) => t.id);
       const sourceList = columnsMap[sourceStatus];
       const originalIndex = sourceList.findIndex((t) => t.id === task.id);
       const didMovePosition =
@@ -476,11 +478,11 @@ export const QuestBentoGrid: React.FC = () => {
           setLandingState((prev) =>
             prev
               ? {
-                  ...prev,
-                  left: cardRect.left,
-                  top: cardRect.top,
-                  targetStatus: sourceStatus,
-                }
+                ...prev,
+                left: cardRect.left,
+                top: cardRect.top,
+                targetStatus: sourceStatus,
+              }
               : null
           );
         });
@@ -540,7 +542,7 @@ export const QuestBentoGrid: React.FC = () => {
     const nextIndex = currentIndex + delta;
     if (nextIndex < 0 || nextIndex >= colTasks.length) return;
 
-    const visibleTargetIds = colTasks.map((t) => t.id);
+    const visibleTargetIds = colTasks.filter((t) => t.id !== task.id).map((t) => t.id);
     await reorderTaskPosition(task.id, status, visibleTargetIds, nextIndex);
 
     if (restoreFocusMode) {
@@ -632,11 +634,10 @@ export const QuestBentoGrid: React.FC = () => {
               <div className="flex items-center gap-1.5 flex-wrap">
                 {!isDone && rankIndex >= 0 && (
                   <span
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] tabular-nums leading-none ${
-                      isTopTodo
-                        ? 'font-extrabold bg-[var(--fq-gold-soft)] border-[var(--fq-gold)]/45 text-[var(--fq-gold)] shadow-sm'
-                        : 'font-bold bg-fq-surface-2/90 border-fq-line text-fq-ink-3'
-                    }`}
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] tabular-nums leading-none ${isTopTodo
+                      ? 'font-extrabold bg-[var(--fq-gold-soft)] border-[var(--fq-gold)]/45 text-[var(--fq-gold)] shadow-sm'
+                      : 'font-bold bg-fq-surface-2/90 border-fq-line text-fq-ink-3'
+                      }`}
                   >
                     <span>#{rankIndex + 1}</span>
                     {isTopTodo && <span>Ưu tiên</span>}
@@ -663,9 +664,8 @@ export const QuestBentoGrid: React.FC = () => {
               </div>
 
               <h4
-                className={`text-sm font-bold leading-snug break-words [overflow-wrap:anywhere] ${
-                  isDone ? 'line-through text-fq-ink-3' : 'text-fq-ink'
-                }`}
+                className={`text-sm font-bold leading-snug break-words [overflow-wrap:anywhere] ${isDone ? 'line-through text-fq-ink-3' : 'text-fq-ink'
+                  }`}
               >
                 {task.title}
               </h4>
@@ -685,11 +685,10 @@ export const QuestBentoGrid: React.FC = () => {
                       e.stopPropagation();
                       void handleNudgePriority(task, status, -1);
                     }}
-                    className={`w-8 h-8 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-fq-surface-2 border border-fq-line flex items-center justify-center transition ${
-                      rankIndex <= 0
-                        ? 'opacity-35 cursor-not-allowed text-fq-ink-3'
-                        : 'hover:bg-fq-surface-3 text-fq-ink-2 hover:text-fq-ink cursor-pointer'
-                    }`}
+                    className={`w-8 h-8 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-fq-surface-2 border border-fq-line flex items-center justify-center transition ${rankIndex <= 0
+                      ? 'opacity-35 cursor-not-allowed text-fq-ink-3'
+                      : 'hover:bg-fq-surface-3 text-fq-ink-2 hover:text-fq-ink cursor-pointer'
+                      }`}
                     title="Đẩy lên ưu tiên cao hơn"
                     aria-label="Đẩy lên ưu tiên cao hơn"
                   >
@@ -703,11 +702,10 @@ export const QuestBentoGrid: React.FC = () => {
                       e.stopPropagation();
                       void handleNudgePriority(task, status, 1);
                     }}
-                    className={`w-8 h-8 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-fq-surface-2 border border-fq-line flex items-center justify-center transition ${
-                      rankIndex >= totalInCol - 1
-                        ? 'opacity-35 cursor-not-allowed text-fq-ink-3'
-                        : 'hover:bg-fq-surface-3 text-fq-ink-2 hover:text-fq-ink cursor-pointer'
-                    }`}
+                    className={`w-8 h-8 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-fq-surface-2 border border-fq-line flex items-center justify-center transition ${rankIndex >= totalInCol - 1
+                      ? 'opacity-35 cursor-not-allowed text-fq-ink-3'
+                      : 'hover:bg-fq-surface-3 text-fq-ink-2 hover:text-fq-ink cursor-pointer'
+                      }`}
                     title="Hạ xuống ưu tiên thấp hơn"
                     aria-label="Hạ xuống ưu tiên thấp hơn"
                   >
@@ -830,11 +828,10 @@ export const QuestBentoGrid: React.FC = () => {
                   const r = e.currentTarget.getBoundingClientRect();
                   void moveTaskStatus(task.id, 'done', { x: r.right + 8, y: r.top });
                 }}
-                className={`min-h-[40px] lg:min-h-[34px] px-3.5 lg:px-3 py-1.5 lg:py-1 rounded-full border font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 ${
-                  isProcessing || isLocked
-                    ? 'opacity-50 bg-fq-surface-2 border-fq-line text-fq-ink-2 cursor-not-allowed'
-                    : 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/45 text-fq-mint shadow-sm'
-                }`}
+                className={`min-h-[40px] lg:min-h-[34px] px-3.5 lg:px-3 py-1.5 lg:py-1 rounded-full border font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 ${isProcessing || isLocked
+                  ? 'opacity-50 bg-fq-surface-2 border-fq-line text-fq-ink-2 cursor-not-allowed'
+                  : 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/45 text-fq-mint shadow-sm'
+                  }`}
               >
                 {isProcessing ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -850,11 +847,10 @@ export const QuestBentoGrid: React.FC = () => {
                   e.stopPropagation();
                   setActivePomodoroTaskId(task.id);
                 }}
-                className={`min-h-[40px] lg:min-h-[34px] px-3.5 lg:px-3 py-1.5 lg:py-1 rounded-full font-extrabold text-xs inline-flex items-center gap-1.5 shadow transition cursor-pointer active:scale-95 ${
-                  isFocusingThis
-                    ? 'bg-amber-400 text-[#06141B]'
-                    : 'bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B]'
-                }`}
+                className={`min-h-[40px] lg:min-h-[34px] px-3.5 lg:px-3 py-1.5 lg:py-1 rounded-full font-extrabold text-xs inline-flex items-center gap-1.5 shadow transition cursor-pointer active:scale-95 ${isFocusingThis
+                  ? 'bg-amber-400 text-[#06141B]'
+                  : 'bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B]'
+                  }`}
                 title={`Mở đồng hồ Focus (${task.focusDuration || 25} phút)`}
               >
                 <Play className="w-3 h-3 fill-current" />
@@ -927,9 +923,8 @@ export const QuestBentoGrid: React.FC = () => {
             if (!dragState && !justDraggedRef.current) setEditingTask(task);
           }}
           style={isBeingLanded ? { opacity: 0 } : undefined}
-          className={`u255-cd group ${col.id !== 'done' ? 'is-draggable' : 'is-done'} ${
-            isTopPriority ? 'is-top-priority' : ''
-          }`}
+          className={`u255-cd group ${col.id !== 'done' ? 'is-draggable' : 'is-done'} ${isTopPriority ? 'is-top-priority' : ''
+            }`}
         >
           {renderCardInner(task, col.id, {
             rankIndex,
@@ -992,9 +987,8 @@ export const QuestBentoGrid: React.FC = () => {
                   exit={{ opacity: 0, scale: 0.85 }}
                   transition={{ duration: 0.16 }}
                   onClick={() => setCategoryFilter('all')}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-bold cursor-pointer hover:brightness-95 transition ${
-                    CATEGORIES[activeCategoryFilter as TaskCategory].badgeBg
-                  }`}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-bold cursor-pointer hover:brightness-95 transition ${CATEGORIES[activeCategoryFilter as TaskCategory].badgeBg
+                    }`}
                   title="Bấm để bỏ lọc nhóm này"
                 >
                   {CATEGORY_ICONS[activeCategoryFilter as TaskCategory]}
@@ -1016,9 +1010,8 @@ export const QuestBentoGrid: React.FC = () => {
                   title="Bấm để bỏ lọc độ khó"
                 >
                   <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      DIFFICULTY_DOT_COLORS[difficultyFilter as TaskDifficulty] || 'bg-fq-gold'
-                    }`}
+                    className={`w-1.5 h-1.5 rounded-full ${DIFFICULTY_DOT_COLORS[difficultyFilter as TaskDifficulty] || 'bg-fq-gold'
+                      }`}
                   />
                   <span>
                     {SHORT_DIFFICULTY_LABELS[difficultyFilter as TaskDifficulty] || difficultyFilter}
@@ -1038,17 +1031,15 @@ export const QuestBentoGrid: React.FC = () => {
                 aria-expanded={isFilterOpen}
                 aria-haspopup="dialog"
                 onClick={() => setIsFilterOpen((prev) => !prev)}
-                className={`min-h-[36px] sm:min-h-[34px] px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                  isFilterOpen || activeFilterCount > 0
-                    ? 'bg-fq-surface text-fq-ink border-fq-gold/50 shadow-sm ring-1 ring-fq-gold/20'
-                    : 'bg-fq-surface-2 hover:bg-fq-surface-3 text-fq-ink-2 hover:text-fq-ink border-fq-line'
-                }`}
+                className={`min-h-[36px] sm:min-h-[34px] px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${isFilterOpen || activeFilterCount > 0
+                  ? 'bg-fq-surface text-fq-ink border-fq-gold/50 shadow-sm ring-1 ring-fq-gold/20'
+                  : 'bg-fq-surface-2 hover:bg-fq-surface-3 text-fq-ink-2 hover:text-fq-ink border-fq-line'
+                  }`}
                 title="Mở bộ lọc Nhóm & Độ khó thông minh"
               >
                 <SlidersHorizontal
-                  className={`w-3.5 h-3.5 ${
-                    activeFilterCount > 0 ? 'text-fq-gold' : 'text-fq-ink-2'
-                  }`}
+                  className={`w-3.5 h-3.5 ${activeFilterCount > 0 ? 'text-fq-gold' : 'text-fq-ink-2'
+                    }`}
                 />
                 <span>Lọc</span>
                 {activeFilterCount > 0 && (
@@ -1116,11 +1107,10 @@ export const QuestBentoGrid: React.FC = () => {
                                 const topId = filterStats.topCategory.id;
                                 setCategoryFilter(activeCategoryFilter === topId ? 'all' : topId);
                               }}
-                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 transition cursor-pointer ${
-                                activeCategoryFilter === filterStats.topCategory.id
-                                  ? 'bg-[#0F1F29] text-[#FCFBF8] border-[#0F1F29] dark:bg-[#CCD0CF] dark:text-[#06141B] dark:border-[#CCD0CF]'
-                                  : 'bg-fq-surface-2 hover:bg-fq-surface-3 text-fq-ink border-fq-line'
-                              }`}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 transition cursor-pointer ${activeCategoryFilter === filterStats.topCategory.id
+                                ? 'bg-[#0F1F29] text-[#FCFBF8] border-[#0F1F29] dark:bg-[#CCD0CF] dark:text-[#06141B] dark:border-[#CCD0CF]'
+                                : 'bg-fq-surface-2 hover:bg-fq-surface-3 text-fq-ink border-fq-line'
+                                }`}
                             >
                               <Sparkles className="w-3 h-3 text-fq-gold" />
                               <span>
@@ -1135,11 +1125,10 @@ export const QuestBentoGrid: React.FC = () => {
                             onClick={() =>
                               setDifficultyFilter(difficultyFilter === 'boss' ? 'all' : 'boss')
                             }
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 transition cursor-pointer ${
-                              difficultyFilter === 'boss'
-                                ? 'bg-rose-600 text-white border-rose-600'
-                                : 'bg-fq-surface-2 hover:bg-fq-surface-3 text-fq-ink border-fq-line'
-                            }`}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 transition cursor-pointer ${difficultyFilter === 'boss'
+                              ? 'bg-rose-600 text-white border-rose-600'
+                              : 'bg-fq-surface-2 hover:bg-fq-surface-3 text-fq-ink border-fq-line'
+                              }`}
                           >
                             <Flame className="w-3 h-3 text-rose-500 dark:text-rose-400" />
                             <span>Săn Trùm ({filterStats.diffCounts.boss})</span>
@@ -1150,11 +1139,10 @@ export const QuestBentoGrid: React.FC = () => {
                             onClick={() =>
                               setDifficultyFilter(difficultyFilter === 'easy' ? 'all' : 'easy')
                             }
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 transition cursor-pointer ${
-                              difficultyFilter === 'easy'
-                                ? 'bg-emerald-600 text-white border-emerald-600'
-                                : 'bg-fq-surface-2 hover:bg-fq-surface-3 text-fq-ink border-fq-line'
-                            }`}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 transition cursor-pointer ${difficultyFilter === 'easy'
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-fq-surface-2 hover:bg-fq-surface-3 text-fq-ink border-fq-line'
+                              }`}
                           >
                             <Zap className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                             <span>Nhanh gọn ({filterStats.diffCounts.easy})</span>
@@ -1188,20 +1176,17 @@ export const QuestBentoGrid: React.FC = () => {
                               key={cat.id}
                               type="button"
                               onClick={() => setCategoryFilter(selected ? 'all' : cat.id)}
-                              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border inline-flex items-center gap-1.5 transition cursor-pointer ${
-                                selected
-                                  ? `${cat.badgeBg} ring-1 ring-current/25 shadow-sm`
-                                  : `bg-fq-page hover:bg-fq-surface-2 text-fq-ink border-fq-line ${
-                                      count === 0 ? 'opacity-50' : ''
-                                    }`
-                              }`}
+                              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border inline-flex items-center gap-1.5 transition cursor-pointer ${selected
+                                ? `${cat.badgeBg} ring-1 ring-current/25 shadow-sm`
+                                : `bg-fq-page hover:bg-fq-surface-2 text-fq-ink border-fq-line ${count === 0 ? 'opacity-50' : ''
+                                }`
+                                }`}
                             >
                               {CATEGORY_ICONS[cat.id]}
                               <span>{cat.label}</span>
                               <span
-                                className={`text-[10px] tabular-nums px-1 rounded ${
-                                  selected ? 'bg-black/10 dark:bg-white/15' : 'text-fq-ink-3'
-                                }`}
+                                className={`text-[10px] tabular-nums px-1 rounded ${selected ? 'bg-black/10 dark:bg-white/15' : 'text-fq-ink-3'
+                                  }`}
                               >
                                 {count}
                               </span>
@@ -1236,22 +1221,19 @@ export const QuestBentoGrid: React.FC = () => {
                               key={diffId}
                               type="button"
                               onClick={() => setDifficultyFilter(active ? 'all' : diffId)}
-                              className={`px-2 py-1.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1 transition cursor-pointer ${
-                                active
-                                  ? 'bg-[#0F1F29] text-[#FCFBF8] border-[#0F1F29] dark:bg-[#CCD0CF] dark:text-[#06141B] dark:border-[#CCD0CF] shadow-sm'
-                                  : `bg-fq-page hover:bg-fq-surface-2 text-fq-ink border-fq-line ${
-                                      count === 0 ? 'opacity-50' : ''
-                                    }`
-                              }`}
+                              className={`px-2 py-1.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1 transition cursor-pointer ${active
+                                ? 'bg-[#0F1F29] text-[#FCFBF8] border-[#0F1F29] dark:bg-[#CCD0CF] dark:text-[#06141B] dark:border-[#CCD0CF] shadow-sm'
+                                : `bg-fq-page hover:bg-fq-surface-2 text-fq-ink border-fq-line ${count === 0 ? 'opacity-50' : ''
+                                }`
+                                }`}
                             >
                               <span
                                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${DIFFICULTY_DOT_COLORS[diffId]}`}
                               />
                               <span>{SHORT_DIFFICULTY_LABELS[diffId]}</span>
                               <span
-                                className={`text-[9.5px] tabular-nums ${
-                                  active ? 'opacity-80' : 'text-fq-ink-3'
-                                }`}
+                                className={`text-[9.5px] tabular-nums ${active ? 'opacity-80' : 'text-fq-ink-3'
+                                  }`}
                               >
                                 {count}
                               </span>
@@ -1270,9 +1252,8 @@ export const QuestBentoGrid: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveDayTab('today')}
-                className={`min-h-[34px] sm:min-h-0 px-3 py-1 rounded-full font-bold transition-colors cursor-pointer relative z-10 flex items-center justify-center gap-1.5 ${
-                  activeDayTab === 'today' ? 'text-fq-ink' : 'text-fq-ink-2 hover:text-fq-ink'
-                }`}
+                className={`min-h-[34px] sm:min-h-0 px-3 py-1 rounded-full font-bold transition-colors cursor-pointer relative z-10 flex items-center justify-center gap-1.5 ${activeDayTab === 'today' ? 'text-fq-ink' : 'text-fq-ink-2 hover:text-fq-ink'
+                  }`}
               >
                 {activeDayTab === 'today' && (
                   <motion.div
@@ -1292,9 +1273,8 @@ export const QuestBentoGrid: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveDayTab('tomorrow')}
-                className={`min-h-[34px] sm:min-h-0 px-3 py-1 rounded-full font-bold transition-colors cursor-pointer relative z-10 flex items-center justify-center gap-1.5 ${
-                  activeDayTab === 'tomorrow' ? 'text-fq-ink' : 'text-fq-ink-2 hover:text-fq-ink'
-                }`}
+                className={`min-h-[34px] sm:min-h-0 px-3 py-1 rounded-full font-bold transition-colors cursor-pointer relative z-10 flex items-center justify-center gap-1.5 ${activeDayTab === 'tomorrow' ? 'text-fq-ink' : 'text-fq-ink-2 hover:text-fq-ink'
+                  }`}
               >
                 {activeDayTab === 'tomorrow' && (
                   <motion.div
@@ -1374,11 +1354,10 @@ export const QuestBentoGrid: React.FC = () => {
                     key={col.id}
                     type="button"
                     onClick={() => setMobileColumnTab(col.id)}
-                    className={`min-h-[44px] px-1.5 sm:px-2.5 py-1.5 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 text-xs font-bold transition relative cursor-pointer ${
-                      isSelected
-                        ? 'text-fq-ink'
-                        : 'text-fq-ink-2 hover:text-fq-ink'
-                    }`}
+                    className={`min-h-[44px] px-1.5 sm:px-2.5 py-1.5 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 text-xs font-bold transition relative cursor-pointer ${isSelected
+                      ? 'text-fq-ink'
+                      : 'text-fq-ink-2 hover:text-fq-ink'
+                      }`}
                   >
                     {isSelected && (
                       <motion.div
@@ -1408,11 +1387,10 @@ export const QuestBentoGrid: React.FC = () => {
             {/* Danh sách thẻ thuộc cột đang chọn trên Mobile (cuộn dọc mượt 100%) */}
             <div
               ref={mobileColRef}
-              className={`u255-col p-2.5 sm:p-3.5 ${
-                dragState && dragState.mode === 'mobile' && dragState.hoverStatus === mobileColumnTab
-                  ? 'is-over-same'
-                  : ''
-              }`}
+              className={`u255-col p-2.5 sm:p-3.5 ${dragState && dragState.mode === 'mobile' && dragState.hoverStatus === mobileColumnTab
+                ? 'is-over-same'
+                : ''
+                }`}
               data-status={mobileColumnTab}
             >
               {renderColumnList(
@@ -1439,9 +1417,8 @@ export const QuestBentoGrid: React.FC = () => {
                     colRefs.current[col.id] = el;
                   }}
                   data-status={col.id}
-                  className={`u255-col flex flex-col p-3.5 ${
-                    isOverDifferent ? 'is-over' : isOverSame ? 'is-over-same' : ''
-                  }`}
+                  className={`u255-col flex flex-col p-3.5 ${isOverDifferent ? 'is-over' : isOverSame ? 'is-over-same' : ''
+                    }`}
                 >
                   {/* Đầu cột: Chấm màu + Tên cột + Số đếm bật nảy */}
                   <div className="u255-ch pb-3 mb-3 border-b border-fq-line shrink-0">

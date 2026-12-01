@@ -79,10 +79,11 @@ export function applyMidpointReorder(
     )
     .sort(compareTasksPriority);
 
-  const clampedIdx = Math.max(0, Math.min(insertIndex, visibleTargetIds.length));
-  const prevVisibleId = clampedIdx > 0 ? visibleTargetIds[clampedIdx - 1] : null;
+  const otherVisibleIds = visibleTargetIds.filter((vid) => vid !== taskId);
+  const clampedIdx = Math.max(0, Math.min(insertIndex, otherVisibleIds.length));
+  const prevVisibleId = clampedIdx > 0 ? otherVisibleIds[clampedIdx - 1] : null;
   const nextVisibleId =
-    clampedIdx < visibleTargetIds.length ? visibleTargetIds[clampedIdx] : null;
+    clampedIdx < otherVisibleIds.length ? otherVisibleIds[clampedIdx] : null;
 
   const prevTask = prevVisibleId ? siblings.find((t) => t.id === prevVisibleId) : undefined;
   const nextTask = nextVisibleId ? siblings.find((t) => t.id === nextVisibleId) : undefined;

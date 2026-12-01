@@ -19,6 +19,15 @@ export interface ChangelogEntry {
  */
 export const CHANGELOGS: ChangelogEntry[] = [
   {
+    id: 'changelog-v2-5-4',
+    version: 'v2.5.4',
+    date: '01/12/2026',
+    type: 'fixed',
+    title: 'Sửa lỗi kéo-thả hoặc hạ thứ tự ưu tiên từ trên xuống trên Kanban',
+    description:
+      'Khắc phục lỗi lệch chỉ số danh sách thẻ hiển thị khiến thao tác kéo nhiệm vụ từ trên xuống dưới (hoặc bấm nút ↓) bị bật ngược về vị trí cũ.',
+  },
+  {
     id: 'changelog-v2-5-3',
     version: 'v2.5.3',
     date: '01/12/2026',
