@@ -108,7 +108,7 @@
   }
 }
 
-/* Biến thể 1: Podium Top 1-3 (nền tối điện ảnh cố định ở cả 2 chế độ) */
+/* Biến thể 1: Podium Top 1-3 (luôn giữ nền tối điện ảnh của Hắc Thẻ ở cả Dark & Light Mode) */
 .fq-sk-podium {
   background-color: rgba(255, 255, 255, 0.09);
   background-image: linear-gradient(
@@ -168,4 +168,281 @@
     transition-delay: 0s !important;
     transform: none !important;
   }
+
+  .fq-podium-stage,
+  .fq-podium-card3d,
+  .fq-podium-holo,
+  .fq-podium-sparkle {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ============================================================================
+   5. Bục Vinh Quang 3 Hắc Thẻ 3D (#052 x #439) — Xoay lật 3D, Top #1 Lung Linh
+   ============================================================================ */
+.fq-podium-stage {
+  perspective: 1100px;
+  width: 100%;
+  --tilt: 0deg;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .fq-podium-stage:hover {
+    --tilt: 6deg;
+  }
+}
+
+.fq-podium-card3d {
+  --fq-gold: #f5b942;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.586 / 1;
+  border-radius: 16px;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.72s cubic-bezier(0.34, 1.45, 0.64, 1);
+  will-change: transform;
+}
+
+.fq-podium-card3d.is-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.fq-podium-card3d:focus-visible {
+  outline: 2px solid var(--fq-gold);
+  outline-offset: 4px;
+}
+
+.fq-podium-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  color: #f4f0e8;
+  transition:
+    box-shadow 0.28s ease,
+    border-color 0.25s ease;
+}
+
+.fq-podium-front {
+  transform: rotateY(0deg) translateZ(1px);
+  -webkit-transform: rotateY(0deg) translateZ(1px);
+}
+
+.fq-podium-back {
+  transform: rotateY(180deg) translateZ(1px);
+  -webkit-transform: rotateY(180deg) translateZ(1px);
+}
+
+.fq-podium-face.is-face-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Dải từ kim loại mặt sau chuẩn #052 */
+.fq-podium-strip {
+  width: 100%;
+  height: 28px;
+  background: #061017;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: rgba(204, 208, 207, 0.78);
+  text-transform: uppercase;
+  box-sizing: border-box;
+}
+
+/* Vòng cung kim loại đặc trưng ở góc phải dưới của Hắc Thẻ */
+.fq-podium-arc {
+  position: absolute;
+  right: -42px;
+  bottom: -44px;
+  width: 144px;
+  height: 144px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 0 0 14px rgba(255, 255, 255, 0.02),
+    0 0 0 15px rgba(255, 255, 255, 0.04);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* TOP #1 — Viền vàng kim + Hào quang tỏa nhẹ + Quét holographic + Hạt lấp lánh */
+.fq-podium-face.is-rank-1 {
+  border: 1.5px solid var(--fq-gold);
+  box-shadow:
+    0 18px 42px -12px rgba(245, 185, 66, 0.38),
+    0 0 26px -4px rgba(245, 185, 66, 0.24),
+    inset 0 1px 0 rgba(255, 240, 194, 0.45);
+}
+
+.fq-podium-stage:hover .fq-podium-face.is-rank-1 {
+  box-shadow:
+    0 22px 48px -10px rgba(245, 185, 66, 0.48),
+    0 0 32px -2px rgba(245, 185, 66, 0.32),
+    inset 0 1px 0 rgba(255, 240, 194, 0.6);
+}
+
+.fq-podium-holo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0) 24%,
+    rgba(253, 230, 138, 0.09) 41%,
+    rgba(255, 248, 220, 0.22) 50%,
+    rgba(245, 185, 66, 0.1) 58%,
+    rgba(255, 255, 255, 0) 76%
+  );
+  background-size: 240% 240%;
+  animation: fq-podium-sweep 4.8s ease-in-out infinite;
+}
+
+@keyframes fq-podium-sweep {
+  0% {
+    background-position: 155% 0%;
+  }
+  55%,
+  100% {
+    background-position: -55% 100%;
+  }
+}
+
+.fq-podium-sparkle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: #fff3bf;
+  box-shadow:
+    0 0 8px 1.5px rgba(253, 224, 71, 0.85),
+    0 0 14px 2px rgba(245, 158, 11, 0.55);
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  animation: fq-sparkle-twinkle 3.2s ease-in-out infinite;
+}
+
+@keyframes fq-sparkle-twinkle {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.35);
+  }
+}
+
+/* TOP #2 (Bạc) & TOP #3 (Đồng) — Bề mặt lì (Matte), tuyệt đối không shimmer/glow */
+.fq-podium-face.is-rank-2 {
+  border: 1px solid rgba(203, 213, 225, 0.52);
+  box-shadow:
+    0 14px 30px -16px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.fq-podium-stage:hover .fq-podium-face.is-rank-2 {
+  border-color: rgba(226, 232, 240, 0.75);
+}
+
+.fq-podium-face.is-rank-3 {
+  border: 1px solid rgba(217, 138, 86, 0.52);
+  box-shadow:
+    0 14px 30px -16px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 214, 184, 0.12);
+}
+
+.fq-podium-stage:hover .fq-podium-face.is-rank-3 {
+  border-color: rgba(240, 178, 134, 0.75);
+}
+
+/* Chip kim loại Hắc Thẻ thu gọn (Vàng #1 / Bạc #2 / Đồng #3) */
+.fq-podium-chip {
+  position: relative;
+  width: 34px;
+  height: 25px;
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.fq-podium-chip::before {
+  content: '';
+  position: absolute;
+  inset: 5px 4px;
+  border-radius: 2.5px;
+}
+
+.fq-podium-chip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+.fq-podium-chip.is-gold {
+  background: linear-gradient(135deg, #f6d57f 0%, #c78d29 52%, #f9e3a3 100%);
+  border: 1px solid rgba(255, 243, 191, 0.65);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.fq-podium-chip.is-gold::before {
+  border: 1px solid rgba(92, 58, 12, 0.48);
+}
+
+.fq-podium-chip.is-gold::after {
+  background: rgba(92, 58, 12, 0.45);
+}
+
+.fq-podium-chip.is-silver {
+  background: linear-gradient(135deg, #f1f5f9 0%, #94a3b8 52%, #e2e8f0 100%);
+  border: 1px solid rgba(241, 245, 249, 0.6);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    0 4px 10px rgba(0, 0, 0, 0.42);
+}
+
+.fq-podium-chip.is-silver::before {
+  border: 1px solid rgba(30, 41, 59, 0.42);
+}
+
+.fq-podium-chip.is-silver::after {
+  background: rgba(30, 41, 59, 0.38);
+}
+
+.fq-podium-chip.is-bronze {
+  background: linear-gradient(135deg, #f4c19a 0%, #9c5224 52%, #f8d2b4 100%);
+  border: 1px solid rgba(253, 219, 192, 0.58);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 240, 224, 0.58),
+    0 4px 10px rgba(0, 0, 0, 0.42);
+}
+
+.fq-podium-chip.is-bronze::before {
+  border: 1px solid rgba(67, 30, 11, 0.48);
+}
+
+.fq-podium-chip.is-bronze::after {
+  background: rgba(67, 30, 11, 0.44);
 }

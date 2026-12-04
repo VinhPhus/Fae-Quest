@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useFaeQuestStore } from '../../store/useFaeQuestStore';
 import { RANK_TIERS, getRankIndexByExp } from '../../constants/ranks';
 import { fetchCommunityLeaderboard, HunterProfileCloud } from '../../utils/syncManager';
-import { Trophy, ChevronRight } from 'lucide-react';
+import { playSound } from '../../utils/soundEngine';
+import { Trophy, ChevronRight, ChevronLeft } from 'lucide-react';
 import { EASING_SPRING } from '../../constants/motion';
+
+const MINI_LB_COLLAPSED_KEY = 'faequest_mini_lb_collapsed';
 
 export const RightMiniLeaderboardStrip: React.FC = () => {
   const {
@@ -22,8 +25,24 @@ export const RightMiniLeaderboardStrip: React.FC = () => {
     setActiveTab,
     userRole,
     openRivalModal,
+    soundEnabled,
   } = useFaeQuestStore();
   const [communityProfiles, setCommunityProfiles] = useState<HunterProfileCloud[]>([]);
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem(MINI_LB_COLLAPSED_KEY) === 'true';
+  });
+
+  const handleToggleCollapse = () => {
+    playSound('ui_click', soundEnabled);
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(MINI_LB_COLLAPSED_KEY, String(next));
+      }
+      return next;
+    });
+  };
 
   // Tải dữ liệu BXH thật từ Supabase & Lắng nghe sự kiện Realtime
   useEffect(() => {
@@ -130,12 +149,48 @@ export const RightMiniLeaderboardStrip: React.FC = () => {
   };
 
   return (
-    <motion.aside
-      initial={{ x: 20, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      transition={{ duration: 0.35, delay: 0.15, ease: EASING_SPRING }}
-      className="hidden xl:flex flex-col items-center py-5 px-2 w-16 shrink-0 h-screen sticky top-0 bg-fq-page border-l border-fq-line shadow-2xl z-20 justify-between select-none"
-    >
+    <AnimatePresence initial={false} mode="wait">
+      {isCollapsed ? (
+        <motion.button
+          key="mini-lb-collapsed-tab"
+          type="button"
+          initial={{ x: 24, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          exit={{ x: 24, opacity: 0 }}
+          transition={{ duration: 0.2, ease: EASING_SPRING }}
+          onClick={handleToggleCollapse}
+          aria-expanded={false}
+          aria-label="Mở Bảng Xếp Hạng Mini"
+          title="Mở Bảng Xếp Hạng Mini"
+          className="hidden xl:flex fixed right-0 top-1/2 -translate-y-1/2 z-30 flex-col items-center gap-1.5 py-3 px-1.5 rounded-l-2xl bg-fq-surface/95 hover:bg-fq-surface-2 backdrop-blur-md border border-r-0 border-fq-line-2 text-fq-ink shadow-[0_8px_24px_var(--fq-shadow)] cursor-pointer transition-colors group"
+        >
+          <ChevronLeft className="w-3.5 h-3.5 text-fq-ink-2 group-hover:text-fq-ink group-hover:-translate-x-0.5 transition-transform" />
+          <Trophy className="w-4 h-4 text-fq-gold" />
+          <span className="text-[9px] font-black tabular-nums text-fq-ink-2 group-hover:text-fq-ink leading-none">
+            {userRole === 'admin' ? 'BXH' : `#${myRank}`}
+          </span>
+        </motion.button>
+      ) : (
+        <motion.aside
+          key="mini-lb-expanded"
+          initial={{ x: 20, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          exit={{ x: 24, opacity: 0 }}
+          transition={{ duration: 0.25, ease: EASING_SPRING }}
+          aria-label="Bảng xếp hạng mini"
+          className="hidden xl:flex flex-col items-center py-5 px-2 w-16 shrink-0 h-screen sticky top-0 bg-fq-page border-l border-fq-line shadow-2xl z-20 justify-between select-none"
+        >
+          {/* Nút gạt thu gọn nổi trên cạnh trái (đối xứng với Sidebar trái) */}
+          <button
+            type="button"
+            onClick={handleToggleCollapse}
+            aria-expanded={true}
+            aria-label="Thu gọn Bảng Xếp Hạng Mini"
+            title="Thu gọn BXH Mini"
+            className="absolute -left-3 top-[22px] z-30 w-6 h-6 rounded-full bg-fq-surface hover:bg-fq-surface-2 border border-fq-line-2 text-fq-ink-2 hover:text-fq-ink flex items-center justify-center shadow-[0_4px_12px_var(--fq-shadow)] cursor-pointer transition-all hover:scale-110 active:scale-95"
+          >
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
       {/* Top: User's Own Avatar with Real Live Rank */}
       <div
         onClick={() => {
@@ -287,5 +342,7 @@ export const RightMiniLeaderboardStrip: React.FC = () => {
         </div>
       </button>
     </motion.aside>
+      )}
+    </AnimatePresence>
   );
 };

@@ -1,35 +1,21 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { motion } from 'framer-motion';
 import { useFaeQuestStore } from '../../store/useFaeQuestStore';
 import { useLeaderboardUIStore } from '../../store/useLeaderboardUIStore';
 import { RANK_TIERS, getRankIndexByExp } from '../../constants/ranks';
 import { SYSTEM_TITLES, resolveTitleObject } from '../../constants/systemQuests';
+import { PodiumBlackCard3D, PodiumCombatant } from './PodiumBlackCard3D';
 import { playSound } from '../../utils/soundEngine';
 import './Leaderboard439.css';
 import {
   RefreshCw,
   Swords,
   ShieldCheck,
-  Crown,
   Sparkles,
   ChevronUp,
   Bell,
 } from 'lucide-react';
 
-interface Combatant {
-  id: string;
-  name: string;
-  title: string;
-  exp: number;
-  avatar: string;
-  coverUrl: string | null;
-  cover_url: string | null;
-  streak: number;
-  completedTasks: number;
-  equippedTitle?: string;
-  stars: number;
-  isPlayer: boolean;
-}
+type Combatant = PodiumCombatant;
 
 const isAvatarUrl = (avatar?: string | null): boolean => {
   return (
@@ -61,52 +47,57 @@ const renderTitlePill = (titleName?: string, inverted = false) => {
     );
   }
   return (
-    <span className={`text-[10px] sm:text-[11px] ${inverted ? 'text-[#9BA8AB]' : 'text-fq-ink-2'} truncate`}>
+    <span className={`text-[10px] sm:text-[11px] ${inverted ? 'text-slate-600 dark:text-[#9BA8AB]' : 'text-fq-ink-2'} truncate`}>
       {titleName}
     </span>
   );
 };
 
-const Top1Skeleton: React.FC = () => (
-  <div
-    aria-hidden="true"
-    className="relative overflow-hidden rounded-2xl border border-amber-400/35 bg-[#11212D] p-4 sm:p-6 shadow-[0_12px_40px_rgba(245,158,11,0.08)]"
-  >
-    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
-      <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
-        <div className="w-[72px] h-[72px] sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-full fq-sk-podium shrink-0" />
-        <div className="min-w-0 flex-1 space-y-2.5">
-          <div className="h-2.5 w-36 sm:w-44 rounded-full fq-sk-podium" />
-          <div className="flex items-center gap-2">
-            <div className="h-5 sm:h-6 w-28 sm:w-40 rounded-lg fq-sk-podium" />
-            <div className="h-4 w-14 rounded-full fq-sk-podium" />
-          </div>
-          <div className="h-3 w-40 sm:w-52 rounded-full fq-sk-podium" />
+const PodiumBlackCardSkeleton: React.FC<{ rankPos: 1 | 2 | 3 }> = ({ rankPos }) => {
+  const frameClass =
+    rankPos === 1
+      ? 'border-[1.5px] border-amber-400/55 shadow-[0_14px_34px_-12px_rgba(245,185,66,0.24)]'
+      : rankPos === 2
+        ? 'border border-slate-300/40'
+        : 'border border-amber-600/40';
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`w-full aspect-[1.586/1] rounded-2xl bg-[#0B1922] ${frameClass} p-3.5 sm:p-4 flex flex-col justify-between relative overflow-hidden`}
+    >
+      {/* Hàng 1: Logo mini + nhãn hạng & pill Rank */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="w-5 h-5 rounded-md fq-sk-podium shrink-0" />
+          <div className="w-11 h-4 rounded-full fq-sk-podium" />
+        </div>
+        <div className="w-20 h-5 rounded-full fq-sk-podium" />
+      </div>
+
+      {/* Hàng 2: Avatar + Chip kim loại & Tổng EXP */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full fq-sk-podium shrink-0" />
+          <div className="w-[34px] h-[25px] rounded-md fq-sk-podium shrink-0" />
+        </div>
+        <div className="flex flex-col items-end gap-1.5">
+          <div className="w-12 h-2 rounded-full fq-sk-podium" />
+          <div className="w-24 sm:w-28 h-6 rounded-lg fq-sk-podium" />
         </div>
       </div>
-      <div className="w-full sm:w-32 h-11 sm:h-16 rounded-xl fq-sk-podium shrink-0" />
-    </div>
-  </div>
-);
 
-const GuardSkeleton: React.FC<{ rankPos: 2 | 3 }> = ({ rankPos }) => (
-  <div
-    aria-hidden="true"
-    className={`relative overflow-hidden rounded-2xl bg-[#11212D] border border-[#253745] ${
-      rankPos === 2 ? 'border-l-4 border-l-slate-300/60' : 'border-l-4 border-l-amber-600/60'
-    } p-3.5 sm:p-4 flex items-center justify-between gap-3`}
-  >
-    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-      <div className="w-[52px] h-[52px] sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-full fq-sk-podium shrink-0" />
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className="h-4 w-24 sm:w-32 rounded-md fq-sk-podium" />
-        <div className="h-2.5 w-20 sm:w-28 rounded-full fq-sk-podium" />
-        <div className="h-2.5 w-16 sm:w-24 rounded-full fq-sk-podium" />
+      {/* Hàng 3: Danh hiệu + Tên & Chỉ số gọn */}
+      <div className="flex items-end justify-between gap-2">
+        <div className="space-y-1.5 flex-1">
+          <div className="w-20 h-2 rounded-full fq-sk-podium" />
+          <div className="w-28 sm:w-32 h-4 rounded-md fq-sk-podium" />
+        </div>
+        <div className="w-20 h-3 rounded-full fq-sk-podium shrink-0" />
       </div>
     </div>
-    <div className="w-20 sm:w-24 h-11 rounded-xl fq-sk-podium shrink-0" />
-  </div>
-);
+  );
+};
 
 const RowSkeleton: React.FC = () => (
   <div
@@ -431,295 +422,6 @@ export const LeaderboardTable: React.FC = () => {
     }
   };
 
-  // 1. Thẻ Độc Tôn Cho Hạng #1 (Sovereign Hero Card)
-  const renderTop1HeroCard = (c: Combatant | undefined) => {
-    if (!c) {
-      return (
-        <div className="w-full rounded-2xl border-2 border-dashed border-fq-line bg-fq-surface/60 p-6 flex flex-col items-center justify-center text-center text-fq-ink-2">
-          <div className="w-10 h-10 rounded-full border border-fq-line-2 flex items-center justify-center text-sm font-bold mb-1.5 text-fq-gold">
-            #1
-          </div>
-          <span className="text-xs">Đang chờ Thợ Săn chiếm cứ Ngai Vàng</span>
-        </div>
-      );
-    }
-
-    const rankIdx = getRankIndexByExp(c.exp);
-    const tier = RANK_TIERS[rankIdx];
-    const isPlayer = c.isPlayer;
-    const coverImage = '/assets/leaderboard/top1_podium_bg.jpg';
-
-    return (
-      <div
-        id={isPlayer ? 'my-rank-card' : undefined}
-        onClick={() => handleSelectHunter(c, 1)}
-        className={`relative overflow-hidden rounded-2xl border border-amber-400/50 bg-[#11212D] p-4 sm:p-6 cursor-pointer group shadow-[0_12px_40px_rgba(245,158,11,0.12)] hover:border-amber-400/80 transition-all ${isPlayer && highlightMyCard ? 'ring-2 ring-amber-300 scale-[1.01]' : ''
-          }`}
-      >
-        {/* 4 Đinh Tán Kim Loại 4 Góc Trong Thẻ */}
-        <div className="absolute top-2.5 left-2.5 w-1.5 h-1.5 rounded-full bg-amber-300/40 pointer-events-none" />
-        <div className="absolute top-2.5 right-2.5 w-1.5 h-1.5 rounded-full bg-amber-300/40 pointer-events-none" />
-        <div className="absolute bottom-2.5 left-2.5 w-1.5 h-1.5 rounded-full bg-amber-300/40 pointer-events-none" />
-        <div className="absolute bottom-2.5 right-2.5 w-1.5 h-1.5 rounded-full bg-amber-300/40 pointer-events-none" />
-
-        {/* Ảnh Bìa Rồng Đỏ Phủ Toàn Thẻ */}
-        <img
-          src={coverImage}
-          alt={c.name}
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-40 group-hover:scale-[1.02] transition-transform duration-500 pointer-events-none select-none"
-          loading="lazy"
-        />
-
-        {/* Lớp Gradient Chuyển Sắc Từ Tối Sâu Sang Ánh Vàng Trầm */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#06141B] via-[#06141B]/85 to-amber-500/15 pointer-events-none" />
-
-        {/* Dải Ánh Sáng Vàng Mảnh Lướt Chậm Chu Kỳ 5s */}
-        <motion.div
-          animate={{ x: ['-100%', '250%'] }}
-          transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1 }}
-          className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-amber-200/10 to-transparent -skew-x-12 pointer-events-none"
-        />
-
-        {/* Bố Cục Nội Dung Thẻ Top 1 (Mobile Responsive) */}
-        <div className="relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
-          {/* Cụm Trái + Cụm Giữa */}
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
-            {/* Avatar & Huy Hiệu #1 */}
-            <div
-              className="fq-lb-stagger relative shrink-0"
-              style={{ '--d': '0s' } as React.CSSProperties}
-            >
-              <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 min-w-[64px] min-h-[64px] rounded-full ring-2 ring-amber-400/80 shadow-[0_0_25px_rgba(245,158,11,0.3)] bg-[#06141B] flex items-center justify-center shrink-0 aspect-square overflow-hidden">
-                {isAvatarUrl(c.avatar) ? (
-                  <img
-                    src={c.avatar}
-                    alt={c.name}
-                    className="w-full h-full object-cover rounded-full aspect-square"
-                    loading="lazy"
-                  />
-                ) : (
-                  <span className="text-xl sm:text-2xl md:text-3xl font-black text-amber-300">
-                    {(c.name || 'T').charAt(0).toUpperCase()}
-                  </span>
-                )}
-              </div>
-
-              {/* Huy hiệu Bậc Rank góc trên bên trái */}
-              <div className="absolute -top-1 -left-1 w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 rounded-full bg-[#06141B] border border-amber-400/80 p-0.5 flex items-center justify-center shadow-md z-20 shrink-0">
-                <img
-                  src={tier.iconUrl}
-                  alt={tier.name}
-                  className="w-full h-full object-contain [image-rendering:pixelated]"
-                />
-              </div>
-
-              {/* Huy hiệu Kim Cương Vàng #1 ở đáy avatar */}
-              <div className="absolute -bottom-1.5 sm:-bottom-2.5 left-1/2 -translate-x-1/2 w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 rotate-45 bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 border border-amber-200 flex items-center justify-center shadow-lg z-20 shrink-0">
-                <span className="-rotate-45 font-black text-[10px] sm:text-xs text-[#06141B]">
-                  #1
-                </span>
-              </div>
-            </div>
-
-            {/* Cụm Giữa: Danh Tính & Chỉ Số Thực Lực */}
-            <div className="min-w-0 flex-1">
-              <div
-                className="fq-lb-stagger"
-                style={{ '--d': '0s' } as React.CSSProperties}
-              >
-                <div className="text-[9px] sm:text-[10px] font-bold tracking-widest text-amber-400/90 uppercase mb-0.5 sm:mb-1 flex items-center gap-1 truncate">
-                  <span>👑 ĐƯƠNG KIM VÔ ĐỊCH ĐẤU TRƯỜNG</span>
-                </div>
-
-                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                  <h3 className="text-base sm:text-xl md:text-2xl font-black text-[#CCD0CF] truncate group-hover:text-white transition max-w-[130px] sm:max-w-none">
-                    {c.name}
-                  </h3>
-                  {isPlayer && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[8px] sm:text-[9px] font-black bg-amber-400 text-[#06141B] shadow shrink-0">
-                      BẠN
-                    </span>
-                  )}
-                  {c.title && (
-                    <span className="text-[10px] sm:text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-400/30 px-2 py-0.5 rounded-full inline-flex items-center gap-1 shrink-0">
-                      {renderTitlePill(c.title, true)}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Dải Chỉ Số Thực Lực */}
-              <div
-                className="fq-lb-stagger flex flex-wrap items-center gap-2 sm:gap-4 mt-1 sm:mt-1.5 text-[11px] sm:text-xs md:text-sm text-[#9BA8AB]"
-                style={{ '--d': '0.08s' } as React.CSSProperties}
-              >
-                <span className="inline-flex items-center gap-1">
-                  🔥 Chuỗi: <strong className="text-[#CCD0CF] font-bold">{c.streak || 0}N</strong>
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  ⚔️ Đã xong: <strong className="text-[#CCD0CF] font-bold">{c.completedTasks || 0} NV</strong>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Cụm Phải: Khung Điểm EXP */}
-          <div
-            className="fq-lb-stagger w-full sm:w-auto px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-[#06141B]/90 border border-amber-400/40 flex sm:flex-col items-center sm:items-end justify-between shrink-0 shadow-inner backdrop-blur-sm"
-            style={{ '--d': '0.14s' } as React.CSSProperties}
-          >
-            <span className="text-[9px] sm:text-[10px] text-[#9BA8AB] font-bold tracking-wider uppercase">
-              TỔNG ĐIỂM EXP
-            </span>
-            <span className="text-sm sm:text-lg md:text-xl font-black text-amber-300 font-mono tracking-tight sm:mt-0.5">
-              ✨ {c.exp.toLocaleString('vi-VN')} <span className="text-[10px] sm:text-xs font-normal opacity-80">EXP</span>
-            </span>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  // 2. Thẻ Cận Vệ Cho Hạng #2 & Hạng #3 (Side-by-Side Metallic Trim Cards)
-  const renderGuardCard = (c: Combatant | undefined, rankPos: 2 | 3) => {
-    const isRank2 = rankPos === 2;
-    const borderTrimClass = isRank2 ? 'border-l-4 border-l-slate-300' : 'border-l-4 border-l-amber-600';
-    const bgGradientClass = isRank2
-      ? 'bg-gradient-to-r from-slate-300/10 via-[#11212D] to-[#11212D]'
-      : 'bg-gradient-to-r from-amber-700/12 via-[#11212D] to-[#11212D]';
-    const ringClass = isRank2
-      ? 'ring-2 ring-slate-300/70 shadow-[0_0_15px_rgba(204,208,207,0.25)]'
-      : 'ring-2 ring-amber-600/70 shadow-[0_0_15px_rgba(217,119,6,0.25)]';
-    const diamondBadgeClass = isRank2
-      ? 'bg-gradient-to-br from-slate-100 to-slate-400 border border-white text-[#06141B]'
-      : 'bg-gradient-to-br from-amber-600 to-amber-900 border border-amber-400 text-white';
-    const expTextClass = isRank2 ? 'text-slate-200' : 'text-amber-400';
-    const defaultCover = isRank2 ? '/assets/leaderboard/top2_podium_bg.jpg' : '/assets/leaderboard/top3_podium_bg.jpg';
-
-    if (!c) {
-      return (
-        <div className={`relative overflow-hidden rounded-2xl bg-fq-surface/70 border border-fq-line ${borderTrimClass} p-4 flex items-center justify-center text-center text-fq-ink-2 min-h-[96px]`}>
-          <span className="text-xs">Đang chờ Hạng #{rankPos}</span>
-        </div>
-      );
-    }
-
-    const rankIdx = getRankIndexByExp(c.exp);
-    const tier = RANK_TIERS[rankIdx];
-    const isPlayer = c.isPlayer;
-    const coverImage = defaultCover;
-
-    return (
-      <div
-        id={isPlayer ? 'my-rank-card' : undefined}
-        onClick={() => handleSelectHunter(c, rankPos)}
-        className={`relative overflow-hidden rounded-2xl bg-[#11212D] border border-[#253745] hover:border-[#4A5C6A] ${borderTrimClass} ${bgGradientClass} p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer transition-all group ${isPlayer && highlightMyCard ? 'ring-2 ring-[#CCD0CF] scale-[1.01]' : ''
-          }`}
-      >
-        {/* 4 Đinh Tán Kim Loại 4 Góc Trong Thẻ */}
-        <div className={`absolute top-2 left-2 w-1.5 h-1.5 rounded-full ${isRank2 ? 'bg-slate-300/40' : 'bg-amber-600/40'} pointer-events-none`} />
-        <div className={`absolute top-2 right-2 w-1.5 h-1.5 rounded-full ${isRank2 ? 'bg-slate-300/40' : 'bg-amber-600/40'} pointer-events-none`} />
-        <div className={`absolute bottom-2 left-2 w-1.5 h-1.5 rounded-full ${isRank2 ? 'bg-slate-300/40' : 'bg-amber-600/40'} pointer-events-none`} />
-        <div className={`absolute bottom-2 right-2 w-1.5 h-1.5 rounded-full ${isRank2 ? 'bg-slate-300/40' : 'bg-amber-600/40'} pointer-events-none`} />
-
-        {/* Ảnh Nền Phủ Toàn Thẻ (Full Bleed) Giống Top 1 */}
-        <img
-          src={coverImage}
-          alt={c.name}
-          className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:scale-[1.02] transition-transform duration-500 pointer-events-none select-none"
-          loading="lazy"
-        />
-
-        {/* Lớp Gradient Chuyển Sắc Từ Tối Sâu Sang Tông Ám Của Hạng */}
-        <div
-          className={`absolute inset-0 ${isRank2
-              ? 'bg-gradient-to-r from-[#06141B] via-[#06141B]/85 to-slate-300/10'
-              : 'bg-gradient-to-r from-[#06141B] via-[#06141B]/85 to-amber-700/15'
-            } pointer-events-none`}
-        />
-
-        {/* Dải Ánh Sáng Mảnh Lướt Chậm Chu Kỳ 5s */}
-        <motion.div
-          animate={{ x: ['-100%', '250%'] }}
-          transition={{ duration: isRank2 ? 5.5 : 5.2, repeat: Infinity, ease: 'easeInOut', repeatDelay: isRank2 ? 1.5 : 2 }}
-          className={`absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent ${isRank2 ? 'via-slate-100/10' : 'via-amber-500/10'
-            } to-transparent -skew-x-12 pointer-events-none`}
-        />
-
-        {/* Trái: Avatar & Huy hiệu + Thông tin người chơi (Mobile Responsive) */}
-        <div className="relative z-10 flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-          {/* Avatar with Badges */}
-          <div className="relative shrink-0">
-            <div className={`w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-full overflow-hidden ${ringClass} bg-[#06141B] flex items-center justify-center shrink-0 aspect-square`}>
-              {isAvatarUrl(c.avatar) ? (
-                <img
-                  src={c.avatar}
-                  alt={c.name}
-                  className="w-full h-full object-cover rounded-full aspect-square"
-                  loading="lazy"
-                />
-              ) : (
-                <span className="text-lg sm:text-xl md:text-2xl font-black text-slate-300">
-                  {(c.name || 'T').charAt(0).toUpperCase()}
-                </span>
-              )}
-            </div>
-
-            {/* Rank tier icon badge */}
-            <div className="absolute -top-1 -left-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#06141B] border border-[#4A5C6A] p-0.5 flex items-center justify-center shadow z-10 shrink-0">
-              <img
-                src={tier.iconUrl}
-                alt={tier.name}
-                className="w-full h-full object-contain [image-rendering:pixelated]"
-              />
-            </div>
-
-            {/* Diamond badge #2 / #3 */}
-            <div className={`absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-4 sm:w-5 sm:h-5 rotate-45 ${diamondBadgeClass} flex items-center justify-center shadow z-10 shrink-0`}>
-              <span className="-rotate-45 font-black text-[9px] sm:text-[10px]">
-                #{rankPos}
-              </span>
-            </div>
-          </div>
-
-          {/* Tên Thợ Săn, Danh Hiệu & Chỉ Số Rút Gọn */}
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <h4 className="text-xs sm:text-sm md:text-base font-extrabold text-[#CCD0CF] truncate group-hover:text-white transition max-w-[110px] sm:max-w-none">
-                {c.name}
-              </h4>
-              {isPlayer && (
-                <span className="px-1.5 py-0.5 rounded-full text-[8px] font-black bg-slate-300 text-[#06141B] shrink-0">
-                  BẠN
-                </span>
-              )}
-            </div>
-
-            <div className="text-[10px] sm:text-xs text-[#9BA8AB] truncate mt-0.5">
-              {renderTitlePill(c.title, true)}
-            </div>
-
-            <div className="text-[10px] sm:text-[11px] md:text-xs text-[#9BA8AB] mt-0.5 truncate">
-              ⚔️ {c.completedTasks || 0} NV • 🔥 {c.streak || 0}N
-            </div>
-          </div>
-        </div>
-
-        {/* Phải: Khung Điểm EXP Gọn Gàng */}
-        <div className="relative z-10 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#06141B]/90 border border-[#253745] shrink-0 text-right shadow-inner backdrop-blur-sm">
-          <span className="text-[9px] text-[#9BA8AB] font-bold block uppercase tracking-wider">
-            EXP
-          </span>
-          <span className={`text-xs sm:text-sm font-extrabold font-mono ${expTextClass}`}>
-            ✨ {c.exp.toLocaleString('vi-VN')}
-          </span>
-        </div>
-      </div>
-    );
-  };
-
-
-
   const showInitialListSkeleton = isLoading && listPlayers.length === 0;
   const displayRows: Array<Combatant | null> = showInitialListSkeleton
     ? [null, null, null, null, null]
@@ -731,7 +433,9 @@ export const LeaderboardTable: React.FC = () => {
       <div className="flex items-center justify-between text-xs text-fq-ink-2 px-1 gap-2">
         <span className="flex items-center gap-1.5 min-w-0">
           <Sparkles className="w-3.5 h-3.5 text-sky-600 dark:text-cyan-400 shrink-0" />
-          <span className="text-[11px] sm:text-xs truncate">Bấm vào Thợ Săn để xem hồ sơ & so sánh</span>
+          <span className="text-[11px] sm:text-xs truncate">
+            Bấm vào Thợ Săn để xem hồ sơ • Kéo ngang thẻ Top 3 để xoay lật 3D
+          </span>
         </span>
         {lastRefreshed && (
           <span className="text-[10px] sm:text-[11px] font-mono text-fq-ink-3 shrink-0 hidden xs:inline">
@@ -740,39 +444,59 @@ export const LeaderboardTable: React.FC = () => {
         )}
       </div>
 
-      {/* Ngai Vàng Độc Tôn (Sovereign Throne Layout: Top 1 Hero Banner & Top 2-3 Guards) */}
-      <div className="space-y-3.5 mb-6">
-        {/* Tầng 1: Đỉnh Ngai Vàng (Top 1) — Chồng lớp zero layout shift */}
+      {/* Bục Vinh Quang 3 Hắc Thẻ 3D (#052): Desktop #2 Trái — #1 Giữa — #3 Phải | Mobile #1 -> #2 -> #3 */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5 items-end lg:pt-4 mb-6">
+        {/* Top #1 (Giữa & nhô cao trên Desktop, đầu tiên trên Mobile) */}
         <div
-          className="fq-lb-slot"
+          className="fq-lb-slot order-1 lg:order-2 w-full max-w-[420px] lg:max-w-none mx-auto lg:-translate-y-3"
           style={{ '--d': '0s' } as React.CSSProperties}
         >
-          <div className="fq-lb-real">{renderTop1HeroCard(podiumPlayers[0])}</div>
+          <div className="fq-lb-real">
+            <PodiumBlackCard3D
+              combatant={podiumPlayers[0]}
+              rankPos={1}
+              highlightMyCard={highlightMyCard}
+              onSelectHunter={handleSelectHunter}
+            />
+          </div>
           <div className="fq-lb-sk">
-            <Top1Skeleton />
+            <PodiumBlackCardSkeleton rankPos={1} />
           </div>
         </div>
 
-        {/* Tầng 2: Hai Cận Vệ (Top 2 & Top 3) — Staggered reveal 0.1s & 0.16s */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <div
-            className="fq-lb-slot"
-            style={{ '--d': '0.1s' } as React.CSSProperties}
-          >
-            <div className="fq-lb-real">{renderGuardCard(podiumPlayers[1], 2)}</div>
-            <div className="fq-lb-sk">
-              <GuardSkeleton rankPos={2} />
-            </div>
+        {/* Top #2 (Trái trên Desktop, thứ 2 trên Mobile) */}
+        <div
+          className="fq-lb-slot order-2 lg:order-1 w-full max-w-[420px] lg:max-w-none mx-auto"
+          style={{ '--d': '0.1s' } as React.CSSProperties}
+        >
+          <div className="fq-lb-real">
+            <PodiumBlackCard3D
+              combatant={podiumPlayers[1]}
+              rankPos={2}
+              highlightMyCard={highlightMyCard}
+              onSelectHunter={handleSelectHunter}
+            />
           </div>
+          <div className="fq-lb-sk">
+            <PodiumBlackCardSkeleton rankPos={2} />
+          </div>
+        </div>
 
-          <div
-            className="fq-lb-slot"
-            style={{ '--d': '0.16s' } as React.CSSProperties}
-          >
-            <div className="fq-lb-real">{renderGuardCard(podiumPlayers[2], 3)}</div>
-            <div className="fq-lb-sk">
-              <GuardSkeleton rankPos={3} />
-            </div>
+        {/* Top #3 (Phải trên Desktop, thứ 3 trên Mobile) */}
+        <div
+          className="fq-lb-slot order-3 lg:order-3 w-full max-w-[420px] lg:max-w-none mx-auto"
+          style={{ '--d': '0.16s' } as React.CSSProperties}
+        >
+          <div className="fq-lb-real">
+            <PodiumBlackCard3D
+              combatant={podiumPlayers[2]}
+              rankPos={3}
+              highlightMyCard={highlightMyCard}
+              onSelectHunter={handleSelectHunter}
+            />
+          </div>
+          <div className="fq-lb-sk">
+            <PodiumBlackCardSkeleton rankPos={3} />
           </div>
         </div>
       </div>

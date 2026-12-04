@@ -1297,32 +1297,45 @@ export const QuestBentoGrid: React.FC = () => {
 
       {/* ================= 2. TRẠNG THÁI TRỐNG HOÀN TOÀN ================= */}
       {currentDayTasks.length === 0 ? (
-        <div className="rounded-[24px] p-8 sm:p-10 bg-fq-surface/90 border border-fq-line text-center space-y-3.5 shadow-xl">
-          <div className="w-14 h-14 rounded-2xl bg-fq-surface-2 border border-fq-line mx-auto flex items-center justify-center text-fq-ink">
-            {activeDayTab === 'today' ? (
-              <Sparkles className="w-7 h-7 text-sky-600 dark:text-cyan-300" />
-            ) : (
-              <Sunrise className="w-7 h-7 text-fq-gold" />
-            )}
+        <div className="relative overflow-hidden rounded-[24px] p-8 sm:p-12 bg-[#FCFBF8] dark:bg-[#0B1922] border border-fq-line text-center shadow-xl">
+          {/* Ảnh nền Bảng Nhiệm Vụ mờ dịu (chỉ hiện khi chưa có task nào) */}
+          <img
+            src="/assets/empty-quest-board.jpg"
+            alt="Bảng nhiệm vụ FaeQuest"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.48] dark:opacity-[0.58] brightness-110 contrast-[1.06] saturate-[1.08] scale-[1.02] pointer-events-none select-none"
+            loading="lazy"
+          />
+
+          {/* Lớp phủ tỏa tâm: bảo vệ độ đọc chữ ở giữa nhưng mở thoáng hình ảnh xung quanh cho cả Sáng & Tối */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(252,251,248,0.78)_0%,rgba(252,251,248,0.52)_34%,rgba(246,241,232,0.18)_68%,rgba(242,239,233,0.34)_100%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(11,25,34,0.48)_0%,rgba(8,20,28,0.24)_50%,rgba(6,20,27,0.52)_100%)] pointer-events-none" />
+
+          <div className="relative z-10 space-y-3.5">
+            <div className="w-14 h-14 rounded-2xl bg-[#FCFBF8]/90 dark:bg-[#10222E]/85 backdrop-blur-md border border-fq-line mx-auto flex items-center justify-center text-fq-ink shadow-md">
+              {activeDayTab === 'today' ? (
+                <Sparkles className="w-7 h-7 text-sky-600 dark:text-cyan-300" />
+              ) : (
+                <Sunrise className="w-7 h-7 text-fq-gold" />
+              )}
+            </div>
+            <h4 className="text-base font-extrabold text-fq-ink [text-shadow:0_1px_10px_rgba(252,251,248,0.95)] dark:[text-shadow:0_1px_12px_rgba(6,20,27,0.95)]">
+              {activeDayTab === 'today'
+                ? 'Chưa có nhiệm vụ nào hôm nay'
+                : 'Chưa có nhiệm vụ nào được lên lịch cho ngày mai'}
+            </h4>
+            <p className="text-xs text-[#2B3B47] dark:text-fq-ink-2 max-w-sm mx-auto font-semibold [text-shadow:0_1px_8px_rgba(252,251,248,0.95)] dark:[text-shadow:0_1px_10px_rgba(6,20,27,0.95)]">
+              {activeDayTab === 'today'
+                ? 'Hãy bắt đầu khắc lệnh nhiệm vụ mới để tích lũy EXP và thăng hạng Thợ Săn ngay hôm nay!'
+                : 'Lên lịch trước các mục tiêu ngày mai để sẵn sàng bứt phá ngay khi thức dậy!'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setCreateQuestOpen(true)}
+              className="px-5 py-2.5 rounded-full bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B] font-extrabold text-xs inline-flex items-center gap-1.5 shadow-lg active:scale-95 transition cursor-pointer"
+            >
+              <Plus className="w-4 h-4 stroke-[3]" />
+              <span>{activeDayTab === 'today' ? 'Khắc Lệnh Đầu Tiên' : 'Lên Lịch Ngày Mai'}</span>
+            </button>
           </div>
-          <h4 className="text-base font-extrabold text-fq-ink">
-            {activeDayTab === 'today'
-              ? 'Chưa có nhiệm vụ nào hôm nay'
-              : 'Chưa có nhiệm vụ nào được lên lịch cho ngày mai'}
-          </h4>
-          <p className="text-xs text-fq-ink-2 max-w-sm mx-auto">
-            {activeDayTab === 'today'
-              ? 'Hãy bắt đầu khắc lệnh nhiệm vụ mới để tích lũy EXP và thăng hạng Thợ Săn ngay hôm nay!'
-              : 'Lên lịch trước các mục tiêu ngày mai để sẵn sàng bứt phá ngay khi thức dậy!'}
-          </p>
-          <button
-            type="button"
-            onClick={() => setCreateQuestOpen(true)}
-            className="px-5 py-2.5 rounded-full bg-[#0F1F29] hover:bg-[#1E3342] text-[#FCFBF8] dark:bg-[#CCD0CF] dark:hover:bg-white dark:text-[#06141B] font-extrabold text-xs inline-flex items-center gap-1.5 shadow-lg active:scale-95 transition cursor-pointer"
-          >
-            <Plus className="w-4 h-4 stroke-[3]" />
-            <span>{activeDayTab === 'today' ? 'Khắc Lệnh Đầu Tiên' : 'Lên Lịch Ngày Mai'}</span>
-          </button>
         </div>
       ) : (
         <>

@@ -19,6 +19,48 @@ export interface ChangelogEntry {
  */
 export const CHANGELOGS: ChangelogEntry[] = [
   {
+    id: 'changelog-v2-5-8',
+    version: 'v2.5.8',
+    date: '04/12/2026',
+    type: 'improved',
+    title: 'Thu gọn / mở rộng Dải BXH Mini trên trang Nhiệm Vụ',
+    description:
+      'Bổ sung nút gạt thu gọn thanh BXH Mini ở mép phải trang Nhiệm Vụ (tự nhớ trạng thái sau khi tải lại) và thu gọn thành thẻ nổi nhỏ gọn sát mép phải hiển thị hạng hiện tại để mở rộng không gian Bảng Lệnh.',
+  },
+  {
+    id: 'changelog-v2-5-7',
+    version: 'v2.5.7',
+    date: '04/12/2026',
+    type: 'new',
+    previewTheme: 'gold',
+    title: 'Bục Vinh Quang 3 Hắc Thẻ Thợ Săn trên Bảng Xếp Hạng',
+    description:
+      'Thay thế banner Top 1–3 bằng bộ 3 Hắc Thẻ Thợ Săn tỷ lệ chuẩn 1.586:1 theo bố cục #2 — #1 — #3 trên máy tính và #1 ➔ #2 ➔ #3 trên di động, luôn giữ nền tối điện ảnh sang trọng ở cả hai chế độ Sáng/Tối.',
+    highlights: [
+      'Xoay lật 3D tương tác (kéo ngang hoặc bấm nút ↻) xem Mặt Sau tiến trình Rank, Hạng & Chiến Tích giống Hắc Thẻ Chiến Tích #052',
+      'Riêng Hắc Thẻ Top #1 sở hữu viền vàng kim phát sáng, vệt sáng holographic quét chéo và hạt ánh kim lấp lánh',
+      'Thẻ Top #2 (Bạc) và Top #3 (Đồng) giữ bề mặt lì kim loại tinh tế, đồng bộ Skeleton Shimmer không giật khung',
+    ],
+  },
+  {
+    id: 'changelog-v2-5-6',
+    version: 'v2.5.6',
+    date: '04/12/2026',
+    type: 'improved',
+    title: 'Ảnh nền Bảng Lệnh Rèn Luyện khi chưa có nhiệm vụ',
+    description:
+      'Bổ sung hình minh họa bảng nhiệm vụ FaeQuest ẩn mờ tinh tế vào khung trạng thái trống khi chưa có task nào, tự động ẩn khi thêm nhiệm vụ và tối ưu độ tương phản cho cả nền Sáng / Tối.',
+  },
+  {
+    id: 'changelog-v2-5-5',
+    version: 'v2.5.5',
+    date: '04/12/2026',
+    type: 'improved',
+    title: 'Tối ưu Chế Độ Sáng & Ảnh bìa sắc nét cho Top 1–3 Bảng Xếp Hạng',
+    description:
+      'Đồng bộ giao diện Ngà Cổ Điển (Ivory Sanctuary) cho thẻ Quán Quân #1 và Cận Vệ #2–#3 cùng khung Skeleton Shimmer, đồng thời thay ảnh bìa bầu trời mới sắc nét cho bục Top 1 ở cả chế độ Sáng và Tối.',
+  },
+  {
     id: 'changelog-v2-5-4',
     version: 'v2.5.4',
     date: '01/12/2026',
